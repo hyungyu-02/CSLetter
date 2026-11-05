@@ -1,20 +1,105 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ko">
-<head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>CSLetter 이메일 확인</title>
-  <link rel="stylesheet" href="/auth/auth.css"><script src="/auth/auth.js" defer></script>
-</head>
-<body data-page="confirm">
-  <main>
-    <h1>이메일 확인</h1>
-    <p>직접 요청한 링크라면 아래 버튼으로 로그인하세요. 링크를 요청한 브라우저에서 열어야 합니다.</p>
-    <button id="confirm" type="button">이 이메일로 로그인</button>
-    <p id="status" role="status" aria-live="polite"></p>
+ <head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1" name="viewport"/>
+  <meta content="#5754df" name="theme-color"/>
+  <title>
+   이메일 확인 · CSLetter
+  </title>
+  <link href="/auth/auth.css" rel="stylesheet"/>
+  <script defer="" src="/auth/auth.js">
+  </script>
+ </head>
+ <body class="flow-page" data-page="confirm">
+  <a class="skip-link" href="#content">
+   본문으로 바로가기
+  </a>
+  <header class="site-header">
+   <nav aria-label="주 메뉴" class="nav-shell">
+    <a aria-label="CSLetter 홈" class="brand" href="/">
+     <span aria-hidden="true" class="brand-symbol">
+      c
+      <span>
+       .
+      </span>
+     </span>
+     CSLetter
+    </a>
+    <div class="nav-links">
+     <a href="/subscription/index.html">
+      내 구독
+     </a>
+     <a class="nav-start" href="/auth/index.html">
+      시작하기
+      <span aria-hidden="true">
+       ↗
+      </span>
+     </a>
+    </div>
+   </nav>
+  </header>
+  <main class="center-layout" id="content">
+   <section class="panel">
+    <div aria-hidden="true" class="icon-tile">
+     ✓
+    </div>
+    <p class="eyebrow">
+     ONE MORE STEP
+    </p>
+    <h1>
+     이제, 시작해 볼까요?
+    </h1>
+    <p class="lead">
+     직접 요청한 이메일이 맞다면
+     <br/>
+     아래 버튼을 눌러 로그인을 완료해 주세요.
+    </p>
+    <div class="info-box">
+     로그인 링크를 요청한
+     <strong>
+      같은 브라우저
+     </strong>
+     에서 열어야 해요. 링크는 10분 동안, 한 번만 사용할 수 있어요.
+    </div>
+    <button class="full-width" id="confirm" type="button">
+     이 이메일로 로그인
+    </button>
+    <p aria-live="polite" id="status" role="status"></p>
     <p id="me"></p>
-    <p id="subscription-link" hidden><a href="/subscription/index.html">구독 설정하기</a></p>
-    <button id="logout" type="button" hidden>로그아웃</button>
-    <p><a href="/auth/index.html">새 링크 요청하기</a></p>
+    <p hidden="" id="subscription-link">
+     <a class="primary-link full-width" href="/subscription/index.html">
+      내 학습 요일 설정하기 →
+     </a>
+    </p>
+    <button class="text-button full-width" hidden="" id="logout" type="button">
+     로그아웃
+    </button>
+    <a class="back-link" href="/auth/index.html">
+     새 로그인 링크 받기 →
+    </a>
+   </section>
   </main>
-</body>
+  <footer class="site-footer">
+   <div>
+    <a class="footer-brand" href="/">
+     CSLetter
+     <span>
+      작은 질문이 만드는 단단한 기본기.
+     </span>
+    </a>
+    <div class="footer-links">
+     <a href="/privacy.html">
+      개인정보 처리방침 · 문의
+     </a>
+     <a href="/account.html">
+      회원 탈퇴
+     </a>
+    </div>
+   </div>
+   <p>
+    © CSLetter · 하나씩, 나의 속도로.
+   </p>
+  </footer>
+ </body>
 </html>

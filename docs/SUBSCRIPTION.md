@@ -81,3 +81,7 @@ Letter 학습 메일은 별도 Provider 경계로 구현하며 인증용 Mailpit
 ## MVP 동의 추가
 
 POST /api/me/subscription의 JSON은 weekdays와 consent:true가 필요하다. 누락/false는 400 SUBSCRIPTION_CONSENT_REQUIRED. 동일 TX에서 동의 버전·시각을 기록한다. PUT/PATCH의 기존 요일/정지/재개 계약은 동일하다. `/account.html`의 DELETE /api/me는 별개 탈퇴이며 회원 데이터·진도를 삭제한다.
+
+## 사용자 화면 개선 (2026-11-05)
+
+요일 입력은 기존 checkbox를 타일로 표시하며, 선택한 일정을 저장 전에 요약한다. 저장 성공은 별도 메시지로 안내한다. API의 ACTIVE는 화면에서 “학습 메일을 받고 있어요”, PAUSED는 “잠시 쉬어가는 중이에요”로 표시한다. 초기 구독 조회가 완료되기 전에는 요일·저장·동의를 비활성화하고, 비로그인 시 로그인 버튼을 안내한다. API·상태 전이·동의 계약은 유지한다. 화면 검증과 실제 서버 통합 검증의 구분은 [UI_UX.md](UI_UX.md)를 따른다.
