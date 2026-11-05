@@ -30,6 +30,30 @@ class EmailRenderingSecurityTest {
         assertThat(html.select("a[href]").eachAttr("href").stream().allMatch(url -> url.startsWith("https://"))).isTrue();
         assertThat(html.select("pre code").text()).contains("<script>sample</script>");
     }
+    @Test void richNewsletterKeepsPlainTextReferencesAndSignedUnsubscribeContract() throws Exception {
+        var now = Instant.parse("2026-11-06T00:00:00Z");
+        var clock = Clock.fixed(now, ZoneOffset.UTC);
+        var auth = new AuthProperties(URI.create("https://csletter.example.com"), Duration.ofMinutes(10));
+        var tokens = new UnsubscribeTokens(properties(), new MockEnvironment(), clock);
+        var json = new ObjectMapper();
+        var renderer = new LetterEmailRenderer(json, properties(), auth, tokens);
+        UUID id = UUID.randomUUID();
+        var plan = new DeliveryPlan(id, UUID.randomUUID(), UUID.randomUUID(), 1, "프로세스와 스레드",
+                "## 핵심 답변\n\n메모리 공간을 비교해요.\n\n| 구분 | 메모리 |\n| --- | --- |\n| 프로세스 | 독립 |\n| 스레드 | 공유 |\n\n> 공유 자원에 주의하세요.\n\n```java\nThread.startVirtualThread(() -> {});\n```\n\n[공식 자료](https://docs.oracle.com/en/java/)", DeliveryStatus.PENDING);
+        var payload = json.readTree(renderer.render(plan, "preview@example.test", now));
+        var html = Jsoup.parse(payload.path("html").asText());
+        assertThat(html.select("h1")).hasSize(1);
+        assertThat(html.select("th")).hasSize(2);
+        assertThat(html.select("blockquote,pre code")).hasSize(2);
+        assertThat(payload.path("text").asText()).contains("프로세스 | 독립", "https://docs.oracle.com/en/java/");
+        String stop = html.select("a[href]").eachAttr("href").stream().filter(url -> url.contains("/email/unsubscribe.html#token=")).findFirst().orElseThrow();
+        String token = stop.substring(stop.indexOf("#token=") + 7);
+        assertThat(tokens.verify(token)).isEqualTo(id);
+        assertThat(payload.path("headers").path("List-Unsubscribe").asText())
+                .isEqualTo("<https://csletter.example.com/api/email/unsubscribe/one-click/" + token + ">");
+        assertThat(payload.path("headers").path("List-Unsubscribe-Post").asText()).isEqualTo("List-Unsubscribe=One-Click");
+        assertThat(payload.path("text").asText()).contains(stop);
+    }
     @Test void pauseTokensAreBoundToDeliveryPurposeAndExpiry() {
         var clock = Clock.fixed(Instant.parse("2026-10-11T00:00:00Z"), ZoneOffset.UTC);
         var tokens = new UnsubscribeTokens(properties(), new MockEnvironment(), clock);

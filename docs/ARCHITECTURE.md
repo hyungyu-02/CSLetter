@@ -1,4 +1,4 @@
-# 아키텍처
+# 아키텍처와 도메인
 
 ## 구조와 책임
 
@@ -45,7 +45,7 @@ DB UNIQUE 제약은 서비스 밖에서 들어온 중복 쓰기를 차단하는 
 
 - 기본 `application.yml`: 필수 DB·인증 base URL 환경변수, Flyway, JPA validate, 세션 보안.
 - `local`: 로컬 Compose 연결값·Mailpit SMTP·HTTP 개발용 쿠키.
-- `prod`: 필수 DB 환경변수를 사용하고 JPA validate를 유지. 배포 구성은 아직 없다.
+- `prod`: 필수 DB 환경변수와 JPA validate를 유지한다. Docker/Compose·CI 구성과 사용자 배포 절차는 [DEPLOYMENT.md](DEPLOYMENT.md)를 따른다.
 - 테스트: `@DynamicPropertySource`로 임시 PostgreSQL 접속 정보를 주입. H2로 대체하지 않는다.
 - Compose는 `csletter-local` 프로젝트, 별도 볼륨, loopback 55432 포트만 사용한다.
 - 기존 마이그레이션은 적용 후 수정하지 않고 다음 버전 파일을 추가한다. `Flyway clean`은 금지한다.
@@ -68,7 +68,7 @@ Spring Security의 `oneTimeTokenLogin()`을 사용한다. 직접 AuthenticationM
 
 작업자 UUID와 5분 시각으로 동시에 같은 Delivery를 시작하지 못하게 한다. 이전 작업자의 늦은 실패 응답은 새 작업을 덮어쓰지 않지만 확실한 접수 성공은 기록한다. Resend 재시도는 최초 시도부터 23시간 내 같은 키·고정 요청만 사용한다. SMTP는 멱등성을 제공하지 않아 결과 불명이나 작업자 종료 시 REVIEW로 보류한다.
 
-`LetterEmailRenderer`는 고정 Revision에서 Markdown을 HTML로 변환하고 jsoup 허용 목록으로 정리한다. 레이아웃은 별도 `email/letter.html`이다. `LetterMailProvider`는 전송·메시지 조회에 필요한 작은 인터페이스만 제공한다. 인증용 `AuthMailSender`는 기존 동작을 유지한다.
+`LetterEmailRenderer`는 고정 Revision에서 Markdown을 HTML로 변환하고 jsoup 허용 목록으로 정리한다. 본문은 `email/letter.html`, 공통 메일 프레임은 `email/layout.html`이다. `LetterMailProvider`는 전송·메시지 조회에 필요한 작은 인터페이스만 제공한다. 인증용 `AuthMailSender`는 기존 동작을 유지한다.
 
 Webhook은 Svix 검증 후 최소 이벤트를 저장한다. 사용자 잠금 뒤 접수·전달 상태를 반영하며 응답 전 도착한 이벤트도 나중에 연결한다. 세부 계약과 부정적 결과 우선순위는 [EMAIL_DELIVERY.md](EMAIL_DELIVERY.md)에 정리한다.
 
@@ -100,3 +100,92 @@ Recovery는 시작된 Delivery → 미완료 슬롯 → 기존 생성 작업을 
 - 실제 OpenAI Adapter의 beforeCall이 LlmCallBudget(REQUIRES_NEW)을 통과한다. KST 날짜 PK의 조건부 upsert로 동시 요청/재시작에도 한도를 유지한다. HTTP 동안 DB TX는 없다.
 - CurriculumImporter는 명시 CLI의 소량 JSON을 추가만 한다. 공개 운영 API·수동 콘텐츠 승인 단계가 아니다.
 - GitHub-hosted CI가 테스트/이미지를 게시하고 사용자만 홈서버 Compose를 조작한다. 운영자 화면·분산 큐·새 모니터링 인프라는 없다.
+
+## 엔티티와 관계
+
+| 엔티티 | 책임 | 핵심 제약 |
+|---|---|---|
+| User | 계정 이메일·소유권 인증 시점 | `email UNIQUE`; 소문자·양끝 공백 제거; `email_verified_at` |
+| Subscription | 사용자별 구독 상태·설정 적용 시점 | `user_id UNIQUE`; User와 1:1 |
+| SubscriptionSchedule | 선택 평일 | `(subscription_id, weekday) UNIQUE`; 월~금 |
+| Topic | 면접 질문·분류·생성 상태·원본 순서 | `sort_order UNIQUE`, 양수 |
+| Letter | 공유 콘텐츠의 불변 ID·현재 공개 상태·순서 | `topic_id UNIQUE`; `sort_order UNIQUE`, 양수 |
+| LetterRevision | 제목·Markdown의 변경 불가능한 버전 | `(letter_id, revision) UNIQUE`; 버전 양수 |
+| LetterDelivery | 사용자별 예약·선택 Revision·발송 결과 | `(user_id, letter_id) UNIQUE`, `(user_id, scheduled_at) UNIQUE` |
+
+모든 ID는 UUID다. `created_at`은 UTC Instant를 PostgreSQL `TIMESTAMPTZ`에 저장한다. 표시와 예약 판별은 KST로 변환한다. ID에는 순서나 날짜 의미를 넣지 않는다.
+
+```mermaid
+erDiagram
+    USER ||--o| SUBSCRIPTION : subscribes
+    SUBSCRIPTION ||--|{ SUBSCRIPTION_SCHEDULE : selects
+    TOPIC ||--o| LETTER : generates
+    LETTER ||--|{ LETTER_REVISION : versions
+    USER ||--o{ LETTER_DELIVERY : receives
+    LETTER ||--o{ LETTER_DELIVERY : tracks
+    LETTER_REVISION ||--o{ LETTER_DELIVERY : fixes_content
+```
+
+## 상태 전이
+
+- Subscription: `ACTIVE ↔ PAUSED`. 재개 시 설정 적용 시점을 갱신하고 선택 요일·Delivery는 보존한다.
+- Topic: `PENDING → GENERATED`, 실패 보류 시 `PENDING → DEFERRED`, 복구 시 `DEFERRED → GENERATED`. 명시적인 제외는 `ARCHIVED`다.
+- Letter: 저장 시 `DRAFT`, Revision을 함께 저장한 뒤 `ACTIVE`, 제외 시 `ARCHIVED`. 현재 `publish()`는 저장부터 공개까지 원자적으로 완료하므로 DRAFT가 외부에 노출되지 않는다.
+- Delivery: `PENDING → PROCESSING → SENT` 또는 `PROCESSING → FAILED → PROCESSING`. SENT는 접수 성공의 끝 상태이며 전달 결과는 별도 저장한다. 확실한 접수 Webhook은 FAILED에서 SENT로 복구할 수 있다.
+
+PROCESSING에서 앱이 중단되면 외부 접수 여부가 불확실할 수 있다. M4의 명시적 재시도는 5분 소유권 만료와 Provider 멱등성·23시간 기한을 확인하며 SMTP는 REVIEW로 보류한다. M6 Recovery가 만료·retry_at을 점검하여 기존 발송 로직을 호출한다. 실패 원인은 Secret·Provider 본문 대신 짧은 `failure_code`만 기록한다.
+
+## 다음 Letter 계산
+
+1. 미완료 Delivery가 있으면 해당 Letter를 우선한다. FAILED·PENDING은 재사용, PROCESSING은 추가 준비를 막는다.
+2. 없다면 ACTIVE Letter 중 `NOT EXISTS(해당 사용자·Letter의 SENT Delivery)`인 첫 글을 `sort_order, id`로 찾는다.
+3. 해당 위치 앞에 PENDING·DEFERRED Topic 또는 DRAFT Letter가 있으면 콘텐츠 부족으로 보류한다.
+4. 최신 Revision을 고정한 Delivery를 만들며 이후 수정은 그 선택을 바꾸지 않는다.
+
+`nextLetter()`는 진도 조회다. PAUSED 사용자의 진도도 조회할 수 있으며 발송 가능 여부는 `prepareDueDelivery()`에서 별도로 판별한다. 빈 결과는 완료뿐 아니라 콘텐츠 부족·ARCHIVED 미완료 이력일 수도 있다. 원인별 UI 응답은 이후 API 단계에서 확장한다.
+
+ARCHIVED Letter에 미완료 Delivery가 남으면 자동 재발송·자동 건너뛰기 모두 보류한다. 이력 삭제나 SENT 위조로 우회하지 않으며 후속 운영 정책으로 해결한다.
+
+## Revision과 DB 무결성
+
+- 수정은 새 Revision 추가다. 기존 Revision 필드는 `updatable=false`, 도메인 수정 메서드도 없다.
+- Delivery는 실제 준비한 `revision_id`를 고정한다. 실패 재시도에도 같은 Revision을 사용한다.
+- DB의 `(letter_id, revision_id)` 복합 외래키로 다른 Letter의 Revision을 참조하는 잘못된 기록을 막는다. 각각의 JPA 관계와 단일 외래키에 더한 안전장치다.
+- 외래키에는 삭제 CASCADE를 사용하지 않는다. 구독 요일 변경은 JPA orphanRemoval로 해당 설정 행을 제거하고, 탈퇴는 사용자 잠금 아래 명시적인 FK 삭제 순서를 따른다. 보존 정책은 [PRIVACY.md](PRIVACY.md)를 따른다.
+- 최소 1개 요일은 엔티티에서 검사한다. 여러 행의 개수 조건이므로 단순 CHECK로 표현하지 않는다. DB에 직접 빈 구독을 입력하는 경로는 지원하지 않는다.
+
+## 순서의 책임
+
+Topic의 `sort_order`가 기준이며 `CurriculumService`가 Letter와 함께 갱신한다. 동일 Topic의 중복 공개는 Topic 행 잠금 및 `topic_id UNIQUE`로 차단한다. 이중 저장은 두 도메인의 순서 필드를 명시적으로 유지하기 위한 선택이다. Repository 또는 수동 SQL로 순서를 각각 변경하지 않는다.
+
+DB는 서로 다른 두 테이블의 순서 동일성이나 ACTIVE Letter의 최소 한 Revision 조건을 직접 강제하지 않는다. 해당 불변식은 공개·순서 변경 서비스의 트랜잭션 책임이며 통합 테스트로 검증한다.
+
+`last_delivery_slot`은 Subscription에서 이미 예약한 가장 최근 슬롯을 기억한다. **진도 정보가 아니라 작업 재실행 방지 정보**다. 실패 재시도를 다른 날 처리한 뒤 같은 슬롯을 재실행해도 다음 글을 준비하지 않게 한다. 슬롯은 과거로 되돌려 처리하지 않는다.
+
+## 조회 인덱스
+
+- `letters(sort_order, id) WHERE status='ACTIVE'`: 순서대로 활성 콘텐츠 탐색.
+- `letter_deliveries(user_id, letter_id) WHERE status='SENT'`: 이미 수신한 글 제외.
+- `letter_deliveries(user_id, created_at, id) WHERE status<>'SENT'`: 미완료 우선 탐색.
+- `topics(sort_order) WHERE status IN ('PENDING','DEFERRED')`: 앞선 생성 공백 탐색.
+- `subscription_schedules(weekday, subscription_id)`: 향후 요일별 대상 조회.
+
+UNIQUE 자체도 인덱스를 만든다. 실제 대규모 데이터에서의 실행 계획·처리량 검증은 아직 수행하지 않았다.
+
+## 추가 저장 모델
+
+| Flyway | 주요 저장 모델과 책임 |
+| --- | --- |
+| V2 인증 | `auth_tokens`: SHA-256 토큰/브라우저 지문과 소비 시각. `auth_rate_limits`: scope·subject 지문의 요청 제한. 소비와 User upsert는 한 트랜잭션 |
+| V3 이메일 | `delivery_dispatches`: Delivery PK/FK·멱등 키 UNIQUE·고정 요청·작업 소유권·전달 결과. `email_provider_limits/events`: Provider 공통 제한·이벤트 중복 제거. `email_suppressions`, `development_mail_users`: 수신 차단·개발 계정 표시 |
+| V4 생성 | `topic_sources`, `topic_generation_jobs`, `generation_attempts/sources/calls`, `generation_provider_limits`, `development_generation_topics`: 출처·초안·소유권·총 4회/cycle·미확인 사용량·개발 Topic. 초안은 Letter가 아니며 검증 후 공개한다 |
+| V5 예약 | `scheduled_job_runs`: 날짜/유형 UNIQUE·15분 소유권·고정 Topic. `scheduled_delivery_targets`: (run_id,user_id) PK·대상 snapshot·checkpoint. M4/M5 상태와 본문을 중복 저장하지 않는다 |
+| V6 MVP | 과거 동의를 소급 부여하지 않는 동의 버전/시각, `auth_mail_requests`의 최소 인증 발송 추적, `recipient_suppressions`의 90일 수신자 지문, `llm_daily_usage`의 KST 일일 호출 수 |
+
+정확한 컬럼·FK·인덱스는 적용된 Flyway 마이그레이션이 기준이다. 원문 인증 토큰은 저장하지 않는다. 고정 뉴스레터 요청은 민감 데이터이므로 로그·API에 노출하지 않으며 탈퇴와 보존 정리는 [PRIVACY.md](PRIVACY.md)를 따른다.
+
+## 사용자 화면
+
+사용자용 정적 HTML 7개는 `static/auth/auth.css`의 인디고·중립색·공통 카드/버튼을 공유하고, 구독 요일은 실제 checkbox를 타일로 표현한다. 홈의 메일 카드는 예시이며 주제 선택·진도 조회 API는 추가하지 않았다. 로그인 상태에 따른 폼/구독 버튼 전환, 초기 구독 조회 전 입력 비활성화, 선택 일정 미리보기와 저장 성공 메시지, 탈퇴 확인 후 버튼 활성화를 제공한다. 키보드 포커스·본문 바로가기·상태 알림·동작 줄이기 설정을 지원한다. CSP·공개 자산 경로는 유지한다.
+
+이메일은 [EMAIL_DELIVERY.md](EMAIL_DELIVERY.md)의 공통 템플릿을 사용한다. 디자인·빌드·실제 API/외부 Provider 검증의 구분은 [VERIFICATION.md](VERIFICATION.md)에 모은다.

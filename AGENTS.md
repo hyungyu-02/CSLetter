@@ -4,8 +4,8 @@
 
 - 작업 전 현재 파일·Git 상태를 확인하고 기존 변경을 보존한다.
 - Milestone 1~6을 구현했다. 핵심 도메인·인증·구독, M4 이메일, M5 생성·검증, M6 KST 예약·실패 재시도·복구까지다. 운영 배포는 Milestone 7이며 임의로 실행하지 않는다.
-- 정책은 `docs/PRODUCT_SPEC.md`, 책임·설계는 `docs/DOMAIN_MODEL.md`와 `docs/ARCHITECTURE.md`에 따른다. 추측 대신 현재 코드·설정·로그를 확인한다.
-- 코드를 바꾸면 관련 문서도 실제 동작과 맞춘다. 검증한 사실과 예정·미검증 내용을 분리한다.
+- 정책은 `docs/PRODUCT_SPEC.md`, 책임·설계는 `docs/ARCHITECTURE.md`에 따른다. 추측 대신 현재 코드·설정·로그를 확인한다.
+- 코드를 바꾸면 관련 문서도 실제 동작과 맞춘다. 검증한 사실과 예정·미검증 내용을 분리한다. 문서는 README의 10개 핵심 문서를 유지하고, 검증 결과는 docs/VERIFICATION.md에 통합한다. 별도 Milestone/전달용/디자인 보고서·화면 캡처 파일을 임의로 추가하지 않는다. ChatGPT 전달용 보고는 채팅에 제공한다.
 
 ## 도메인 불변식
 
@@ -93,7 +93,7 @@
 - Recovery는 30초 점검·각 retry_at/cooldown 준수·기존 Delivery만 재시도다. 생성 4회/10분/24시간과 발송 5회/5분/23시간을 혼동하지 않는다. REVIEW·차단을 자동 해제하지 않는다.
 - 자동화 기본 false, local은 Fake/Mailpit·개발 표시 대상만 허용한다. 실제 외부 API 호출·운영 활성화는 명시적인 작업 범위와 검증 준비에 따른다.
 - 가상 시간 검증은 고정 Clock·전용 Testcontainers Harness를 사용한다. OS 시간·기존 DB를 바꾸거나 공개 개발 API로 가상 시각을 주입하지 않는다.
-- docs/SCHEDULER.md와 VERIFICATION_M6.md를 실제 코드·검증 결과에 맞춘다. ChatGPT 전달용 보고 규칙을 후속 Milestone에서도 유지한다.
+- docs/SCHEDULER.md와 docs/VERIFICATION.md를 실제 코드·검증 결과에 맞춘다. ChatGPT 전달용 보고 규칙을 후속 Milestone에서도 유지한다.
 
 ## 소규모 MVP 출시 준비
 
