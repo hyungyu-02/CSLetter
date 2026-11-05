@@ -1,0 +1,920 @@
+[
+  {
+    "id": "2aee742b-6f80-5de3-925a-7ac0af48bd0d",
+    "category": "Kubernetes",
+    "question": "Service는 Pod IP의 변화와 클라이언트 연결을 어떻게 분리하나요?",
+    "sortOrder": 201000,
+    "sources": [
+      "https://kubernetes.io/docs/concepts/services-networking/service/"
+    ]
+  },
+  {
+    "id": "07dc68ab-8d80-50a6-9ba0-83b660ec4448",
+    "category": "Observability·운영",
+    "question": "Correlation ID와 Trace ID를 함께 사용하면 어떤 이점이 있나요?",
+    "sortOrder": 202000,
+    "sources": [
+      "https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/WhatIsCloudWatch.html"
+    ]
+  },
+  {
+    "id": "b593fd22-5f8a-57c7-8902-eefca3f165a6",
+    "category": "분산 시스템·신뢰성",
+    "question": "CAP 정리는 분산 데이터 시스템 설계에 어떤 제약을 설명하나요?",
+    "sortOrder": 203000,
+    "sources": [
+      "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Introduction.html"
+    ]
+  },
+  {
+    "id": "a127cb42-4a09-530d-bc96-1a58952e84bf",
+    "category": "클라우드·인프라",
+    "question": "Public Subnet과 Private Subnet은 라우팅에서 어떻게 구분하나요?",
+    "sortOrder": 204000,
+    "sources": [
+      "https://docs.aws.amazon.com/vpc/latest/userguide/VPC_Subnets.html",
+      "https://docs.aws.amazon.com/vpc/latest/userguide/VPC_Route_Tables.html"
+    ]
+  },
+  {
+    "id": "209f2506-b446-537c-9d09-5f9ed72b6022",
+    "category": "CI/CD·IaC·배포",
+    "question": "빌드 캐시는 파이프라인 속도와 재현성에 어떤 영향을 주나요?",
+    "sortOrder": 205000,
+    "sources": [
+      "https://docs.docker.com/build/cache/"
+    ]
+  },
+  {
+    "id": "3afcf175-3fac-5c70-9629-e865a587aeeb",
+    "category": "Kubernetes",
+    "question": "ClusterIP·NodePort·LoadBalancer Service는 어떻게 다른가요?",
+    "sortOrder": 206000,
+    "sources": [
+      "https://kubernetes.io/docs/concepts/services-networking/service/"
+    ]
+  },
+  {
+    "id": "27d49c37-98ae-5b82-afff-aeb92e9498b2",
+    "category": "Observability·운영",
+    "question": "Latency·Traffic·Errors·Saturation은 시스템 상태를 어떻게 나타내나요?",
+    "sortOrder": 207000,
+    "sources": [
+      "https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/WhatIsCloudWatch.html"
+    ]
+  },
+  {
+    "id": "43639985-4dfe-52ee-ab6b-5260214a71e7",
+    "category": "분산 시스템·신뢰성",
+    "question": "네트워크 분할이 발생하면 읽기·쓰기 정책을 어떻게 결정해야 하나요?",
+    "sortOrder": 208000,
+    "sources": [
+      "https://www.postgresql.org/docs/17/high-availability.html"
+    ]
+  },
+  {
+    "id": "41b1aae6-34e3-5007-a075-da2b6e5c449f",
+    "category": "클라우드·인프라",
+    "question": "Route Table은 패킷의 다음 경로를 어떻게 결정하나요?",
+    "sortOrder": 209000,
+    "sources": [
+      "https://docs.aws.amazon.com/vpc/latest/userguide/VPC_Route_Tables.html"
+    ]
+  },
+  {
+    "id": "4eb00cfc-1a8b-5a60-9467-2d1492edfbf0",
+    "category": "CI/CD·IaC·배포",
+    "question": "CI에서 테스트를 단위·통합·보안 검증으로 어떻게 분리하나요?",
+    "sortOrder": 210000,
+    "sources": [
+      "https://docs.spring.io/spring-framework/reference/testing.html",
+      "https://docs.docker.com/build/ci/github-actions/"
+    ]
+  },
+  {
+    "id": "4454d44c-8ba0-5bac-897a-2d41c1214dee",
+    "category": "Kubernetes",
+    "question": "Ingress는 HTTP 요청을 클러스터 내부 서비스로 어떻게 라우팅하나요?",
+    "sortOrder": 211000,
+    "sources": [
+      "https://kubernetes.io/docs/concepts/services-networking/ingress/"
+    ]
+  },
+  {
+    "id": "d83fa9db-4622-5123-b345-24556cf2db16",
+    "category": "Observability·운영",
+    "question": "RED Method와 USE Method는 관측 대상을 어떻게 다르게 보나요?",
+    "sortOrder": 212000,
+    "sources": [
+      "https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/WhatIsCloudWatch.html"
+    ]
+  },
+  {
+    "id": "679f6c42-948f-5b6e-9f0c-505ff7014222",
+    "category": "분산 시스템·신뢰성",
+    "question": "분산 락은 언제 필요하고 만료 및 소유권을 어떻게 다뤄야 하나요?",
+    "sortOrder": 213000,
+    "sources": [
+      "https://redis.io/docs/latest/develop/clients/patterns/distributed-locks/"
+    ]
+  },
+  {
+    "id": "f3261701-bfe0-55bc-a3a6-e2037cf8ccad",
+    "category": "클라우드·인프라",
+    "question": "Internet Gateway와 NAT Gateway는 어떤 용도로 사용하나요?",
+    "sortOrder": 214000,
+    "sources": [
+      "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-nat-gateway.html"
+    ]
+  },
+  {
+    "id": "cb43103a-d82f-5476-b2f9-c22a93a4c8b6",
+    "category": "CI/CD·IaC·배포",
+    "question": "CI/CD에서 Secret은 언제 어떻게 주입해야 안전한가요?",
+    "sortOrder": 215000,
+    "sources": [
+      "https://kubernetes.io/docs/concepts/configuration/secret/",
+      "https://docs.docker.com/build/ci/github-actions/"
+    ]
+  },
+  {
+    "id": "91dac1e7-47fd-5ba1-b0a9-0c87d3f33f4e",
+    "category": "Kubernetes",
+    "question": "Gateway API는 Ingress와 어떤 설계 차이를 가지나요?",
+    "sortOrder": 216000,
+    "sources": [
+      "https://kubernetes.io/docs/concepts/services-networking/gateway/"
+    ]
+  },
+  {
+    "id": "c6141a4c-0be6-5f1c-af05-dab3bd1616c7",
+    "category": "Observability·운영",
+    "question": "p95·p99 지연 시간은 사용자 경험을 어떻게 나타내나요?",
+    "sortOrder": 217000,
+    "sources": [
+      "https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/WhatIsCloudWatch.html"
+    ]
+  },
+  {
+    "id": "44f8a599-770f-5cc8-b59b-741bf4773a61",
+    "category": "분산 시스템·신뢰성",
+    "question": "Leader Election은 어떤 조정 문제를 해결하나요?",
+    "sortOrder": 218000,
+    "sources": [
+      "https://www.postgresql.org/docs/17/high-availability.html"
+    ]
+  },
+  {
+    "id": "8c9a0bb3-24ff-5737-9815-0b112710019b",
+    "category": "클라우드·인프라",
+    "question": "Security Group과 네트워크 ACL은 무엇이 다른가요?",
+    "sortOrder": 219000,
+    "sources": [
+      "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-security-groups.html"
+    ]
+  },
+  {
+    "id": "c67a59d5-8ff7-5587-b929-a02bfc431b96",
+    "category": "CI/CD·IaC·배포",
+    "question": "Infrastructure as Code는 수동 설정과 무엇이 다른가요?",
+    "sortOrder": 220000,
+    "sources": [
+      "https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/Welcome.html"
+    ]
+  },
+  {
+    "id": "8a35cc79-4099-549c-8db4-0e6a7b7e6679",
+    "category": "Kubernetes",
+    "question": "Namespace는 어떤 리소스 격리와 관리 범위를 제공하나요?",
+    "sortOrder": 221000,
+    "sources": [
+      "https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/"
+    ]
+  },
+  {
+    "id": "838bced6-0c32-509a-8755-a13b49e86bcf",
+    "category": "Observability·운영",
+    "question": "SLI와 SLO는 어떻게 다르며 목표를 어떻게 설정하나요?",
+    "sortOrder": 222000,
+    "sources": [
+      "https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/welcome.html"
+    ]
+  },
+  {
+    "id": "7674a747-582d-5acb-ad8d-037c10e773ce",
+    "category": "분산 시스템·신뢰성",
+    "question": "클라이언트 타임아웃 이후 서버의 작업 상태는 왜 불확실할 수 있나요?",
+    "sortOrder": 223000,
+    "sources": [
+      "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/welcome.html"
+    ]
+  },
+  {
+    "id": "a1043941-166f-55e9-a2b0-ca5312e64143",
+    "category": "클라우드·인프라",
+    "question": "IAM 사용자·역할·정책은 권한을 어떻게 분리하나요?",
+    "sortOrder": 224000,
+    "sources": [
+      "https://docs.aws.amazon.com/IAM/latest/UserGuide/introduction.html"
+    ]
+  },
+  {
+    "id": "fed36ef2-dd09-5b12-b0ce-e2c1608bb108",
+    "category": "CI/CD·IaC·배포",
+    "question": "선언적 설정과 명령형 변경은 상태 관리에서 어떤 차이가 있나요?",
+    "sortOrder": 225000,
+    "sources": [
+      "https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/Welcome.html"
+    ]
+  },
+  {
+    "id": "acff9fbe-7828-5036-b38d-3104963790f6",
+    "category": "Kubernetes",
+    "question": "ConfigMap과 Secret은 설정 데이터를 어떻게 구분하나요?",
+    "sortOrder": 226000,
+    "sources": [
+      "https://kubernetes.io/docs/concepts/configuration/configmap/",
+      "https://kubernetes.io/docs/concepts/configuration/secret/"
+    ]
+  },
+  {
+    "id": "022b9c26-42c0-57c4-8a76-0513fd13c31e",
+    "category": "Observability·운영",
+    "question": "Error Budget은 서비스 개선과 안정성 의사결정에 어떻게 활용하나요?",
+    "sortOrder": 227000,
+    "sources": [
+      "https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/welcome.html"
+    ]
+  },
+  {
+    "id": "9bc0ce78-da30-5255-8bb0-968b76f7ccdf",
+    "category": "분산 시스템·신뢰성",
+    "question": "재시도와 Exponential Backoff에 Jitter를 추가하는 이유는 무엇인가요?",
+    "sortOrder": 228000,
+    "sources": [
+      "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/welcome.html"
+    ]
+  },
+  {
+    "id": "91319991-4ff0-5b03-8658-4e1092b066e5",
+    "category": "클라우드·인프라",
+    "question": "최소 권한 정책을 설계할 때 어떤 리소스와 작업을 고려하나요?",
+    "sortOrder": 229000,
+    "sources": [
+      "https://docs.aws.amazon.com/IAM/latest/UserGuide/introduction.html"
+    ]
+  },
+  {
+    "id": "c87e3eaa-fe8a-507e-a84f-0f327601f4e6",
+    "category": "CI/CD·IaC·배포",
+    "question": "인프라 변경 계획과 Drift Detection은 왜 필요한가요?",
+    "sortOrder": 230000,
+    "sources": [
+      "https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/Welcome.html"
+    ]
+  },
+  {
+    "id": "3d2ca043-64a6-5f94-bef9-6b9c88e3a508",
+    "category": "Kubernetes",
+    "question": "Request와 Limit은 스케줄링과 리소스 제한에 어떤 영향을 주나요?",
+    "sortOrder": 231000,
+    "sources": [
+      "https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/"
+    ]
+  },
+  {
+    "id": "9213a24a-867a-5ec5-9d77-37c16abf584a",
+    "category": "Observability·운영",
+    "question": "알림 임계값이 너무 민감하거나 둔감하면 어떤 문제가 생기나요?",
+    "sortOrder": 232000,
+    "sources": [
+      "https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/WhatIsCloudWatch.html"
+    ]
+  },
+  {
+    "id": "c52a2967-79c3-5e37-8fbe-7d2602a12862",
+    "category": "분산 시스템·신뢰성",
+    "question": "Circuit Breaker는 어떤 장애 전파를 막는 데 유용한가요?",
+    "sortOrder": 233000,
+    "sources": [
+      "https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/welcome.html"
+    ]
+  },
+  {
+    "id": "202ae878-d500-576e-889a-5451e59ac4b0",
+    "category": "클라우드·인프라",
+    "question": "EC2 인스턴스 타입은 CPU·메모리·네트워크 요구사항에 어떻게 맞추나요?",
+    "sortOrder": 234000,
+    "sources": [
+      "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/instance-types.html"
+    ]
+  },
+  {
+    "id": "0492be1e-6e9a-596c-b5f2-dabf95760983",
+    "category": "CI/CD·IaC·배포",
+    "question": "Rolling Deployment는 가용성과 버전 혼재를 어떻게 처리하나요?",
+    "sortOrder": 235000,
+    "sources": [
+      "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/"
+    ]
+  },
+  {
+    "id": "543b5480-1343-5975-b1d7-90f0e0c8d05d",
+    "category": "Kubernetes",
+    "question": "Kubernetes Scheduler는 어떤 조건으로 Pod 배치 노드를 선택하나요?",
+    "sortOrder": 236000,
+    "sources": [
+      "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/"
+    ]
+  },
+  {
+    "id": "0c638682-a6f7-560d-bb66-3a7bafcef6a1",
+    "category": "Observability·운영",
+    "question": "CPU·메모리·디스크·네트워크 지표를 조합해 포화를 어떻게 판단하나요?",
+    "sortOrder": 237000,
+    "sources": [
+      "https://kubernetes.io/docs/tasks/debug/debug-cluster/resource-metrics-pipeline/"
+    ]
+  },
+  {
+    "id": "6964074a-e840-5cf6-bc95-e75298008feb",
+    "category": "분산 시스템·신뢰성",
+    "question": "Bulkhead 패턴은 시스템의 어떤 자원을 분리하나요?",
+    "sortOrder": 238000,
+    "sources": [
+      "https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/welcome.html"
+    ]
+  },
+  {
+    "id": "2e4a23df-db15-5997-b964-d9c107dcf592",
+    "category": "클라우드·인프라",
+    "question": "Load Balancer는 트래픽 분산과 장애 분리에 어떻게 기여하나요?",
+    "sortOrder": 239000,
+    "sources": [
+      "https://docs.aws.amazon.com/elasticloadbalancing/latest/userguide/what-is-load-balancing.html"
+    ]
+  },
+  {
+    "id": "88fc43b3-2d80-53ba-9bca-bfc5ad82af91",
+    "category": "CI/CD·IaC·배포",
+    "question": "Blue-Green 배포는 어떤 장점과 비용을 가지나요?",
+    "sortOrder": 240000,
+    "sources": [
+      "https://docs.aws.amazon.com/codedeploy/latest/userguide/welcome.html"
+    ]
+  },
+  {
+    "id": "12b4d1b8-9693-5fa9-bbfc-dd8272fd1258",
+    "category": "Kubernetes",
+    "question": "CNI는 Pod 네트워크 구성에서 어떤 역할을 하나요?",
+    "sortOrder": 241000,
+    "sources": [
+      "https://kubernetes.io/docs/concepts/cluster-administration/networking/"
+    ]
+  },
+  {
+    "id": "b4c78b82-e725-544b-9acd-7342598b4e5f",
+    "category": "Observability·운영",
+    "question": "Spring Boot 앱의 Health Check와 비즈니스 지표는 어떻게 구분하나요?",
+    "sortOrder": 242000,
+    "sources": [
+      "https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/"
+    ]
+  },
+  {
+    "id": "bfe8f440-24aa-5f21-add4-82ab12900de2",
+    "category": "분산 시스템·신뢰성",
+    "question": "Idempotency는 네트워크 재시도와 어떻게 연결되나요?",
+    "sortOrder": 243000,
+    "sources": [
+      "https://www.rfc-editor.org/rfc/rfc9110.html",
+      "https://www.postgresql.org/docs/17/ddl-constraints.html"
+    ]
+  },
+  {
+    "id": "7e566cb3-25c4-51f8-bf49-3dd538936482",
+    "category": "클라우드·인프라",
+    "question": "Auto Scaling은 어떤 지표를 보고 인스턴스 수를 조정하나요?",
+    "sortOrder": 244000,
+    "sources": [
+      "https://docs.aws.amazon.com/autoscaling/ec2/userguide/what-is-amazon-ec2-auto-scaling.html"
+    ]
+  },
+  {
+    "id": "a6eb6e8a-a065-5697-9a54-1a41a11bedeb",
+    "category": "CI/CD·IaC·배포",
+    "question": "Canary Deployment는 위험을 어떻게 나누고 어떤 관측 지표가 필요하나요?",
+    "sortOrder": 245000,
+    "sources": [
+      "https://docs.aws.amazon.com/codedeploy/latest/userguide/welcome.html",
+      "https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/WhatIsCloudWatch.html"
+    ]
+  },
+  {
+    "id": "0de67b1d-5c9f-5ecf-b24d-598ee365050e",
+    "category": "Kubernetes",
+    "question": "Persistent Volume과 PVC는 스토리지 생명주기를 어떻게 관리하나요?",
+    "sortOrder": 246000,
+    "sources": [
+      "https://kubernetes.io/docs/concepts/storage/persistent-volumes/"
+    ]
+  },
+  {
+    "id": "c9f0b6ce-1db4-548c-b1bb-40a472d480d2",
+    "category": "Observability·운영",
+    "question": "로그 집계 시스템은 수집 지연·유실·보존을 어떻게 다뤄야 하나요?",
+    "sortOrder": 247000,
+    "sources": [
+      "https://docs.docker.com/engine/logging/"
+    ]
+  },
+  {
+    "id": "ec8cf70f-c4fa-54a1-bc86-e4b26e2a2671",
+    "category": "자료구조·알고리즘",
+    "question": "BFS와 DFS는 탐색 순서와 메모리 사용량이 어떻게 다른가요?",
+    "sortOrder": 248000,
+    "sources": [
+      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Deque.html"
+    ]
+  },
+  {
+    "id": "a5e8ff40-e992-5765-b667-2c27432d6789",
+    "category": "컴퓨터 구조·시스템 기초",
+    "question": "바이트 순서(엔디언)와 바이트 버퍼는 네트워크 데이터 처리에 어떤 영향을 주나요?",
+    "sortOrder": 249000,
+    "sources": [
+      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/nio/ByteBuffer.html"
+    ]
+  },
+  {
+    "id": "0a9a064e-bc14-5c43-94d8-fb0d53cb045e",
+    "category": "운영체제·동시성",
+    "question": "Blocking I/O와 Non-blocking I/O는 스레드 사용 방식이 어떻게 다른가요?",
+    "sortOrder": 250000,
+    "sources": [
+      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/nio/channels/Selector.html"
+    ]
+  },
+  {
+    "id": "aaf79d5b-5243-5652-aecb-e6e504af9269",
+    "category": "Linux·시스템 프로그래밍",
+    "question": "서버의 CPU 사용량이 비정상적으로 증가하면 어떤 순서로 조사하나요?",
+    "sortOrder": 251000,
+    "sources": [
+      "https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/WhatIsCloudWatch.html"
+    ]
+  },
+  {
+    "id": "2ec99f8a-7685-582f-a553-da00526bc281",
+    "category": "컴퓨터 네트워크",
+    "question": "DNS 캐싱과 TTL은 변경 사항 전파에 어떤 영향을 주나요?",
+    "sortOrder": 252000,
+    "sources": [
+      "https://www.rfc-editor.org/rfc/rfc1035.html"
+    ]
+  },
+  {
+    "id": "1bb761e3-ad01-571e-aea2-8ba36e1b44b5",
+    "category": "HTTP·웹 인프라",
+    "question": "Cookie의 속성은 세션 유지와 보안에 어떤 영향을 주나요?",
+    "sortOrder": 253000,
+    "sources": [
+      "https://www.rfc-editor.org/rfc/rfc9110.html"
+    ]
+  },
+  {
+    "id": "226c6122-a69c-5a2a-8874-d2f1b9f11ff4",
+    "category": "데이터베이스·SQL",
+    "question": "VACUUM은 PostgreSQL에서 왜 필요한가요?",
+    "sortOrder": 254000,
+    "sources": [
+      "https://www.postgresql.org/docs/17/routine-vacuuming.html"
+    ]
+  },
+  {
+    "id": "b0484028-052d-5a3e-97ff-2bcc09df5533",
+    "category": "Java·JVM",
+    "question": "Java Memory Model의 happens-before는 무엇인가요?",
+    "sortOrder": 255000,
+    "sources": [
+      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Thread.html"
+    ]
+  },
+  {
+    "id": "6880f1ca-20be-5e85-ac64-5dd3455250ab",
+    "category": "Docker·컨테이너",
+    "question": "Docker Volume과 Bind Mount는 데이터 생명주기에서 어떻게 다른가요?",
+    "sortOrder": 256000,
+    "sources": [
+      "https://docs.docker.com/engine/storage/volumes/",
+      "https://docs.docker.com/engine/storage/bind-mounts/"
+    ]
+  },
+  {
+    "id": "03b76dbf-0c87-5e8c-bc93-9647bcfc8df7",
+    "category": "자료구조·알고리즘",
+    "question": "그래프를 인접 리스트와 인접 행렬로 표현할 때 어떤 차이가 있나요?",
+    "sortOrder": 257000,
+    "sources": [
+      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/List.html",
+      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Map.html"
+    ]
+  },
+  {
+    "id": "a155a371-c452-5d90-a45e-9c9f5e22ceb3",
+    "category": "컴퓨터 구조·시스템 기초",
+    "question": "가상 주소와 물리 주소는 왜 분리되며 어떤 이점이 있나요?",
+    "sortOrder": 258000,
+    "sources": [
+      "https://docs.oracle.com/javase/specs/jvms/se21/html/jvms-2.html"
+    ]
+  },
+  {
+    "id": "9b49f9cb-d30e-5f68-a120-9fb6cbd51dde",
+    "category": "운영체제·동시성",
+    "question": "Thread Pool은 왜 사용하며 큐가 가득 차면 어떻게 되나요?",
+    "sortOrder": 259000,
+    "sources": [
+      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/ThreadPoolExecutor.html"
+    ]
+  },
+  {
+    "id": "5f9265ba-b0fa-5070-ad37-2b79ccf1c3ec",
+    "category": "Linux·시스템 프로그래밍",
+    "question": "메모리 부족과 OOM 종료는 어떻게 구별하고 조사하나요?",
+    "sortOrder": 260000,
+    "sources": [
+      "https://docs.docker.com/engine/containers/resource_constraints/"
+    ]
+  },
+  {
+    "id": "3673b504-487d-5068-8a7b-b8f44906efd1",
+    "category": "컴퓨터 네트워크",
+    "question": "NAT와 포트 변환은 사설망 통신에 어떻게 활용되나요?",
+    "sortOrder": 261000,
+    "sources": [
+      "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-nat-gateway.html"
+    ]
+  },
+  {
+    "id": "14f29e2d-d3e3-52ad-8eef-4770e7d2935b",
+    "category": "HTTP·웹 인프라",
+    "question": "HTTP 캐시의 Cache-Control·ETag는 언제 사용하나요?",
+    "sortOrder": 262000,
+    "sources": [
+      "https://www.rfc-editor.org/rfc/rfc9111.html"
+    ]
+  },
+  {
+    "id": "c7a455e7-3feb-562a-9989-e03b08fdbb57",
+    "category": "데이터베이스·SQL",
+    "question": "커넥션 풀의 크기를 무작정 늘리면 어떤 문제가 생기나요?",
+    "sortOrder": 263000,
+    "sources": [
+      "https://www.postgresql.org/docs/17/runtime-config-connection.html"
+    ]
+  },
+  {
+    "id": "452b47e5-b566-5aec-9c14-5aa63ba27724",
+    "category": "Java·JVM",
+    "question": "volatile과 synchronized는 어떤 보장을 제공하나요?",
+    "sortOrder": 264000,
+    "sources": [
+      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Thread.html",
+      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/atomic/package-summary.html"
+    ]
+  },
+  {
+    "id": "98e98c3b-5dc4-53db-81db-6a2a53c6bd57",
+    "category": "Docker·컨테이너",
+    "question": "Docker Compose의 Service·Network·Volume은 어떤 책임을 가지나요?",
+    "sortOrder": 265000,
+    "sources": [
+      "https://docs.docker.com/compose/"
+    ]
+  },
+  {
+    "id": "1728216f-e9e9-5573-a1ee-4c41df902812",
+    "category": "자료구조·알고리즘",
+    "question": "최단 경로 탐색에서 가중치 조건에 따라 알고리즘을 어떻게 선택하나요?",
+    "sortOrder": 266000,
+    "sources": [
+      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/PriorityQueue.html"
+    ]
+  },
+  {
+    "id": "91a5b384-949f-59ab-9719-37e1b1af3210",
+    "category": "컴퓨터 구조·시스템 기초",
+    "question": "페이지 캐시와 사용자 공간 버퍼는 어떤 차이가 있나요?",
+    "sortOrder": 267000,
+    "sources": [
+      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/nio/MappedByteBuffer.html"
+    ]
+  },
+  {
+    "id": "f6263850-885e-5d22-bad2-7e793e4ca720",
+    "category": "운영체제·동시성",
+    "question": "생산자-소비자 문제를 BlockingQueue로 해결하는 방법은 무엇인가요?",
+    "sortOrder": 268000,
+    "sources": [
+      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/BlockingQueue.html"
+    ]
+  },
+  {
+    "id": "a0bd060b-1e7f-5c17-aa56-fbbc813913d4",
+    "category": "Linux·시스템 프로그래밍",
+    "question": "열린 파일과 네트워크 연결이 계속 증가하면 무엇을 의심해야 하나요?",
+    "sortOrder": 269000,
+    "sources": [
+      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/nio/file/Files.html",
+      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/nio/channels/SocketChannel.html"
+    ]
+  },
+  {
+    "id": "3649ad55-5d44-515f-bfd2-619a617850e3",
+    "category": "컴퓨터 네트워크",
+    "question": "IPv4와 IPv6는 주소 체계 및 헤더에서 어떻게 다른가요?",
+    "sortOrder": 270000,
+    "sources": [
+      "https://www.rfc-editor.org/rfc/rfc791.html",
+      "https://www.rfc-editor.org/rfc/rfc8200.html"
+    ]
+  },
+  {
+    "id": "d93c8f22-123c-5f14-a36f-ed752188e239",
+    "category": "HTTP·웹 인프라",
+    "question": "CDN 캐시는 원본 서버의 부하와 응답 지연을 어떻게 줄이나요?",
+    "sortOrder": 271000,
+    "sources": [
+      "https://www.rfc-editor.org/rfc/rfc9111.html"
+    ]
+  },
+  {
+    "id": "57a20de5-330b-5202-b4d1-52c430b284f7",
+    "category": "데이터베이스·SQL",
+    "question": "Offset Pagination이 깊어질 때 어떤 성능 문제가 나타나나요?",
+    "sortOrder": 272000,
+    "sources": [
+      "https://www.postgresql.org/docs/17/using-explain.html"
+    ]
+  },
+  {
+    "id": "a8fdf46b-d1aa-5c19-b48e-8e0dc53185b0",
+    "category": "Java·JVM",
+    "question": "ExecutorService와 Thread Pool은 작업을 어떻게 관리하나요?",
+    "sortOrder": 273000,
+    "sources": [
+      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/Executors.html",
+      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/ThreadPoolExecutor.html"
+    ]
+  },
+  {
+    "id": "3bd02ffd-4872-5286-9680-601477d92804",
+    "category": "Docker·컨테이너",
+    "question": "Healthcheck와 Restart Policy는 서로 어떤 문제를 해결하나요?",
+    "sortOrder": 274000,
+    "sources": [
+      "https://docs.docker.com/reference/dockerfile/"
+    ]
+  },
+  {
+    "id": "71e04f03-d8fb-5738-894c-fc1dab0d294d",
+    "category": "자료구조·알고리즘",
+    "question": "재귀 호출의 장단점과 깊은 재귀에서 발생하는 문제는 무엇인가요?",
+    "sortOrder": 275000,
+    "sources": [
+      "https://docs.oracle.com/javase/specs/jvms/se21/html/jvms-2.html"
+    ]
+  },
+  {
+    "id": "1707580a-2192-5c71-a177-c05e72013902",
+    "category": "컴퓨터 구조·시스템 기초",
+    "question": "Direct Buffer와 Heap Buffer는 메모리 관리에서 어떻게 다른가요?",
+    "sortOrder": 276000,
+    "sources": [
+      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/nio/ByteBuffer.html"
+    ]
+  },
+  {
+    "id": "1c6728e7-c897-5e11-ac70-d1e643c51753",
+    "category": "운영체제·동시성",
+    "question": "낙관적 동시성 제어와 비관적 잠금은 어떤 상황에 적합한가요?",
+    "sortOrder": 277000,
+    "sources": [
+      "https://www.postgresql.org/docs/17/mvcc.html",
+      "https://www.postgresql.org/docs/17/explicit-locking.html"
+    ]
+  },
+  {
+    "id": "ea91d716-c724-5e5e-b7e2-35c6aced8a3d",
+    "category": "Linux·시스템 프로그래밍",
+    "question": "호스트 파일 시스템과 컨테이너 파일 시스템은 어떻게 연결되나요?",
+    "sortOrder": 278000,
+    "sources": [
+      "https://docs.docker.com/engine/storage/bind-mounts/",
+      "https://docs.docker.com/engine/storage/volumes/"
+    ]
+  },
+  {
+    "id": "ef0cda90-e134-5b81-b5ad-c56c0d078dd9",
+    "category": "컴퓨터 네트워크",
+    "question": "Keepalive와 Idle Timeout은 장시간 연결에서 어떤 문제를 다루나요?",
+    "sortOrder": 279000,
+    "sources": [
+      "https://www.rfc-editor.org/rfc/rfc9293.html"
+    ]
+  },
+  {
+    "id": "f052c270-651c-5053-94c7-9a53aefcfa21",
+    "category": "HTTP·웹 인프라",
+    "question": "WebSocket은 HTTP와 연결 설정 및 메시지 방식이 어떻게 다른가요?",
+    "sortOrder": 280000,
+    "sources": [
+      "https://www.rfc-editor.org/rfc/rfc6455.html"
+    ]
+  },
+  {
+    "id": "b014ab74-4c47-560e-b800-727ac4605076",
+    "category": "데이터베이스·SQL",
+    "question": "파티셔닝과 샤딩은 어떤 목적과 제약에서 다른가요?",
+    "sortOrder": 281000,
+    "sources": [
+      "https://www.postgresql.org/docs/17/ddl-partitioning.html"
+    ]
+  },
+  {
+    "id": "90c7f9b2-1a2f-598f-8fc0-ab018d61718d",
+    "category": "Java·JVM",
+    "question": "CompletableFuture는 비동기 작업을 어떻게 조합하나요?",
+    "sortOrder": 282000,
+    "sources": [
+      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/CompletableFuture.html"
+    ]
+  },
+  {
+    "id": "e5d16b12-aff0-5355-8e36-239ca887ecb4",
+    "category": "Docker·컨테이너",
+    "question": "컨테이너에 비루트 사용자와 읽기 전용 파일 시스템을 적용하는 이유는 무엇인가요?",
+    "sortOrder": 283000,
+    "sources": [
+      "https://docs.docker.com/engine/security/"
+    ]
+  },
+  {
+    "id": "320e8554-efe0-50d3-9e13-9e7f05e9d215",
+    "category": "백엔드·API 설계",
+    "question": "동기 API와 비동기 작업 요청은 어떤 요구사항에서 선택하나요?",
+    "sortOrder": 284000,
+    "sources": [
+      "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/welcome.html",
+      "https://docs.spring.io/spring-framework/reference/web/webmvc.html"
+    ]
+  },
+  {
+    "id": "bb8482cc-54c5-5b11-893f-03d8dcab59a7",
+    "category": "Spring·JPA",
+    "question": "JPA 영속성 컨텍스트와 1차 캐시는 어떤 역할을 하나요?",
+    "sortOrder": 285000,
+    "sources": [
+      "https://docs.spring.io/spring-framework/reference/data-access/orm/jpa.html"
+    ]
+  },
+  {
+    "id": "19826c47-b582-5f8e-a842-508299ba89fe",
+    "category": "인증·애플리케이션 보안",
+    "question": "IDOR/BOLA는 어떤 인가 검증 누락에서 발생하나요?",
+    "sortOrder": 286000,
+    "sources": [
+      "https://docs.spring.io/spring-security/reference/servlet/authorization/authorize-http-requests.html"
+    ]
+  },
+  {
+    "id": "1ce08198-cf9a-517f-8038-144018dc5cf0",
+    "category": "테스트·디버깅·성능 최적화",
+    "question": "GC 로그와 JFR로 응답 지연을 어떻게 분석하나요?",
+    "sortOrder": 287000,
+    "sources": [
+      "https://docs.oracle.com/en/java/javase/21/gctuning/introduction-garbage-collection-tuning.html",
+      "https://openjdk.org/jeps/328"
+    ]
+  },
+  {
+    "id": "6cb1b162-dfe0-561a-8106-5af3302ae5c0",
+    "category": "캐시·메시징·비동기 처리",
+    "question": "메시지 재전달로 생기는 중복 작업을 어떻게 막나요?",
+    "sortOrder": 288000,
+    "sources": [
+      "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/standard-queues.html",
+      "https://www.postgresql.org/docs/17/ddl-constraints.html"
+    ]
+  },
+  {
+    "id": "1413edeb-d337-5668-9cb7-1013389eaa71",
+    "category": "백엔드·API 설계",
+    "question": "REST와 gRPC를 비교할 때 어떤 통신 특성을 고려하나요?",
+    "sortOrder": 289000,
+    "sources": [
+      "https://www.rfc-editor.org/rfc/rfc9113.html"
+    ]
+  },
+  {
+    "id": "b15f79f1-d994-512f-b255-eeb944d72813",
+    "category": "Spring·JPA",
+    "question": "JPA 변경 감지(Dirty Checking)는 언제 SQL을 생성하나요?",
+    "sortOrder": 290000,
+    "sources": [
+      "https://docs.spring.io/spring-framework/reference/data-access/orm/jpa.html"
+    ]
+  },
+  {
+    "id": "39fde1c8-1379-5d2e-a9ee-dfd7886a733d",
+    "category": "인증·애플리케이션 보안",
+    "question": "SSRF를 막으려면 URL뿐 아니라 DNS·Redirect·IP를 왜 검증해야 하나요?",
+    "sortOrder": 291000,
+    "sources": [
+      "https://docs.aws.amazon.com/vpc/latest/userguide/what-is-amazon-vpc.html"
+    ]
+  },
+  {
+    "id": "4a2fa8dc-d534-5187-8257-42df11165c4b",
+    "category": "테스트·디버깅·성능 최적화",
+    "question": "DB 슬로우 쿼리는 실행 계획으로 어떻게 확인하나요?",
+    "sortOrder": 292000,
+    "sources": [
+      "https://www.postgresql.org/docs/17/using-explain.html"
+    ]
+  },
+  {
+    "id": "2238b253-c783-57c7-9ed2-bd9803361a6b",
+    "category": "캐시·메시징·비동기 처리",
+    "question": "ACK와 Visibility Timeout은 소비자 장애를 어떻게 처리하나요?",
+    "sortOrder": 293000,
+    "sources": [
+      "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/welcome.html"
+    ]
+  },
+  {
+    "id": "5bd03141-1c8f-5140-a0f9-a0595fe2d3b4",
+    "category": "백엔드·API 설계",
+    "question": "파일 업로드 API의 크기·타임아웃·스토리지 한계를 어떻게 설계하나요?",
+    "sortOrder": 294000,
+    "sources": [
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/Welcome.html",
+      "https://docs.spring.io/spring-framework/reference/web/webmvc.html"
+    ]
+  },
+  {
+    "id": "00c66743-ec32-5ba4-99a9-3a97334df3fd",
+    "category": "Spring·JPA",
+    "question": "Flush와 Commit은 어떻게 다르며 SQL 실행 시점에 영향을 주나요?",
+    "sortOrder": 295000,
+    "sources": [
+      "https://docs.spring.io/spring-framework/reference/data-access/orm/jpa.html"
+    ]
+  },
+  {
+    "id": "0cf4884f-9c13-5af7-90fe-45f598518231",
+    "category": "인증·애플리케이션 보안",
+    "question": "비밀번호 저장 시 단순 해시 대신 적절한 Password Hashing이 필요한 이유는 무엇인가요?",
+    "sortOrder": 296000,
+    "sources": [
+      "https://docs.spring.io/spring-security/reference/servlet/authentication/index.html"
+    ]
+  },
+  {
+    "id": "dc314d7f-21b3-50dc-a0ac-73a99f7a5bdf",
+    "category": "테스트·디버깅·성능 최적화",
+    "question": "Connection Pool 포화는 대기 시간과 처리량에 어떤 영향을 주나요?",
+    "sortOrder": 297000,
+    "sources": [
+      "https://www.postgresql.org/docs/17/runtime-config-connection.html"
+    ]
+  },
+  {
+    "id": "085ef3fa-70b9-5561-aebb-6b3db9bef687",
+    "category": "캐시·메시징·비동기 처리",
+    "question": "Dead Letter Queue는 어떤 메시지를 격리하는 데 사용하나요?",
+    "sortOrder": 298000,
+    "sources": [
+      "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-dead-letter-queues.html"
+    ]
+  },
+  {
+    "id": "f5a5ae4c-6540-5a96-8b41-603ec9bf907a",
+    "category": "백엔드·API 설계",
+    "question": "부분 업데이트 PATCH를 설계할 때 데이터 충돌을 어떻게 방지하나요?",
+    "sortOrder": 299000,
+    "sources": [
+      "https://www.rfc-editor.org/rfc/rfc9110.html"
+    ]
+  },
+  {
+    "id": "1b0e8538-85ce-55b1-bfc1-ac93fd569dfd",
+    "category": "Spring·JPA",
+    "question": "지연 로딩과 즉시 로딩은 어떤 성능 차이가 있나요?",
+    "sortOrder": 300000,
+    "sources": [
+      "https://docs.spring.io/spring-framework/reference/data-access/orm/jpa.html"
+    ]
+  }
+]

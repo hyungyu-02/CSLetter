@@ -70,6 +70,14 @@ Java 21에서 다음 선택 실행과 `bootJar`가 성공했다. **12개 통과,
 
 Mock 전송과 메모리 MIME만 사용하고 DB·실제 SMTP·Resend·OpenAI는 호출하지 않았다. Java 렌더러의 가짜 샘플을 Chrome 800px/390px에서 확인했고 뉴스레터는 320px 가로 넘침도 확인했다. 이후 전체 발송 경로 점검은 코드 확인만 했으며 사용자의 직접 확인 요청 이후 실제 디자인 검증은 추가 실행하지 않았다.
 
+### 2026-11-06 정식 커리큘럼 v1.2
+
+- 확정 ZIP의 `topics_v1.2_part1.json`~`part4.json`만 `curriculum/`에 바이트 변경 없이 추가했다. 각 100개, 33,825/33,248/33,984/35,379 bytes이며 20개 분류 각 20개·고유 UUID 400개·고유 sortOrder 1000~400000을 확인했다. ZIP 전체 검토 JSON과도 내용이 일치한다.
+- 현재 Importer의 필드·문자열 길이·SourcePolicy HTTPS 호스트 제한과 호환된다. Importer/도메인/API/DB 스키마/서비스 설정은 변경하지 않았다. 기존 예시의 첫 2개는 동일 UUID·다른 분류명이므로 이미 예시를 Import한 DB에서는 변경 거부가 정상이다. 데이터를 수정하지 않고 DEPLOYMENT에 충돌 조건을 기록했다.
+- Java 21.0.9에서 `./gradlew --offline test --tests 'dev.csletter.subscription.SubscriptionTest' build` 성공: **7개 통과, 실패·오류·스킵 0**. 테스트 소스 전체 컴파일·JAR 패키징 성공(일부 기존 출력 재사용), `git diff --check` 통과. 로컬 Docker 데몬 미실행으로 PostgreSQL 통합 테스트는 로컬에서 실행하지 않았다.
+- 기존 MvpIntegrationTest에 정식 파일 Import/재실행/400개 질문·분류·UUID·순서·출처 보존/Letter·생성·발송 미실행 검증 1개를 추가했다. 실제 PostgreSQL 실행 결과는 Push 후 GitHub Actions에서 확인하며 로컬 7개와 합산하지 않는다. Actions/GHCR 결과는 해당 커밋의 실행 로그를 기준으로 별도 확인한다.
+- 실제 URL HTTP 접근성·출처 적합성·유료 OpenAI·외부 Resend·홈서버 배포·운영 Import는 수행하지 않았다. 홈서버 작업은 사용자 전용이다.
+
 ## 미검증·운영 확인
 
 위 기록은 현재 CI 성공이나 운영 상태의 증거가 아니다. 실제 OpenAI/Resend 호출·Gmail/Outlook/Apple Mail 실수신과 dark mode·외부 Webhook·유료 모델 품질/비용, 최신 CI/GHCR·양쪽 CPU 이미지, DNS/HTTPS/실제 Traefik·문의/Reply-To 수신·실제 계약과 개인정보 보존·홈서버 배포/재부팅·백업/복원은 독립적으로 확인해야 한다. 대규모 부하·장기 DB 장애·다중 인스턴스·외부 exactly-once·무손실도 보장하지 않는다.

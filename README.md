@@ -104,6 +104,10 @@ java -jar build/libs/csletter-0.1.0-SNAPSHOT.jar
 
 앱 중지는 `Ctrl+C`, 로컬 DB·메일 중지는 `docker compose stop postgres mailpit`입니다. `docker compose down`도 DB 볼륨을 유지합니다. 데이터를 보존하려면 `down -v`를 사용하지 마세요. Mailpit에는 영구 볼륨을 설정하지 않았습니다.
 
+## 정식 커리큘럼
+
+확정된 v1.2 커리큘럼은 `curriculum/topics_v1.2_part1.json`~`topics_v1.2_part4.json`이다. 20개 대분류·400개 질문(파일당 100개)을 원본 그대로 보관한다. 앱 시작 시 자동 등록하지 않으며 [수동 Import 절차](docs/DEPLOYMENT.md#4-정식-커리큘럼-import)를 따른다. 기존 `topics.example.json`을 이미 Import했다면 첫 2개 UUID의 분류명이 달라 충돌하므로 먼저 기존 데이터를 확인한다.
+
 ## 핵심 동작
 
 1. `CurriculumService.publish()`는 Topic과 같은 순서의 Letter 및 Revision 1을 만듭니다.

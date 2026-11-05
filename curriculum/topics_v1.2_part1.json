@@ -1,0 +1,921 @@
+[
+  {
+    "id": "10c51000-0000-4000-8000-000000000001",
+    "category": "자료구조·알고리즘",
+    "question": "배열과 연결 리스트의 접근 및 삽입·삭제 비용은 왜 다른가요?",
+    "sortOrder": 1000,
+    "sources": [
+      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/ArrayList.html",
+      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/LinkedList.html"
+    ]
+  },
+  {
+    "id": "10c51000-0000-4000-8000-000000000002",
+    "category": "자료구조·알고리즘",
+    "question": "스택과 큐는 어떻게 다르고 Deque로 어떻게 표현하나요?",
+    "sortOrder": 2000,
+    "sources": [
+      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Deque.html"
+    ]
+  },
+  {
+    "id": "ca76040d-13a1-5540-a2c1-95afe7a71cf0",
+    "category": "컴퓨터 구조·시스템 기초",
+    "question": "CPU가 명령어를 가져와 실행하고 결과를 저장하는 과정은 어떻게 진행되나요?",
+    "sortOrder": 3000,
+    "sources": [
+      "https://docs.oracle.com/javase/specs/jvms/se21/html/jvms-6.html"
+    ]
+  },
+  {
+    "id": "8a147822-2e81-54eb-91e8-61e978aac242",
+    "category": "운영체제·동시성",
+    "question": "프로세스와 스레드는 무엇을 공유하고 무엇을 독립적으로 가지나요?",
+    "sortOrder": 4000,
+    "sources": [
+      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Process.html",
+      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Thread.html"
+    ]
+  },
+  {
+    "id": "32ed84f5-e435-5411-9e3e-094e1786f03e",
+    "category": "Linux·시스템 프로그래밍",
+    "question": "애플리케이션은 시스템 콜을 통해 커널에 어떤 작업을 요청하나요?",
+    "sortOrder": 5000,
+    "sources": [
+      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Process.html",
+      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/nio/file/Files.html"
+    ]
+  },
+  {
+    "id": "44690956-034b-523a-8a6b-640cffb72fa7",
+    "category": "컴퓨터 네트워크",
+    "question": "IP 주소와 포트 번호는 각각 무엇을 식별하나요?",
+    "sortOrder": 6000,
+    "sources": [
+      "https://www.rfc-editor.org/rfc/rfc791.html",
+      "https://www.rfc-editor.org/rfc/rfc9293.html"
+    ]
+  },
+  {
+    "id": "09987f12-650c-5cfb-b0e6-20845d407fbc",
+    "category": "HTTP·웹 인프라",
+    "question": "HTTP 요청과 응답은 어떤 요소로 이루어져 있나요?",
+    "sortOrder": 7000,
+    "sources": [
+      "https://www.rfc-editor.org/rfc/rfc9110.html"
+    ]
+  },
+  {
+    "id": "82551001-bfdf-5b3f-bcf4-5627b2ff4d8d",
+    "category": "데이터베이스·SQL",
+    "question": "관계형 DB에서 기본키·외래키·UNIQUE 제약은 무엇을 보장하나요?",
+    "sortOrder": 8000,
+    "sources": [
+      "https://www.postgresql.org/docs/17/ddl-constraints.html"
+    ]
+  },
+  {
+    "id": "eac6e7a0-9cb4-566f-9d6f-d8e4c69b2d29",
+    "category": "Java·JVM",
+    "question": "Java의 객체지향 특징과 캡슐화는 유지보수에 어떻게 도움이 되나요?",
+    "sortOrder": 9000,
+    "sources": [
+      "https://docs.oracle.com/javase/specs/jvms/se21/html/jvms-2.html"
+    ]
+  },
+  {
+    "id": "8c0fc13d-116b-5038-87d6-cbd4509941c5",
+    "category": "Docker·컨테이너",
+    "question": "컨테이너와 가상머신은 격리 계층이 어떻게 다른가요?",
+    "sortOrder": 10000,
+    "sources": [
+      "https://docs.docker.com/get-started/docker-concepts/the-basics/what-is-a-container/"
+    ]
+  },
+  {
+    "id": "55b7fb31-d0d2-5aa2-a3a0-78aff147b07e",
+    "category": "컴퓨터 구조·시스템 기초",
+    "question": "레지스터와 주기억장치의 역할과 접근 비용은 어떻게 다른가요?",
+    "sortOrder": 11000,
+    "sources": [
+      "https://docs.oracle.com/javase/specs/jvms/se21/html/jvms-2.html"
+    ]
+  },
+  {
+    "id": "ae335b32-34de-5929-b73e-8e010cafb152",
+    "category": "운영체제·동시성",
+    "question": "사용자 모드와 커널 모드는 왜 분리되어 있나요?",
+    "sortOrder": 12000,
+    "sources": [
+      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Process.html"
+    ]
+  },
+  {
+    "id": "698a9dbb-92d0-5107-9b47-4560e0f5da39",
+    "category": "Linux·시스템 프로그래밍",
+    "question": "PID와 프로세스의 부모-자식 관계는 어떻게 관리되나요?",
+    "sortOrder": 13000,
+    "sources": [
+      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/ProcessHandle.html"
+    ]
+  },
+  {
+    "id": "cb66dbdc-9b3d-5529-a88b-68dcf3f5d3ef",
+    "category": "컴퓨터 네트워크",
+    "question": "TCP/IP 계층 모델은 데이터를 어떤 단위로 캡슐화하나요?",
+    "sortOrder": 14000,
+    "sources": [
+      "https://www.rfc-editor.org/rfc/rfc1122.html"
+    ]
+  },
+  {
+    "id": "e22887f1-16f2-5b09-bcae-a5d42a8e8798",
+    "category": "HTTP·웹 인프라",
+    "question": "HTTP가 Stateless하다는 것은 무엇을 의미하나요?",
+    "sortOrder": 15000,
+    "sources": [
+      "https://www.rfc-editor.org/rfc/rfc9110.html"
+    ]
+  },
+  {
+    "id": "12e4b6f2-0e5f-5645-b521-5ffc7e3b82ac",
+    "category": "데이터베이스·SQL",
+    "question": "정규화는 어떤 데이터 이상을 줄이며 반정규화는 언제 고려하나요?",
+    "sortOrder": 16000,
+    "sources": [
+      "https://www.postgresql.org/docs/17/ddl-constraints.html"
+    ]
+  },
+  {
+    "id": "011193f0-05d1-5c1a-b1e2-15fa33800e55",
+    "category": "Java·JVM",
+    "question": "인터페이스와 추상 클래스는 어떤 기준으로 선택하나요?",
+    "sortOrder": 17000,
+    "sources": [
+      "https://docs.oracle.com/javase/specs/jvms/se21/html/jvms-2.html"
+    ]
+  },
+  {
+    "id": "6b828d05-57cb-57cc-9ff2-ffbb10c86635",
+    "category": "Docker·컨테이너",
+    "question": "Linux Namespace는 프로세스에 어떤 뷰를 제공하나요?",
+    "sortOrder": 18000,
+    "sources": [
+      "https://docs.docker.com/get-started/docker-concepts/the-basics/what-is-a-container/"
+    ]
+  },
+  {
+    "id": "551ff3d1-086d-5cea-83b6-4ee82849d535",
+    "category": "자료구조·알고리즘",
+    "question": "시간 복잡도와 공간 복잡도는 무엇이며 Big-O 표기법을 어떻게 해석하나요?",
+    "sortOrder": 19000,
+    "sources": [
+      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Arrays.html",
+      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html"
+    ]
+  },
+  {
+    "id": "8fa1dc5e-4023-5689-a2b9-42f869186683",
+    "category": "컴퓨터 구조·시스템 기초",
+    "question": "프로그램 카운터와 스택 프레임은 실행 흐름을 어떻게 나타내나요?",
+    "sortOrder": 20000,
+    "sources": [
+      "https://docs.oracle.com/javase/specs/jvms/se21/html/jvms-2.html"
+    ]
+  },
+  {
+    "id": "87889437-df89-5971-b646-2d82ef71f96e",
+    "category": "운영체제·동시성",
+    "question": "Context Switching은 어떤 상황에서 발생하고 비용은 무엇인가요?",
+    "sortOrder": 21000,
+    "sources": [
+      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Thread.html"
+    ]
+  },
+  {
+    "id": "09e736ca-c9ed-5b8f-9600-c029366750bb",
+    "category": "Linux·시스템 프로그래밍",
+    "question": "fork·exec 모델은 서버의 프로세스 생성과 어떤 관계가 있나요?",
+    "sortOrder": 22000,
+    "sources": [
+      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Process.html"
+    ]
+  },
+  {
+    "id": "240aec75-89f2-5782-9e90-5240808bf6c0",
+    "category": "컴퓨터 네트워크",
+    "question": "서브넷 마스크와 CIDR은 주소 범위를 어떻게 표현하나요?",
+    "sortOrder": 23000,
+    "sources": [
+      "https://docs.aws.amazon.com/vpc/latest/userguide/VPC_Subnets.html"
+    ]
+  },
+  {
+    "id": "3eaf9e71-58ae-5d50-9768-a22c524a4693",
+    "category": "HTTP·웹 인프라",
+    "question": "GET·POST·PUT·PATCH·DELETE는 어떤 의미와 차이가 있나요?",
+    "sortOrder": 24000,
+    "sources": [
+      "https://www.rfc-editor.org/rfc/rfc9110.html"
+    ]
+  },
+  {
+    "id": "67fa9bea-27ba-521e-81af-3a999cd208b3",
+    "category": "데이터베이스·SQL",
+    "question": "INNER JOIN과 OUTER JOIN은 결과 집합에서 어떤 차이가 있나요?",
+    "sortOrder": 25000,
+    "sources": [
+      "https://www.postgresql.org/docs/17/tutorial-join.html"
+    ]
+  },
+  {
+    "id": "a63836d5-523d-57b0-9e13-caba8b048519",
+    "category": "Java·JVM",
+    "question": "SOLID 원칙을 실제 서비스 객체 설계에 어떻게 적용할 수 있나요?",
+    "sortOrder": 26000,
+    "sources": [
+      "https://docs.spring.io/spring-framework/reference/core/beans.html"
+    ]
+  },
+  {
+    "id": "14ee82bc-f4cd-595d-a6e5-2794dc61f7bd",
+    "category": "Docker·컨테이너",
+    "question": "Cgroup은 컨테이너의 CPU·메모리 자원을 어떻게 제한하나요?",
+    "sortOrder": 27000,
+    "sources": [
+      "https://docs.docker.com/engine/containers/resource_constraints/"
+    ]
+  },
+  {
+    "id": "7304aa87-97d8-5f0b-bd02-45a557e30c3b",
+    "category": "자료구조·알고리즘",
+    "question": "동적 배열은 내부 용량을 어떻게 늘리고 삽입 비용을 어떻게 분산하나요?",
+    "sortOrder": 28000,
+    "sources": [
+      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/ArrayList.html"
+    ]
+  },
+  {
+    "id": "adc4b0ea-51c2-58e9-84cb-96c4d0b1bf10",
+    "category": "컴퓨터 구조·시스템 기초",
+    "question": "기계어와 바이트코드는 무엇이 다르며 JVM에서 어떻게 실행되나요?",
+    "sortOrder": 29000,
+    "sources": [
+      "https://docs.oracle.com/javase/specs/jvms/se21/html/jvms-2.html"
+    ]
+  },
+  {
+    "id": "b7a6fcf5-6938-5a99-b562-3fccaf6353de",
+    "category": "운영체제·동시성",
+    "question": "동시성과 병렬성은 어떻게 구분하나요?",
+    "sortOrder": 30000,
+    "sources": [
+      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Thread.html"
+    ]
+  },
+  {
+    "id": "6195494e-b6fb-5f98-90d0-c959630ffdf9",
+    "category": "Linux·시스템 프로그래밍",
+    "question": "표준 입력·표준 출력·표준 에러는 어떻게 구분되나요?",
+    "sortOrder": 31000,
+    "sources": [
+      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Process.html"
+    ]
+  },
+  {
+    "id": "d978790e-2f60-520b-9d5b-0d20bc645065",
+    "category": "컴퓨터 네트워크",
+    "question": "라우터는 목적지 IP를 보고 다음 경로를 어떻게 선택하나요?",
+    "sortOrder": 32000,
+    "sources": [
+      "https://docs.aws.amazon.com/vpc/latest/userguide/VPC_Route_Tables.html"
+    ]
+  },
+  {
+    "id": "75a720e4-a84d-5d7b-8587-0d46616f3bb2",
+    "category": "HTTP·웹 인프라",
+    "question": "멱등성과 안전한 HTTP 메서드는 어떻게 구분하나요?",
+    "sortOrder": 33000,
+    "sources": [
+      "https://www.rfc-editor.org/rfc/rfc9110.html"
+    ]
+  },
+  {
+    "id": "32a233d6-31df-5fc6-8465-6ad580f24e47",
+    "category": "데이터베이스·SQL",
+    "question": "인덱스는 왜 검색을 빠르게 하지만 쓰기 비용을 증가시키나요?",
+    "sortOrder": 34000,
+    "sources": [
+      "https://www.postgresql.org/docs/17/indexes.html"
+    ]
+  },
+  {
+    "id": "c80a4d26-407b-5d26-ae49-8e6666cc9ebf",
+    "category": "Java·JVM",
+    "question": "equals와 hashCode의 계약을 지키지 않으면 어떤 문제가 생기나요?",
+    "sortOrder": 35000,
+    "sources": [
+      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html"
+    ]
+  },
+  {
+    "id": "1c103d8c-1fbb-5049-8ef9-cf9202a5ef1a",
+    "category": "Docker·컨테이너",
+    "question": "Docker Engine과 Container Runtime은 각각 어떤 역할을 하나요?",
+    "sortOrder": 36000,
+    "sources": [
+      "https://docs.docker.com/engine/containers/"
+    ]
+  },
+  {
+    "id": "9e5dbe82-c9d8-58cf-b89b-5e10eb716b7f",
+    "category": "자료구조·알고리즘",
+    "question": "HashMap은 데이터를 어떻게 저장하고 해시 충돌을 처리하나요?",
+    "sortOrder": 37000,
+    "sources": [
+      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html"
+    ]
+  },
+  {
+    "id": "4bca317b-a182-5c8a-84d0-214ff0fe6da6",
+    "category": "컴퓨터 구조·시스템 기초",
+    "question": "메모리 계층 구조는 왜 필요하며 캐시가 성능에 어떤 영향을 주나요?",
+    "sortOrder": 38000,
+    "sources": [
+      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/management/MemoryMXBean.html"
+    ]
+  },
+  {
+    "id": "5c91d710-36c2-557b-9d83-845eb957c679",
+    "category": "운영체제·동시성",
+    "question": "CPU 스케줄링에서 응답 시간과 처리량 사이에는 어떤 트레이드오프가 있나요?",
+    "sortOrder": 39000,
+    "sources": [
+      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/ThreadPoolExecutor.html"
+    ]
+  },
+  {
+    "id": "61e9375b-ec7f-5221-99f4-3ca85e69ae20",
+    "category": "Linux·시스템 프로그래밍",
+    "question": "파일 디스크립터는 무엇이며 서버에서 고갈되면 어떤 증상이 발생하나요?",
+    "sortOrder": 40000,
+    "sources": [
+      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/nio/file/Files.html",
+      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Process.html"
+    ]
+  },
+  {
+    "id": "a373c505-1f7b-5a59-bcba-f0a9aeffe7b4",
+    "category": "컴퓨터 네트워크",
+    "question": "ARP는 같은 네트워크에서 어떤 문제를 해결하나요?",
+    "sortOrder": 41000,
+    "sources": [
+      "https://www.rfc-editor.org/rfc/rfc1122.html"
+    ]
+  },
+  {
+    "id": "aab74b35-ebe4-5e5d-9f41-b51ee84cf417",
+    "category": "HTTP·웹 인프라",
+    "question": "HTTP 상태 코드는 어떤 계열로 분류하고 어떻게 선택하나요?",
+    "sortOrder": 42000,
+    "sources": [
+      "https://www.rfc-editor.org/rfc/rfc9110.html"
+    ]
+  },
+  {
+    "id": "e1fe9824-7770-5c69-8368-fee6d51d32b4",
+    "category": "데이터베이스·SQL",
+    "question": "B-Tree 인덱스는 어떤 조회 조건에 적합한가요?",
+    "sortOrder": 43000,
+    "sources": [
+      "https://www.postgresql.org/docs/17/indexes-types.html"
+    ]
+  },
+  {
+    "id": "0b029f4f-02b5-5f44-9a15-a585305ac620",
+    "category": "Java·JVM",
+    "question": "HashMap과 ConcurrentHashMap은 동시성에서 어떻게 다른가요?",
+    "sortOrder": 44000,
+    "sources": [
+      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html",
+      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/ConcurrentHashMap.html"
+    ]
+  },
+  {
+    "id": "b68b8a06-b0ec-520b-910c-7d1078a3ccc1",
+    "category": "Docker·컨테이너",
+    "question": "Docker Image와 Container는 어떤 관계인가요?",
+    "sortOrder": 45000,
+    "sources": [
+      "https://docs.docker.com/get-started/docker-concepts/the-basics/what-is-an-image/"
+    ]
+  },
+  {
+    "id": "b3395cda-5711-55bb-8fd3-747643a9cf66",
+    "category": "자료구조·알고리즘",
+    "question": "해시 함수의 품질과 적재율은 해시 테이블 성능에 어떤 영향을 주나요?",
+    "sortOrder": 46000,
+    "sources": [
+      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html"
+    ]
+  },
+  {
+    "id": "dd92c060-c5f6-59e9-a37e-48cb17801e33",
+    "category": "컴퓨터 구조·시스템 기초",
+    "question": "시간적 지역성과 공간적 지역성은 실제 프로그램에서 어떻게 나타나나요?",
+    "sortOrder": 47000,
+    "sources": [
+      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/ArrayList.html",
+      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/LinkedList.html"
+    ]
+  },
+  {
+    "id": "dad0888d-5a95-56cd-9313-70d6477c43c0",
+    "category": "운영체제·동시성",
+    "question": "가상 메모리는 어떤 문제를 해결하고 페이지 폴트는 언제 발생하나요?",
+    "sortOrder": 48000,
+    "sources": [
+      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/nio/MappedByteBuffer.html"
+    ]
+  },
+  {
+    "id": "36198d2a-7496-5c52-9dc6-cb124648474e",
+    "category": "Linux·시스템 프로그래밍",
+    "question": "파일 시스템의 경로와 Inode는 어떤 역할을 하나요?",
+    "sortOrder": 49000,
+    "sources": [
+      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/nio/file/Files.html"
+    ]
+  },
+  {
+    "id": "cc789ad8-9094-51a3-aa9c-3bd4b0e74945",
+    "category": "컴퓨터 네트워크",
+    "question": "TCP와 UDP는 신뢰성과 지연 특성에서 어떻게 다른가요?",
+    "sortOrder": 50000,
+    "sources": [
+      "https://www.rfc-editor.org/rfc/rfc9293.html",
+      "https://www.rfc-editor.org/rfc/rfc768.html"
+    ]
+  },
+  {
+    "id": "564a0e23-bf02-517f-bdd0-3ebd838b83bf",
+    "category": "HTTP·웹 인프라",
+    "question": "HTTP 헤더는 요청 처리와 캐시 제어에 어떤 역할을 하나요?",
+    "sortOrder": 51000,
+    "sources": [
+      "https://www.rfc-editor.org/rfc/rfc9110.html",
+      "https://www.rfc-editor.org/rfc/rfc9111.html"
+    ]
+  },
+  {
+    "id": "6eb727c6-230c-539d-ba2e-c2449d6fcd39",
+    "category": "데이터베이스·SQL",
+    "question": "복합 인덱스의 컬럼 순서는 쿼리 성능에 어떤 영향을 주나요?",
+    "sortOrder": 52000,
+    "sources": [
+      "https://www.postgresql.org/docs/17/indexes-multicolumn.html"
+    ]
+  },
+  {
+    "id": "8b1a0a92-2c6a-5d93-83c1-f9b95919e824",
+    "category": "Java·JVM",
+    "question": "List·Set·Map은 어떤 자료 모델에 적합한가요?",
+    "sortOrder": 53000,
+    "sources": [
+      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/List.html",
+      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Map.html"
+    ]
+  },
+  {
+    "id": "63f8c593-eba3-56e4-94f4-9c74c6630964",
+    "category": "Docker·컨테이너",
+    "question": "Docker Image Layer는 어떻게 구성되고 재사용되나요?",
+    "sortOrder": 54000,
+    "sources": [
+      "https://docs.docker.com/get-started/docker-concepts/the-basics/what-is-an-image/"
+    ]
+  },
+  {
+    "id": "35d36c86-e006-59c1-999a-9c7648b42675",
+    "category": "자료구조·알고리즘",
+    "question": "Set과 Map은 각각 어떤 문제에 적합하고 중복을 어떻게 처리하나요?",
+    "sortOrder": 55000,
+    "sources": [
+      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Map.html",
+      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/TreeSet.html"
+    ]
+  },
+  {
+    "id": "02d2bd51-f251-5422-af2d-d9ee1a171a22",
+    "category": "컴퓨터 구조·시스템 기초",
+    "question": "캐시 미스가 발생하면 CPU 성능에 어떤 영향이 있나요?",
+    "sortOrder": 56000,
+    "sources": [
+      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/management/MemoryMXBean.html"
+    ]
+  },
+  {
+    "id": "97d01862-5389-5b3a-bdf7-ed26c8538645",
+    "category": "운영체제·동시성",
+    "question": "프로세스의 힙과 스택은 어떤 용도로 사용되나요?",
+    "sortOrder": 57000,
+    "sources": [
+      "https://docs.oracle.com/javase/specs/jvms/se21/html/jvms-2.html"
+    ]
+  },
+  {
+    "id": "df80e0c0-9a24-5faa-802f-950b6f6db97b",
+    "category": "Linux·시스템 프로그래밍",
+    "question": "파일 권한과 사용자·그룹은 어떤 보안 경계를 제공하나요?",
+    "sortOrder": 58000,
+    "sources": [
+      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/nio/file/attribute/PosixFilePermissions.html"
+    ]
+  },
+  {
+    "id": "eac11f28-3534-5877-aa16-528f42b85f1b",
+    "category": "컴퓨터 네트워크",
+    "question": "TCP 3-Way Handshake는 왜 필요한가요?",
+    "sortOrder": 59000,
+    "sources": [
+      "https://www.rfc-editor.org/rfc/rfc9293.html"
+    ]
+  },
+  {
+    "id": "f2459d7a-0e75-5c2c-98ef-d1540bf80c52",
+    "category": "HTTP·웹 인프라",
+    "question": "HTTP/1.1의 Keep-Alive는 연결 재사용에 어떤 이점이 있나요?",
+    "sortOrder": 60000,
+    "sources": [
+      "https://www.rfc-editor.org/rfc/rfc9112.html"
+    ]
+  },
+  {
+    "id": "20fbbe88-5760-5f1f-9fd4-6595d200e401",
+    "category": "데이터베이스·SQL",
+    "question": "EXPLAIN으로 테이블 스캔과 인덱스 스캔을 어떻게 분석하나요?",
+    "sortOrder": 61000,
+    "sources": [
+      "https://www.postgresql.org/docs/17/using-explain.html"
+    ]
+  },
+  {
+    "id": "fc6fd48b-eb5d-58f6-be14-a2d6fe6e7869",
+    "category": "Java·JVM",
+    "question": "제네릭은 어떤 문제를 해결하고 타입 소거는 무엇인가요?",
+    "sortOrder": 62000,
+    "sources": [
+      "https://docs.oracle.com/javase/specs/jvms/se21/html/jvms-2.html"
+    ]
+  },
+  {
+    "id": "446d4ce4-da21-5c79-a9a0-8d1784536def",
+    "category": "Docker·컨테이너",
+    "question": "UnionFS와 Copy-on-Write는 컨테이너 파일 변경을 어떻게 처리하나요?",
+    "sortOrder": 63000,
+    "sources": [
+      "https://docs.docker.com/engine/storage/drivers/"
+    ]
+  },
+  {
+    "id": "63b8e675-efc5-5ec0-b9da-9b3bc8782d87",
+    "category": "자료구조·알고리즘",
+    "question": "이진 탐색은 어떤 전제 조건에서 동작하며 왜 O(log n)인가요?",
+    "sortOrder": 64000,
+    "sources": [
+      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Arrays.html"
+    ]
+  },
+  {
+    "id": "35f1da4c-4506-53d0-9db6-7f506bdc9faa",
+    "category": "컴퓨터 구조·시스템 기초",
+    "question": "명령어 파이프라인은 처리량을 어떻게 높이고 어떤 제약이 있나요?",
+    "sortOrder": 65000,
+    "sources": [
+      "https://docs.oracle.com/javase/specs/jvms/se21/html/jvms-6.html"
+    ]
+  },
+  {
+    "id": "0258add8-ec96-5e13-b0ce-68c77a533794",
+    "category": "운영체제·동시성",
+    "question": "Race Condition은 어떤 상황에서 발생하나요?",
+    "sortOrder": 66000,
+    "sources": [
+      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Thread.html"
+    ]
+  },
+  {
+    "id": "17fe69a8-16a8-5370-bd82-2f07349ed34b",
+    "category": "Linux·시스템 프로그래밍",
+    "question": "프로세스에 신호를 보내는 것과 정상 종료는 어떤 차이가 있나요?",
+    "sortOrder": 67000,
+    "sources": [
+      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/ProcessHandle.html"
+    ]
+  },
+  {
+    "id": "3e44cf7d-fc0e-5fcb-bc69-e62461298274",
+    "category": "컴퓨터 네트워크",
+    "question": "TCP 연결 종료에서 FIN과 TIME_WAIT은 어떤 역할을 하나요?",
+    "sortOrder": 68000,
+    "sources": [
+      "https://www.rfc-editor.org/rfc/rfc9293.html"
+    ]
+  },
+  {
+    "id": "78429c4a-e1e4-5520-9b06-743903a7ea94",
+    "category": "HTTP·웹 인프라",
+    "question": "HTTP/2의 멀티플렉싱은 어떤 문제를 해결하나요?",
+    "sortOrder": 69000,
+    "sources": [
+      "https://www.rfc-editor.org/rfc/rfc9113.html"
+    ]
+  },
+  {
+    "id": "f9feb553-fd07-5312-adb1-f48faabffbc7",
+    "category": "데이터베이스·SQL",
+    "question": "트랜잭션의 ACID는 어떤 특성을 의미하나요?",
+    "sortOrder": 70000,
+    "sources": [
+      "https://www.postgresql.org/docs/17/transaction-iso.html"
+    ]
+  },
+  {
+    "id": "361d3496-77d1-5d9e-a627-0599d7b63a2c",
+    "category": "Java·JVM",
+    "question": "Checked Exception과 Unchecked Exception은 어떻게 구분하나요?",
+    "sortOrder": 71000,
+    "sources": [
+      "https://docs.oracle.com/javase/specs/jvms/se21/html/jvms-2.html"
+    ]
+  },
+  {
+    "id": "b341267b-811e-5241-8427-ebb1efb3a05a",
+    "category": "Docker·컨테이너",
+    "question": "Dockerfile의 빌드 명령과 실행 명령은 어떻게 다른가요?",
+    "sortOrder": 72000,
+    "sources": [
+      "https://docs.docker.com/reference/dockerfile/"
+    ]
+  },
+  {
+    "id": "508a96d8-997f-56a7-a651-ba5ecbe9538a",
+    "category": "자료구조·알고리즘",
+    "question": "이진 탐색 트리와 균형 트리는 조회 성능에서 어떤 차이가 있나요?",
+    "sortOrder": 73000,
+    "sources": [
+      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/TreeMap.html"
+    ]
+  },
+  {
+    "id": "afed4278-1707-576f-93ae-a48db8f8fc1e",
+    "category": "컴퓨터 구조·시스템 기초",
+    "question": "분기 예측이 성능에 미치는 영향은 무엇인가요?",
+    "sortOrder": 74000,
+    "sources": [
+      "https://docs.oracle.com/javase/specs/jvms/se21/html/jvms-6.html"
+    ]
+  },
+  {
+    "id": "877482fc-36cc-516d-ac83-3a71ff009eaa",
+    "category": "운영체제·동시성",
+    "question": "임계 구역과 상호 배제는 무엇이며 왜 필요한가요?",
+    "sortOrder": 75000,
+    "sources": [
+      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/locks/Lock.html"
+    ]
+  },
+  {
+    "id": "69509311-a063-590f-acbb-583ab3d178de",
+    "category": "Linux·시스템 프로그래밍",
+    "question": "Pipe와 Redirection을 활용하면 프로세스 간 데이터를 어떻게 전달할 수 있나요?",
+    "sortOrder": 76000,
+    "sources": [
+      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Process.html"
+    ]
+  },
+  {
+    "id": "bbba6d02-bf30-5a60-aebe-c026ce191cfd",
+    "category": "컴퓨터 네트워크",
+    "question": "TCP 순서 보장·재전송·ACK는 어떻게 동작하나요?",
+    "sortOrder": 77000,
+    "sources": [
+      "https://www.rfc-editor.org/rfc/rfc9293.html"
+    ]
+  },
+  {
+    "id": "101095be-2066-5006-be8c-c6c0619b6bd2",
+    "category": "HTTP·웹 인프라",
+    "question": "HTTP/3는 왜 QUIC을 사용하고 HTTP/2와 무엇이 다른가요?",
+    "sortOrder": 78000,
+    "sources": [
+      "https://www.rfc-editor.org/rfc/rfc9114.html",
+      "https://www.rfc-editor.org/rfc/rfc9000.html"
+    ]
+  },
+  {
+    "id": "066b1f7d-fed8-58d9-9386-62953da5bddd",
+    "category": "데이터베이스·SQL",
+    "question": "Read Committed와 Repeatable Read의 차이는 무엇인가요?",
+    "sortOrder": 79000,
+    "sources": [
+      "https://www.postgresql.org/docs/17/transaction-iso.html"
+    ]
+  },
+  {
+    "id": "b91e9c69-0063-52de-90f8-c38e92be4a88",
+    "category": "Java·JVM",
+    "question": "JVM의 클래스 로딩과 초기화는 어떤 순서로 이루어지나요?",
+    "sortOrder": 80000,
+    "sources": [
+      "https://docs.oracle.com/javase/specs/jvms/se21/html/jvms-2.html"
+    ]
+  },
+  {
+    "id": "a76e0f7f-826d-50ed-a55e-19e19202298e",
+    "category": "Docker·컨테이너",
+    "question": "Multi-stage Build는 이미지 크기와 공격 표면을 어떻게 줄이나요?",
+    "sortOrder": 81000,
+    "sources": [
+      "https://docs.docker.com/build/building/multi-stage/"
+    ]
+  },
+  {
+    "id": "17d2bde0-ca6c-5953-ad04-8b805eeab3cd",
+    "category": "자료구조·알고리즘",
+    "question": "Heap은 어떤 불변식을 유지하며 우선순위 큐와 어떤 관계인가요?",
+    "sortOrder": 82000,
+    "sources": [
+      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/PriorityQueue.html"
+    ]
+  },
+  {
+    "id": "4bc19411-e032-5c2f-b017-b8f8018e086a",
+    "category": "컴퓨터 구조·시스템 기초",
+    "question": "멀티코어와 멀티스레딩은 어떤 차이가 있나요?",
+    "sortOrder": 83000,
+    "sources": [
+      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Thread.html",
+      "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/instance-types.html"
+    ]
+  },
+  {
+    "id": "595f0a76-fd81-5c6a-bb4d-d03e85eeef88",
+    "category": "운영체제·동시성",
+    "question": "Mutex와 Semaphore는 어떤 차이가 있고 각각 언제 쓰나요?",
+    "sortOrder": 84000,
+    "sources": [
+      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/locks/Lock.html",
+      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/Semaphore.html"
+    ]
+  },
+  {
+    "id": "856c07ef-bf9a-56be-8bf5-294ad3e8839c",
+    "category": "Linux·시스템 프로그래밍",
+    "question": "환경변수와 실행 인자는 서버 설정에 어떻게 활용되나요?",
+    "sortOrder": 85000,
+    "sources": [
+      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Process.html"
+    ]
+  },
+  {
+    "id": "80db7d4e-f233-5259-bd97-200cb446704a",
+    "category": "컴퓨터 네트워크",
+    "question": "TCP 흐름 제어와 혼잡 제어는 왜 서로 다른 문제인가요?",
+    "sortOrder": 86000,
+    "sources": [
+      "https://www.rfc-editor.org/rfc/rfc9293.html",
+      "https://www.rfc-editor.org/rfc/rfc5681.html"
+    ]
+  },
+  {
+    "id": "c280bbb4-d488-5f27-aa15-8d935c04c29f",
+    "category": "HTTP·웹 인프라",
+    "question": "TLS Handshake에서 서버 인증과 암호 키 합의는 어떻게 이루어지나요?",
+    "sortOrder": 87000,
+    "sources": [
+      "https://www.rfc-editor.org/rfc/rfc8446.html"
+    ]
+  },
+  {
+    "id": "d6f25f53-5761-55a9-8842-bdd275facb6e",
+    "category": "데이터베이스·SQL",
+    "question": "MVCC는 읽기와 쓰기의 충돌을 어떻게 줄이나요?",
+    "sortOrder": 88000,
+    "sources": [
+      "https://www.postgresql.org/docs/17/mvcc.html"
+    ]
+  },
+  {
+    "id": "9cd94626-2a5f-5716-bf7d-a125dc155652",
+    "category": "Java·JVM",
+    "question": "JVM Heap·Stack·Metaspace는 각각 어떤 용도로 사용되나요?",
+    "sortOrder": 89000,
+    "sources": [
+      "https://docs.oracle.com/javase/specs/jvms/se21/html/jvms-2.html"
+    ]
+  },
+  {
+    "id": "bd1df940-e29c-5698-a997-b0cc7468fa21",
+    "category": "Docker·컨테이너",
+    "question": "Build Cache는 어떤 레이어 재사용 조건에서 효과적인가요?",
+    "sortOrder": 90000,
+    "sources": [
+      "https://docs.docker.com/build/cache/"
+    ]
+  },
+  {
+    "id": "6a84d07c-1e43-571e-ba27-76328984bfbb",
+    "category": "자료구조·알고리즘",
+    "question": "정렬 알고리즘의 안정성은 무엇이며 언제 중요한가요?",
+    "sortOrder": 91000,
+    "sources": [
+      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Arrays.html",
+      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html"
+    ]
+  },
+  {
+    "id": "44726b48-7a90-5c1c-8f3e-a8c960567a54",
+    "category": "컴퓨터 구조·시스템 기초",
+    "question": "CPU-bound와 I/O-bound 작업은 어떤 실행 특성을 가지나요?",
+    "sortOrder": 92000,
+    "sources": [
+      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/ThreadPoolExecutor.html"
+    ]
+  },
+  {
+    "id": "d8a471da-8fff-5e1b-8288-ab39306576e5",
+    "category": "운영체제·동시성",
+    "question": "Deadlock의 발생 조건은 무엇이며 어떻게 예방하나요?",
+    "sortOrder": 93000,
+    "sources": [
+      "https://www.postgresql.org/docs/17/explicit-locking.html",
+      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/locks/Lock.html"
+    ]
+  },
+  {
+    "id": "86b28060-9459-5e33-943e-48623f796764",
+    "category": "Linux·시스템 프로그래밍",
+    "question": "Socket은 파일 디스크립터와 어떤 관계를 가지나요?",
+    "sortOrder": 94000,
+    "sources": [
+      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/nio/channels/SocketChannel.html"
+    ]
+  },
+  {
+    "id": "cf8326cb-e00b-5952-b928-1f296e44d812",
+    "category": "컴퓨터 네트워크",
+    "question": "TCP 혼잡 윈도우는 네트워크 상태에 따라 어떻게 변하나요?",
+    "sortOrder": 95000,
+    "sources": [
+      "https://www.rfc-editor.org/rfc/rfc5681.html"
+    ]
+  },
+  {
+    "id": "622bcfe9-f3a8-50bf-a8e0-9bf16f7eebd7",
+    "category": "HTTP·웹 인프라",
+    "question": "HTTPS 연결 시 인증서 검증이 실패하면 어떤 원인을 확인하나요?",
+    "sortOrder": 96000,
+    "sources": [
+      "https://www.rfc-editor.org/rfc/rfc8446.html"
+    ]
+  },
+  {
+    "id": "3570ba4c-8aff-58d9-8874-730cd03a2553",
+    "category": "데이터베이스·SQL",
+    "question": "낙관적 락과 비관적 락은 동시 수정 문제를 어떻게 해결하나요?",
+    "sortOrder": 97000,
+    "sources": [
+      "https://www.postgresql.org/docs/17/explicit-locking.html"
+    ]
+  },
+  {
+    "id": "0101df2f-11d6-5074-8687-9463343db8c1",
+    "category": "Java·JVM",
+    "question": "GC는 어떤 객체를 회수하며 Stop-The-World는 왜 발생하나요?",
+    "sortOrder": 98000,
+    "sources": [
+      "https://docs.oracle.com/en/java/javase/21/gctuning/introduction-garbage-collection-tuning.html"
+    ]
+  },
+  {
+    "id": "503c6d45-f454-5425-b205-4d39292db1b4",
+    "category": "Docker·컨테이너",
+    "question": "Docker Registry는 이미지 배포와 버전 관리에 어떤 역할을 하나요?",
+    "sortOrder": 99000,
+    "sources": [
+      "https://docs.docker.com/get-started/docker-concepts/the-basics/what-is-a-registry/"
+    ]
+  },
+  {
+    "id": "0b90bf80-d64d-548b-b3c9-37ff3acd336e",
+    "category": "자료구조·알고리즘",
+    "question": "비교 정렬의 시간 복잡도와 데이터 특성에 따른 선택 기준은 무엇인가요?",
+    "sortOrder": 100000,
+    "sources": [
+      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Arrays.html",
+      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Comparator.html"
+    ]
+  }
+]

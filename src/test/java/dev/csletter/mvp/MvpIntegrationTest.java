@@ -173,6 +173,29 @@ class MvpIntegrationTest {
         assertThat(jdbc.queryForObject("SELECT count(*) FROM topic_sources",Integer.class)).isEqualTo(1);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM letters",Integer.class)).isZero();
     }
+    @Test void officialCurriculumFilesImportUnchangedAndRepeatAsNoOp() throws Exception {
+        var entries=new ArrayList<CurriculumImporter.Entry>();
+        for(int part=1;part<=4;part++) {
+            var path=java.nio.file.Path.of("curriculum/topics_v1.2_part"+part+".json");
+            entries.addAll(Arrays.asList(json.readValue(path.toFile(),CurriculumImporter.Entry[].class)));
+            assertThat(importer.importFile(path)).isEqualTo(100);
+            assertThat(importer.importFile(path)).isZero();
+        }
+        assertThat(entries).hasSize(400);
+        assertThat(entries.stream().map(CurriculumImporter.Entry::category).distinct().count()).isEqualTo(20);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM topics",Integer.class)).isEqualTo(400);
+        for(var entry:entries) {
+            var topic=topics.findById(entry.id()).orElseThrow();
+            assertThat(topic.getCategory()).isEqualTo(entry.category());
+            assertThat(topic.getQuestion()).isEqualTo(entry.question());
+            assertThat(topic.getSortOrder()).isEqualTo(entry.sortOrder());
+            assertThat(jdbc.queryForList("SELECT url FROM topic_sources WHERE topic_id=?",String.class,entry.id()))
+                    .containsExactlyInAnyOrderElementsOf(entry.sources());
+        }
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM letters",Integer.class)).isZero();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM generation_attempts",Integer.class)).isZero();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM letter_deliveries",Integer.class)).isZero();
+    }
     @Test void invalidSourceRollsBackWholeImport(){
         assertThatThrownBy(()->importer.importEntries(List.of(entry(UUID.randomUUID(),1000,"https://docs.oracle.com/a"),entry(UUID.randomUUID(),2000,"http://127.0.0.1/private")))).isInstanceOf(GenerationFailure.class);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM topics",Integer.class)).isZero();

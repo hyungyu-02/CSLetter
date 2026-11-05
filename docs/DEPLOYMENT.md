@@ -66,24 +66,49 @@ curl --fail https://csletter.hyungyu.dev/actuator/health
 
 Traefik access log에서 인증/구독 정지 링크와 one-click **토큰 경로**, Cookie/Authorization 헤더, query를 기록하지 않도록 한다. 기존 Traefik 전역 설정 변경이 다른 서비스에 미칠 영향을 먼저 확인한다. 가장 단순한 방법은 CSLetter 라우터 access log 비활성화(지원 여부는 설치된 Traefik 버전에서 확인) 또는 해당 경로·필드 제외다. 기본 앱은 메일/토큰/payload를 로그하지 않는다.
 
-## 4. 소량 커리큘럼 추가
+## 4. 정식 커리큘럼 Import
 
-`curriculum/topics.example.json`은 공식 Java 문서 URL이 연결된 두 질문이다. URL 형식은 검사하지만 **현재 실제 수집 가능성·모델 품질까지 검증한 초기 콘텐츠는 아니다**. 자신의 파일로 복사해 연속된 첫 질문부터 준비한다. UUID는 고정하고 sortOrder는 1000 간격 등으로 둔다. 1회 최대 100 Topic, 파일 64KiB, Topic당 실제 공식 URL 1~3개다.
+정식 **v1.2, 20개 대분류·400개 질문**은 `curriculum/topics_v1.2_part1.json`~`topics_v1.2_part4.json`이다. ZIP 원본과 바이트 단위로 동일하며 파일별 100개·64KiB 이하로 기존 Importer를 그대로 사용한다. 질문·분류·UUID·순서·출처를 편집하지 않는다. `topics.example.json`은 개발 예시이며 함께 Import하지 않는다. 검토용 전체 400개 JSON은 100개/64KiB 제한을 초과하므로 사용하지 않는다. JSON은 이미지/JAR에 포함되지 않으며 해당 커밋의 `curriculum/`을 호스트에 준비해 읽기 전용으로 마운트한다.
+
+**기존 예시를 이미 등록한 DB는 주의:** 정식 첫 2개는 예시와 UUID가 같지만 `category`가 `컴퓨터 구조·자료구조` → `자료구조·알고리즘`으로 다르므로 Importer가 변경을 거부한다. 아래 조회는 기존 CSLetter DB를 읽기만 한다. 충돌하면 중단하고 기존 이력에 맞는 별도 변경 판단이 필요하다. 정식 JSON 편집·UUID 재발급·운영 데이터 삭제로 우회하지 않는다.
 
 ```bash
-# 앱만 잠시 중지한다. 다른 서비스/DB는 유지한다.
-docker compose --env-file .env.production -f compose.prod.yaml stop app
-# 절대 경로 "$PWD/curriculum"을 읽기 전용으로 마운트한다.
-docker compose --env-file .env.production -f compose.prod.yaml run --rm --no-deps \
-  -v "$PWD/curriculum:/import:ro" app \
-  --server.port=0 --csletter.curriculum.import-file=/import/topics.example.json \
-  --csletter.scheduler.generation.enabled=false --csletter.scheduler.delivery.enabled=false \
-  --csletter.scheduler.recovery.enabled=false --csletter.generation.calls-enabled=false
-# 종료 0, added=N 또는 같은 파일이면 added=0 확인 후
-docker compose --env-file .env.production -f compose.prod.yaml up -d --wait app
+docker compose --env-file .env.production -f compose.prod.yaml exec -T postgres \
+  psql -U csletter -d csletter -c "SELECT id, category, sort_order FROM topics WHERE id IN ('10c51000-0000-4000-8000-000000000001', '10c51000-0000-4000-8000-000000000002') ORDER BY sort_order;"
 ```
 
-단일 트랜잭션으로 추가하고 종료한다. 오류 시 전체 롤백, 기존 내용·순서는 수정하지 않는다. UUID/순서 충돌 시 파일을 수정한다. 공개 운영 API나 관리자 승인 화면은 없다. 기존 Topic 변경·보관은 CurriculumService 책임이다. 수집/생성/발송은 import 때 실행하지 않는다. 앞부분 미작성 Topic 공백이 남으면 발송은 뒤 글을 건너뛰지 않는다.
+조회 결과가 없으면 첫 등록, 정식 파일과 일치하면 재실행할 수 있다. 다른 기존 UUID의 sortOrder 충돌도 Import 오류로 거부한다. 먼저 §7 백업을 수행하고 예약 시각을 피한다. 아래는 **사용자만 직접 실행**한다. 프로젝트 폴더의 JSON 4개와 `.env.production`이 준비되어 있고 CSLetter PostgreSQL이 실행 중이어야 한다.
+
+```bash
+# CSLetter 앱만 중지한다. DB·다른 서비스는 유지한다.
+docker compose --env-file .env.production -f compose.prod.yaml stop app
+
+# 파일마다 성공해야 다음 파일로 진행한다. 실패하면 앱을 멈춘 채 원인을 확인한다.
+for part in 1 2 3 4; do
+  docker compose --env-file .env.production -f compose.prod.yaml run --rm --no-deps \
+    -v "$PWD/curriculum:/import:ro" app \
+    --server.port=0 --csletter.curriculum.import-file="/import/topics_v1.2_part${part}.json" \
+    --csletter.scheduler.generation.enabled=false --csletter.scheduler.delivery.enabled=false \
+    --csletter.scheduler.recovery.enabled=false --csletter.generation.calls-enabled=false || break
+done
+
+# 모두 성공한 뒤 원본 UUID·순서 범위의 등록 건수를 확인한다.
+docker compose --env-file .env.production -f compose.prod.yaml exec -T postgres \
+  psql -U csletter -d csletter -c 'SELECT count(*) AS topics, count(DISTINCT category) AS categories, min(sort_order), max(sort_order) FROM topics WHERE sort_order BETWEEN 1000 AND 400000;'
+
+# 4개 파일의 성공 로그를 확인한 후에만 앱을 재개한다.
+docker compose --env-file .env.production -f compose.prod.yaml up -d --wait --no-deps app
+curl --fail https://csletter.hyungyu.dev/actuator/health
+```
+
+| 단계 | 목적·영향 | 성공 확인 | 실패 시 복구 |
+|---|---|---|---|
+| stop app | CSLetter 웹/예약 잠시 중지, DB·타 서비스 유지 | app 중지 | 앱 상태 확인 후 진행 |
+| Import loop | 파일별 한 트랜잭션으로 PENDING Topic·Source 추가, 외부 호출 없음 | 4회 종료 0 및 각각 `added=100`; 일치하는 재실행은 `added=0` | 실패한 파일만 롤백, 앞서 성공한 파일은 유지. 원인 해결 뒤 같은 4개 파일 재실행 가능 |
+| 건수 조회 | 읽기 전용 요약 | 기존 데이터가 없는 DB 기준 400/20/1000/400000 | 오류·충돌 확인. 삭제·재번호로 우회하지 않음 |
+| up/curl | 기존 설정으로 앱 재개 | app healthy, HTTPS `UP` | app만 stop, 기존 SHA 이미지로 복귀. Import된 Topic은 자동 삭제되지 않음 |
+
+Importer는 기존 내용·순서를 수정하지 않는다. 새 Topic만 PENDING으로 추가하고 Letter/Revision/Delivery를 만들지 않으며 수집·LLM·발송을 호출하지 않는다. 4개 파일 전체가 하나의 트랜잭션은 아니다. SourcePolicy 호환은 현재 URL의 실제 접근성·내용 적합성·OpenAI 생성 성공을 보장하지 않는다. 앞부분 미작성 Topic 공백이 남으면 발송은 뒤 글을 건너뛰지 않는다.
 
 ## 5. 소규모 실제 검증과 자동화
 

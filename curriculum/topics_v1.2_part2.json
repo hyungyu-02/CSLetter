@@ -1,0 +1,915 @@
+[
+  {
+    "id": "a035a703-32a1-5e0f-9122-d595cb83f961",
+    "category": "컴퓨터 구조·시스템 기초",
+    "question": "컨텍스트 전환과 CPU 캐시의 관계는 무엇인가요?",
+    "sortOrder": 101000,
+    "sources": [
+      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Thread.html"
+    ]
+  },
+  {
+    "id": "ff16aa6b-ba84-50f2-8477-236c09b1893c",
+    "category": "운영체제·동시성",
+    "question": "동기화와 메모리 가시성 문제는 왜 별개로 고려해야 하나요?",
+    "sortOrder": 102000,
+    "sources": [
+      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/atomic/package-summary.html"
+    ]
+  },
+  {
+    "id": "3aad8e6e-6e0b-583d-99ef-3dcef3bb76be",
+    "category": "Linux·시스템 프로그래밍",
+    "question": "Blocking Socket과 NIO Selector 기반 I/O 모델은 어떻게 다른가요?",
+    "sortOrder": 103000,
+    "sources": [
+      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/nio/channels/Selector.html",
+      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/nio/channels/SocketChannel.html"
+    ]
+  },
+  {
+    "id": "e38a072f-47ac-5047-91b5-51b5289b77cd",
+    "category": "컴퓨터 네트워크",
+    "question": "RTT와 재전송 타임아웃(RTO)은 어떤 관계인가요?",
+    "sortOrder": 104000,
+    "sources": [
+      "https://www.rfc-editor.org/rfc/rfc6298.html"
+    ]
+  },
+  {
+    "id": "4e970f6b-030e-5b6a-9896-42531ee64013",
+    "category": "HTTP·웹 인프라",
+    "question": "Reverse Proxy와 Forward Proxy는 요청 흐름에서 어떻게 다른가요?",
+    "sortOrder": 105000,
+    "sources": [
+      "https://www.rfc-editor.org/rfc/rfc9110.html"
+    ]
+  },
+  {
+    "id": "6f803e36-667b-516e-b652-c5808356c170",
+    "category": "데이터베이스·SQL",
+    "question": "DB 데드락은 왜 발생하며 어떻게 대응하나요?",
+    "sortOrder": 106000,
+    "sources": [
+      "https://www.postgresql.org/docs/17/explicit-locking.html"
+    ]
+  },
+  {
+    "id": "839ad785-c4dd-5f29-aef8-be41b82142d1",
+    "category": "Java·JVM",
+    "question": "GC 지연과 애플리케이션 응답 지연의 관계를 어떻게 확인하나요?",
+    "sortOrder": 107000,
+    "sources": [
+      "https://docs.oracle.com/en/java/javase/21/gctuning/introduction-garbage-collection-tuning.html",
+      "https://openjdk.org/jeps/328"
+    ]
+  },
+  {
+    "id": "4844ecb1-78a6-5586-a9e5-a62622e8c4aa",
+    "category": "Docker·컨테이너",
+    "question": "Bridge Network에서 컨테이너 사이의 이름 해석은 어떻게 동작하나요?",
+    "sortOrder": 108000,
+    "sources": [
+      "https://docs.docker.com/engine/network/",
+      "https://docs.docker.com/compose/how-tos/networking/"
+    ]
+  },
+  {
+    "id": "81f97fdd-729d-541b-bedf-edd5b6829eb9",
+    "category": "자료구조·알고리즘",
+    "question": "스택을 사용해 괄호 검사나 DFS를 구현할 때 어떤 장점이 있나요?",
+    "sortOrder": 109000,
+    "sources": [
+      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Deque.html"
+    ]
+  },
+  {
+    "id": "91c081c1-ecaf-541d-a18a-03e8a80ae97b",
+    "category": "컴퓨터 구조·시스템 기초",
+    "question": "인터럽트와 예외는 어떻게 다르고 OS에 왜 필요한가요?",
+    "sortOrder": 110000,
+    "sources": [
+      "https://docs.oracle.com/javase/specs/jvms/se21/html/jvms-6.html"
+    ]
+  },
+  {
+    "id": "33130d77-1273-59d7-9a43-a1d8dcd1c58c",
+    "category": "운영체제·동시성",
+    "question": "Atomic 연산과 CAS는 어떻게 동작하나요?",
+    "sortOrder": 111000,
+    "sources": [
+      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/atomic/package-summary.html"
+    ]
+  },
+  {
+    "id": "4a70b124-5618-5cae-8510-e409fee57a0e",
+    "category": "Linux·시스템 프로그래밍",
+    "question": "Select·Poll·Epoll의 이벤트 통지 방식은 어떤 문제를 해결하나요?",
+    "sortOrder": 112000,
+    "sources": [
+      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/nio/channels/Selector.html"
+    ]
+  },
+  {
+    "id": "a324e8aa-de6a-5b5e-a54a-4b5bdefcd8a5",
+    "category": "컴퓨터 네트워크",
+    "question": "DNS 재귀 질의와 권한 있는 네임 서버의 역할은 어떻게 다른가요?",
+    "sortOrder": 113000,
+    "sources": [
+      "https://www.rfc-editor.org/rfc/rfc1034.html",
+      "https://www.rfc-editor.org/rfc/rfc1035.html"
+    ]
+  },
+  {
+    "id": "cc312a2e-c873-5d81-85c5-21c8e8724679",
+    "category": "HTTP·웹 인프라",
+    "question": "L4와 L7 Load Balancer는 어떤 정보를 바탕으로 분산하나요?",
+    "sortOrder": 114000,
+    "sources": [
+      "https://docs.aws.amazon.com/elasticloadbalancing/latest/userguide/what-is-load-balancing.html"
+    ]
+  },
+  {
+    "id": "199ee132-8898-5a36-9c26-e02c57f96f9b",
+    "category": "데이터베이스·SQL",
+    "question": "WAL은 데이터 복구와 트랜잭션 내구성에 어떻게 기여하나요?",
+    "sortOrder": 115000,
+    "sources": [
+      "https://www.postgresql.org/docs/17/wal-intro.html"
+    ]
+  },
+  {
+    "id": "593f1555-92db-5ac3-babf-fe201a83a40f",
+    "category": "Java·JVM",
+    "question": "JIT 컴파일은 Java 성능을 어떻게 개선하나요?",
+    "sortOrder": 116000,
+    "sources": [
+      "https://docs.oracle.com/javase/specs/jvms/se21/html/jvms-2.html"
+    ]
+  },
+  {
+    "id": "cc674522-5d0c-5a08-b103-73b367d2afb6",
+    "category": "Docker·컨테이너",
+    "question": "컨테이너 포트 노출(EXPOSE)과 호스트 포트 게시(Publish)는 어떻게 다른가요?",
+    "sortOrder": 117000,
+    "sources": [
+      "https://docs.docker.com/engine/network/"
+    ]
+  },
+  {
+    "id": "a31f7022-8ab3-58ce-9336-8322f6859b24",
+    "category": "백엔드·API 설계",
+    "question": "REST에서 리소스 중심 URI는 어떻게 설계하나요?",
+    "sortOrder": 118000,
+    "sources": [
+      "https://www.rfc-editor.org/rfc/rfc9110.html"
+    ]
+  },
+  {
+    "id": "9b7c3a36-74ad-553d-a899-89182e545fcf",
+    "category": "Spring·JPA",
+    "question": "IoC와 DI는 어떤 문제를 해결하며 Spring Container는 무엇을 관리하나요?",
+    "sortOrder": 119000,
+    "sources": [
+      "https://docs.spring.io/spring-framework/reference/core/beans.html"
+    ]
+  },
+  {
+    "id": "22e2d142-fcdf-53db-a5c9-09e9a4e0d8fa",
+    "category": "인증·애플리케이션 보안",
+    "question": "인증(Authentication)과 인가(Authorization)는 어떤 차이가 있나요?",
+    "sortOrder": 120000,
+    "sources": [
+      "https://docs.spring.io/spring-security/reference/servlet/authentication/index.html",
+      "https://docs.spring.io/spring-security/reference/servlet/authorization/authorize-http-requests.html"
+    ]
+  },
+  {
+    "id": "e3d980b0-4d12-569f-826e-8e00b66e8843",
+    "category": "테스트·디버깅·성능 최적화",
+    "question": "단위 테스트와 통합 테스트는 무엇을 각각 검증하나요?",
+    "sortOrder": 121000,
+    "sources": [
+      "https://docs.spring.io/spring-framework/reference/testing.html"
+    ]
+  },
+  {
+    "id": "3eadaaa0-b342-5827-b2bc-194a3476387b",
+    "category": "캐시·메시징·비동기 처리",
+    "question": "캐시는 왜 성능을 개선하며 어떤 데이터에 적합한가요?",
+    "sortOrder": 122000,
+    "sources": [
+      "https://redis.io/docs/latest/develop/data-types/"
+    ]
+  },
+  {
+    "id": "599f2f12-ac5f-5748-8602-206f2c216eba",
+    "category": "백엔드·API 설계",
+    "question": "HTTP 메서드와 상태 코드를 API 작업에 어떻게 매핑하나요?",
+    "sortOrder": 123000,
+    "sources": [
+      "https://www.rfc-editor.org/rfc/rfc9110.html"
+    ]
+  },
+  {
+    "id": "6337b162-e7bc-51fb-8a9c-f60f4235881e",
+    "category": "Spring·JPA",
+    "question": "Spring Bean의 생성과 초기화 및 소멸 과정은 어떻게 진행되나요?",
+    "sortOrder": 124000,
+    "sources": [
+      "https://docs.spring.io/spring-framework/reference/core/beans.html"
+    ]
+  },
+  {
+    "id": "52f5e661-2a5d-5c61-98ef-1f6790de886a",
+    "category": "인증·애플리케이션 보안",
+    "question": "세션 기반 인증은 브라우저와 서버 사이에서 어떻게 동작하나요?",
+    "sortOrder": 125000,
+    "sources": [
+      "https://docs.spring.io/spring-security/reference/servlet/authentication/session-management.html"
+    ]
+  },
+  {
+    "id": "2b0a8021-0d0d-5e81-af4b-c912fbb0e90d",
+    "category": "테스트·디버깅·성능 최적화",
+    "question": "테스트 더블의 Stub·Mock·Fake는 어떤 목적으로 사용하나요?",
+    "sortOrder": 126000,
+    "sources": [
+      "https://docs.spring.io/spring-framework/reference/testing.html"
+    ]
+  },
+  {
+    "id": "58f21463-7007-5819-8e5a-11dfe5e09988",
+    "category": "캐시·메시징·비동기 처리",
+    "question": "Cache-Aside 패턴은 조회 및 갱신 시 어떻게 동작하나요?",
+    "sortOrder": 127000,
+    "sources": [
+      "https://redis.io/docs/latest/develop/data-types/"
+    ]
+  },
+  {
+    "id": "c04b4543-fcbe-5b39-bdd1-961f425d991a",
+    "category": "백엔드·API 설계",
+    "question": "요청 검증을 컨트롤러·도메인·DB 중 어디서 수행해야 하나요?",
+    "sortOrder": 128000,
+    "sources": [
+      "https://docs.spring.io/spring-framework/reference/web/webmvc.html",
+      "https://www.postgresql.org/docs/17/ddl-constraints.html"
+    ]
+  },
+  {
+    "id": "2a6a6ff8-849c-5c93-8e91-7243d3810231",
+    "category": "Spring·JPA",
+    "question": "Component Scan과 Bean 등록은 어떤 관계인가요?",
+    "sortOrder": 129000,
+    "sources": [
+      "https://docs.spring.io/spring-framework/reference/core/beans.html"
+    ]
+  },
+  {
+    "id": "9428e098-a0f7-51af-83b0-9b5c856ffcb3",
+    "category": "인증·애플리케이션 보안",
+    "question": "세션 쿠키의 HttpOnly·Secure·SameSite 속성은 어떤 위협을 줄이나요?",
+    "sortOrder": 130000,
+    "sources": [
+      "https://docs.spring.io/spring-security/reference/servlet/authentication/session-management.html"
+    ]
+  },
+  {
+    "id": "edc46d08-fda3-5629-a4b1-d969115e59e4",
+    "category": "테스트·디버깅·성능 최적화",
+    "question": "테스트가 외부 상태에 의존하면 왜 불안정해지나요?",
+    "sortOrder": 131000,
+    "sources": [
+      "https://docs.spring.io/spring-framework/reference/testing.html"
+    ]
+  },
+  {
+    "id": "cd180f35-1c56-5312-90ef-e0ca8f2d5e1f",
+    "category": "캐시·메시징·비동기 처리",
+    "question": "TTL은 캐시의 정합성과 적중률에 어떤 영향을 주나요?",
+    "sortOrder": 132000,
+    "sources": [
+      "https://redis.io/docs/latest/commands/expire/"
+    ]
+  },
+  {
+    "id": "1b8caf27-629c-5841-9ffd-96d430a8b67a",
+    "category": "백엔드·API 설계",
+    "question": "일관된 오류 응답을 설계할 때 Problem Details를 어떻게 활용하나요?",
+    "sortOrder": 133000,
+    "sources": [
+      "https://www.rfc-editor.org/rfc/rfc9457.html"
+    ]
+  },
+  {
+    "id": "9eb536f6-3750-5b6f-b33a-f706c3e366e5",
+    "category": "Spring·JPA",
+    "question": "Spring AOP는 어떤 방식으로 공통 관심사를 처리하나요?",
+    "sortOrder": 134000,
+    "sources": [
+      "https://docs.spring.io/spring-framework/reference/core/aop.html"
+    ]
+  },
+  {
+    "id": "bc9a112a-1fb1-5021-9cb5-86488d77a6e2",
+    "category": "인증·애플리케이션 보안",
+    "question": "JWT의 구조와 서명 검증 시 주의사항은 무엇인가요?",
+    "sortOrder": 135000,
+    "sources": [
+      "https://www.rfc-editor.org/rfc/rfc7519.html"
+    ]
+  },
+  {
+    "id": "4a83afd3-6e69-59ad-bbf1-7501fd3072ac",
+    "category": "테스트·디버깅·성능 최적화",
+    "question": "Spring MVC 컨트롤러를 MockMvc로 검증하는 이유는 무엇인가요?",
+    "sortOrder": 136000,
+    "sources": [
+      "https://docs.spring.io/spring-framework/reference/testing/mockmvc.html"
+    ]
+  },
+  {
+    "id": "bd1cc75e-b172-5ef0-b37c-81b2f8678b0f",
+    "category": "캐시·메시징·비동기 처리",
+    "question": "LRU·LFU·TTL 기반 캐시 제거 정책은 어떻게 다른가요?",
+    "sortOrder": 137000,
+    "sources": [
+      "https://redis.io/docs/latest/develop/reference/eviction/"
+    ]
+  },
+  {
+    "id": "4f7ba307-3e4c-5395-b517-ea66239e2d6c",
+    "category": "백엔드·API 설계",
+    "question": "요청 DTO와 도메인 모델을 분리하는 이유는 무엇인가요?",
+    "sortOrder": 138000,
+    "sources": [
+      "https://docs.spring.io/spring-framework/reference/web/webmvc.html"
+    ]
+  },
+  {
+    "id": "a09148ab-8111-5db6-a304-02209b3f396d",
+    "category": "Spring·JPA",
+    "question": "JDK 동적 프록시와 CGLIB 프록시는 어떤 차이가 있나요?",
+    "sortOrder": 139000,
+    "sources": [
+      "https://docs.spring.io/spring-framework/reference/core/aop.html"
+    ]
+  },
+  {
+    "id": "dd06a00c-87db-56d4-ab7a-fc7bd6a4a0e3",
+    "category": "인증·애플리케이션 보안",
+    "question": "Access Token과 Refresh Token은 왜 분리하며 어떻게 관리하나요?",
+    "sortOrder": 140000,
+    "sources": [
+      "https://www.rfc-editor.org/rfc/rfc6749.html"
+    ]
+  },
+  {
+    "id": "b5087bfe-5daa-5a25-abbd-b444309026bb",
+    "category": "테스트·디버깅·성능 최적화",
+    "question": "Testcontainers로 실제 DB와 테스트하는 장점은 무엇인가요?",
+    "sortOrder": 141000,
+    "sources": [
+      "https://docs.spring.io/spring-framework/reference/testing.html",
+      "https://docs.docker.com/get-started/docker-concepts/the-basics/what-is-a-container/"
+    ]
+  },
+  {
+    "id": "e92435e1-8911-5873-aa44-45140fc0647b",
+    "category": "캐시·메시징·비동기 처리",
+    "question": "Cache Invalidation이 어려운 이유와 해결 전략은 무엇인가요?",
+    "sortOrder": 142000,
+    "sources": [
+      "https://redis.io/docs/latest/commands/expire/"
+    ]
+  },
+  {
+    "id": "20e088ba-e0ac-5986-af38-2d3ebecb3c42",
+    "category": "백엔드·API 설계",
+    "question": "API 버전 변경은 하위 호환성에 어떤 영향을 주나요?",
+    "sortOrder": 143000,
+    "sources": [
+      "https://www.rfc-editor.org/rfc/rfc9110.html"
+    ]
+  },
+  {
+    "id": "b5410749-6ac2-57b6-a876-58933734c7dd",
+    "category": "Spring·JPA",
+    "question": "Spring MVC의 DispatcherServlet은 요청을 어떻게 처리하나요?",
+    "sortOrder": 144000,
+    "sources": [
+      "https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-servlet.html"
+    ]
+  },
+  {
+    "id": "ffc30bcc-3c36-5e38-a36a-89f38082c4e9",
+    "category": "인증·애플리케이션 보안",
+    "question": "OAuth 2.0의 Authorization Code Flow는 어떻게 동작하나요?",
+    "sortOrder": 145000,
+    "sources": [
+      "https://www.rfc-editor.org/rfc/rfc6749.html"
+    ]
+  },
+  {
+    "id": "ac68a9ed-93bf-5f3e-8f4b-ea877862542a",
+    "category": "테스트·디버깅·성능 최적화",
+    "question": "테스트 피라미드는 테스트 비용과 피드백 속도를 어떻게 균형 잡나요?",
+    "sortOrder": 146000,
+    "sources": [
+      "https://docs.spring.io/spring-framework/reference/testing.html"
+    ]
+  },
+  {
+    "id": "1038b268-7e5a-533d-867a-2f93a2ba8c02",
+    "category": "캐시·메시징·비동기 처리",
+    "question": "Cache Stampede는 왜 발생하며 어떻게 완화하나요?",
+    "sortOrder": 147000,
+    "sources": [
+      "https://redis.io/docs/latest/develop/clients/patterns/distributed-locks/"
+    ]
+  },
+  {
+    "id": "8f621b10-e2ab-5822-8e6f-1291f8e58c57",
+    "category": "백엔드·API 설계",
+    "question": "Offset과 Cursor Pagination은 성능 및 일관성 측면에서 어떻게 다른가요?",
+    "sortOrder": 148000,
+    "sources": [
+      "https://www.postgresql.org/docs/17/using-explain.html"
+    ]
+  },
+  {
+    "id": "3fc7f183-fd28-5e38-9a25-c2a3791f2b8e",
+    "category": "Spring·JPA",
+    "question": "Filter와 Interceptor는 실행 위치와 책임이 어떻게 다른가요?",
+    "sortOrder": 149000,
+    "sources": [
+      "https://docs.spring.io/spring-framework/reference/web/webmvc/filters.html"
+    ]
+  },
+  {
+    "id": "b119915a-7dc8-5d2a-a428-821afec97f19",
+    "category": "인증·애플리케이션 보안",
+    "question": "PKCE는 Authorization Code 탈취 위험을 어떻게 완화하나요?",
+    "sortOrder": 150000,
+    "sources": [
+      "https://www.rfc-editor.org/rfc/rfc7636.html"
+    ]
+  },
+  {
+    "id": "9d3a7dc2-f9db-5939-8a5a-d6d70d71a692",
+    "category": "테스트·디버깅·성능 최적화",
+    "question": "트랜잭션과 데이터 초기화는 테스트 격리에 어떤 영향을 주나요?",
+    "sortOrder": 151000,
+    "sources": [
+      "https://docs.spring.io/spring-framework/reference/testing.html",
+      "https://www.postgresql.org/docs/17/transaction-iso.html"
+    ]
+  },
+  {
+    "id": "bc1a49e3-81a4-5d8d-9d38-f1a793657255",
+    "category": "캐시·메시징·비동기 처리",
+    "question": "Redis String·Hash·Sorted Set은 어떤 사용 사례에 적합한가요?",
+    "sortOrder": 152000,
+    "sources": [
+      "https://redis.io/docs/latest/develop/data-types/strings/",
+      "https://redis.io/docs/latest/develop/data-types/sorted-sets/"
+    ]
+  },
+  {
+    "id": "96b3f0b8-18ca-5439-b0f9-357694b7b3f8",
+    "category": "백엔드·API 설계",
+    "question": "멱등성 키를 사용해 중복 요청을 어떻게 방지하나요?",
+    "sortOrder": 153000,
+    "sources": [
+      "https://www.rfc-editor.org/rfc/rfc9110.html",
+      "https://www.postgresql.org/docs/17/ddl-constraints.html"
+    ]
+  },
+  {
+    "id": "bb904345-0477-5c78-b4c8-dfb7c139ff97",
+    "category": "Spring·JPA",
+    "question": "@Controller와 @RestController는 응답 처리에서 어떻게 다른가요?",
+    "sortOrder": 154000,
+    "sources": [
+      "https://docs.spring.io/spring-framework/reference/web/webmvc.html"
+    ]
+  },
+  {
+    "id": "5c1db773-76c2-5046-9349-eee8c5cc3169",
+    "category": "인증·애플리케이션 보안",
+    "question": "OpenID Connect와 OAuth 2.0은 목적이 어떻게 다른가요?",
+    "sortOrder": 155000,
+    "sources": [
+      "https://www.rfc-editor.org/rfc/rfc6749.html"
+    ]
+  },
+  {
+    "id": "11d2e8f0-17fe-5cf2-8cdf-94b071bb70fc",
+    "category": "테스트·디버깅·성능 최적화",
+    "question": "동시성 버그를 재현하는 테스트는 어떻게 설계하나요?",
+    "sortOrder": 156000,
+    "sources": [
+      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/locks/Lock.html",
+      "https://docs.spring.io/spring-framework/reference/testing.html"
+    ]
+  },
+  {
+    "id": "b0dab1b3-3bc8-52bc-ac0a-48786dc7c2de",
+    "category": "캐시·메시징·비동기 처리",
+    "question": "메모리 캐시와 Redis 같은 외부 캐시는 어떤 차이가 있나요?",
+    "sortOrder": 157000,
+    "sources": [
+      "https://redis.io/docs/latest/develop/data-types/"
+    ]
+  },
+  {
+    "id": "b5ea1b30-d455-5bc9-87b3-1b2efa0b0a3b",
+    "category": "백엔드·API 설계",
+    "question": "Rate Limiting은 어떤 자원을 보호하고 429 응답은 언제 사용하나요?",
+    "sortOrder": 158000,
+    "sources": [
+      "https://www.rfc-editor.org/rfc/rfc6585.html"
+    ]
+  },
+  {
+    "id": "feb085a6-f2d6-5f80-8b86-f55e96548cb9",
+    "category": "Spring·JPA",
+    "question": "Spring MVC 요청 매핑과 파라미터 바인딩은 어떻게 동작하나요?",
+    "sortOrder": 159000,
+    "sources": [
+      "https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller/ann-requestmapping.html"
+    ]
+  },
+  {
+    "id": "ae9a99e8-5fab-599b-93c1-d5db7de1c84b",
+    "category": "인증·애플리케이션 보안",
+    "question": "CSRF는 어떤 조건에서 발생하며 어떻게 방어하나요?",
+    "sortOrder": 160000,
+    "sources": [
+      "https://docs.spring.io/spring-security/reference/servlet/exploits/csrf.html"
+    ]
+  },
+  {
+    "id": "31af0448-43bf-5056-a68e-595f2c106cd9",
+    "category": "테스트·디버깅·성능 최적화",
+    "question": "부하 테스트에서 동시 사용자와 초당 요청 수는 어떻게 다른가요?",
+    "sortOrder": 161000,
+    "sources": [
+      "https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/WhatIsCloudWatch.html"
+    ]
+  },
+  {
+    "id": "2be4ea43-9fca-5151-baf8-a42af72e691b",
+    "category": "캐시·메시징·비동기 처리",
+    "question": "Redis 장애 시 DB로 요청이 몰리는 문제를 어떻게 완화하나요?",
+    "sortOrder": 162000,
+    "sources": [
+      "https://redis.io/docs/latest/develop/reference/eviction/"
+    ]
+  },
+  {
+    "id": "c1a8a1a9-5444-5755-84c8-30572ea6c412",
+    "category": "백엔드·API 설계",
+    "question": "서버·프록시·클라이언트 Timeout을 각각 어떻게 설정하나요?",
+    "sortOrder": 163000,
+    "sources": [
+      "https://www.rfc-editor.org/rfc/rfc9110.html"
+    ]
+  },
+  {
+    "id": "04c29b9d-849a-5b82-b639-53a89b6e77d1",
+    "category": "Spring·JPA",
+    "question": "@Transactional은 어떤 방식으로 트랜잭션 경계를 생성하나요?",
+    "sortOrder": 164000,
+    "sources": [
+      "https://docs.spring.io/spring-framework/reference/data-access/transaction/declarative.html"
+    ]
+  },
+  {
+    "id": "9ac96f36-8105-5f0a-82f4-a934dfcb3a7b",
+    "category": "인증·애플리케이션 보안",
+    "question": "CORS는 브라우저에서 어떤 요청을 제한하고 서버 인가와 왜 다른가요?",
+    "sortOrder": 165000,
+    "sources": [
+      "https://docs.spring.io/spring-security/reference/servlet/integrations/cors.html"
+    ]
+  },
+  {
+    "id": "8eb78676-8156-547d-b9cf-d283f1cc8704",
+    "category": "테스트·디버깅·성능 최적화",
+    "question": "Throughput·Latency·Error Rate를 함께 봐야 하는 이유는 무엇인가요?",
+    "sortOrder": 166000,
+    "sources": [
+      "https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/WhatIsCloudWatch.html"
+    ]
+  },
+  {
+    "id": "90404a45-47a2-5771-ac42-4c8c67180334",
+    "category": "캐시·메시징·비동기 처리",
+    "question": "메시지 큐를 사용하면 동기 API와 어떤 결합도가 달라지나요?",
+    "sortOrder": 167000,
+    "sources": [
+      "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/welcome.html"
+    ]
+  },
+  {
+    "id": "0acd2b68-5cef-5ce4-8e4f-3967e945a005",
+    "category": "백엔드·API 설계",
+    "question": "재시도 가능한 API와 재시도하면 위험한 API를 어떻게 구분하나요?",
+    "sortOrder": 168000,
+    "sources": [
+      "https://www.rfc-editor.org/rfc/rfc9110.html"
+    ]
+  },
+  {
+    "id": "8d17a0c1-231c-5fe9-bb42-3837b6cc5a8c",
+    "category": "Spring·JPA",
+    "question": "같은 객체 내부에서 @Transactional 메서드를 호출하면 왜 주의해야 하나요?",
+    "sortOrder": 169000,
+    "sources": [
+      "https://docs.spring.io/spring-framework/reference/data-access/transaction/declarative.html"
+    ]
+  },
+  {
+    "id": "dfb00d04-8cf5-5a89-a7d7-00a6d5cb5843",
+    "category": "인증·애플리케이션 보안",
+    "question": "XSS 공격이 세션 및 사용자 데이터에 미치는 영향은 무엇인가요?",
+    "sortOrder": 170000,
+    "sources": [
+      "https://docs.spring.io/spring-security/reference/servlet/exploits/csrf.html"
+    ]
+  },
+  {
+    "id": "0875385f-14ad-5762-be99-4aac04706461",
+    "category": "테스트·디버깅·성능 최적화",
+    "question": "p95와 p99 응답 시간이 평균보다 유용한 상황은 언제인가요?",
+    "sortOrder": 171000,
+    "sources": [
+      "https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/WhatIsCloudWatch.html"
+    ]
+  },
+  {
+    "id": "ae54ff72-77f1-5638-9fb0-604709a31055",
+    "category": "캐시·메시징·비동기 처리",
+    "question": "Producer와 Consumer는 메시지를 어떻게 주고받나요?",
+    "sortOrder": 172000,
+    "sources": [
+      "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/welcome.html"
+    ]
+  },
+  {
+    "id": "035cdf6b-59be-52ef-91d1-4b2bd3f71ff7",
+    "category": "백엔드·API 설계",
+    "question": "요청 추적 ID는 여러 계층의 로그를 연결하는 데 어떻게 활용하나요?",
+    "sortOrder": 173000,
+    "sources": [
+      "https://docs.spring.io/spring-framework/reference/web/webmvc.html"
+    ]
+  },
+  {
+    "id": "53d613e5-c528-5252-b43f-5dc2ef6f3fd4",
+    "category": "Spring·JPA",
+    "question": "트랜잭션 전파 속성은 중첩 서비스 호출에서 어떤 차이를 만드나요?",
+    "sortOrder": 174000,
+    "sources": [
+      "https://docs.spring.io/spring-framework/reference/data-access/transaction/declarative.html"
+    ]
+  },
+  {
+    "id": "6df3cb81-d04c-5f2a-8097-0d0641c83d07",
+    "category": "인증·애플리케이션 보안",
+    "question": "SQL Injection은 어떻게 발생하고 Parameter Binding은 왜 필요한가요?",
+    "sortOrder": 175000,
+    "sources": [
+      "https://www.postgresql.org/docs/17/tutorial-sql.html"
+    ]
+  },
+  {
+    "id": "5ccfd053-34af-5fd9-9305-499170213ca7",
+    "category": "테스트·디버깅·성능 최적화",
+    "question": "CPU Profiling과 메모리 Profiling은 각각 어떤 병목을 찾나요?",
+    "sortOrder": 176000,
+    "sources": [
+      "https://openjdk.org/jeps/328"
+    ]
+  },
+  {
+    "id": "b8c2c72a-8284-5afa-bc25-8186296b1eb4",
+    "category": "캐시·메시징·비동기 처리",
+    "question": "At-most-once와 At-least-once 전달에서 애플리케이션이 지켜야 할 것은 무엇인가요?",
+    "sortOrder": 177000,
+    "sources": [
+      "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/standard-queues.html"
+    ]
+  },
+  {
+    "id": "c0ed5430-8165-54b4-9747-d25eac6a7717",
+    "category": "분산 시스템·신뢰성",
+    "question": "단일 서버와 분산 시스템에서 실패의 형태는 어떻게 다른가요?",
+    "sortOrder": 178000,
+    "sources": [
+      "https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/welcome.html"
+    ]
+  },
+  {
+    "id": "ae75e664-7cc4-5da0-83f6-a8a4c4791ac5",
+    "category": "클라우드·인프라",
+    "question": "클라우드 컴퓨팅은 자체 서버 운영과 어떤 차이가 있나요?",
+    "sortOrder": 179000,
+    "sources": [
+      "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/concepts.html"
+    ]
+  },
+  {
+    "id": "48b0c322-8e3d-589e-bd07-20594de638d0",
+    "category": "CI/CD·IaC·배포",
+    "question": "CI와 CD는 각각 어떤 목표를 가지며 어디서 구분하나요?",
+    "sortOrder": 180000,
+    "sources": [
+      "https://docs.docker.com/build/ci/github-actions/"
+    ]
+  },
+  {
+    "id": "13e313bc-6e78-5e0b-b6b0-a9a20027cdb6",
+    "category": "Kubernetes",
+    "question": "Kubernetes는 여러 노드의 컨테이너를 어떻게 관리하나요?",
+    "sortOrder": 181000,
+    "sources": [
+      "https://kubernetes.io/docs/concepts/architecture/"
+    ]
+  },
+  {
+    "id": "b0820fb7-9e95-59d3-9027-a2b0254b0af9",
+    "category": "Observability·운영",
+    "question": "Monitoring과 Observability는 각각 어떤 질문에 답하나요?",
+    "sortOrder": 182000,
+    "sources": [
+      "https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/WhatIsCloudWatch.html"
+    ]
+  },
+  {
+    "id": "153e4551-822c-517a-807a-fef61594f9b0",
+    "category": "분산 시스템·신뢰성",
+    "question": "Partial Failure가 발생하면 요청 성공 여부를 왜 확신하기 어려운가요?",
+    "sortOrder": 183000,
+    "sources": [
+      "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/welcome.html"
+    ]
+  },
+  {
+    "id": "8d06b585-f283-5f23-b25c-4a568b0a5d0f",
+    "category": "클라우드·인프라",
+    "question": "IaaS·PaaS·SaaS는 운영 책임을 어떻게 나누나요?",
+    "sortOrder": 184000,
+    "sources": [
+      "https://docs.aws.amazon.com/wellarchitected/latest/framework/welcome.html"
+    ]
+  },
+  {
+    "id": "9e87d72f-8917-5896-be8b-fdcd249bdde3",
+    "category": "CI/CD·IaC·배포",
+    "question": "Pull Request 기반 검증 파이프라인은 어떤 실패를 조기에 찾나요?",
+    "sortOrder": 185000,
+    "sources": [
+      "https://docs.docker.com/build/ci/github-actions/"
+    ]
+  },
+  {
+    "id": "1690cc2c-498b-5e10-893d-c3b167e1820c",
+    "category": "Kubernetes",
+    "question": "Control Plane과 Worker Node는 어떤 역할을 나누나요?",
+    "sortOrder": 186000,
+    "sources": [
+      "https://kubernetes.io/docs/concepts/architecture/",
+      "https://kubernetes.io/docs/concepts/architecture/nodes/"
+    ]
+  },
+  {
+    "id": "0c962dcb-1c56-5c37-bf28-a8108b6347b9",
+    "category": "Observability·운영",
+    "question": "애플리케이션 로그에는 어떤 정보를 남기고 무엇은 숨겨야 하나요?",
+    "sortOrder": 187000,
+    "sources": [
+      "https://docs.docker.com/engine/logging/"
+    ]
+  },
+  {
+    "id": "66405688-836a-5003-9a36-b7dffc044979",
+    "category": "분산 시스템·신뢰성",
+    "question": "수평 확장은 어떤 문제를 해결하고 새로운 복잡성을 무엇을 만드나요?",
+    "sortOrder": 188000,
+    "sources": [
+      "https://docs.aws.amazon.com/autoscaling/ec2/userguide/what-is-amazon-ec2-auto-scaling.html"
+    ]
+  },
+  {
+    "id": "28b81f20-b117-521e-a2c3-30ff1ac9f473",
+    "category": "클라우드·인프라",
+    "question": "가상화와 Hypervisor는 컴퓨팅 자원을 어떻게 공유하게 하나요?",
+    "sortOrder": 189000,
+    "sources": [
+      "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/instance-types.html"
+    ]
+  },
+  {
+    "id": "1e49ad7a-0685-5a28-a481-41eed5b50d58",
+    "category": "CI/CD·IaC·배포",
+    "question": "빌드 아티팩트의 불변성은 재현 가능한 배포에 왜 중요한가요?",
+    "sortOrder": 190000,
+    "sources": [
+      "https://docs.docker.com/get-started/docker-concepts/the-basics/what-is-a-registry/"
+    ]
+  },
+  {
+    "id": "e3a1c93b-becd-552c-a158-0f842d419ef0",
+    "category": "Kubernetes",
+    "question": "Pod는 왜 Kubernetes의 기본 배포 단위인가요?",
+    "sortOrder": 191000,
+    "sources": [
+      "https://kubernetes.io/docs/concepts/workloads/pods/"
+    ]
+  },
+  {
+    "id": "cbf8cfa6-f87d-5682-96c8-dfb8aa2c1744",
+    "category": "Observability·운영",
+    "question": "Metric과 Log는 장애 분석에서 어떤 역할을 나누나요?",
+    "sortOrder": 192000,
+    "sources": [
+      "https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/WhatIsCloudWatch.html",
+      "https://docs.docker.com/engine/logging/"
+    ]
+  },
+  {
+    "id": "9e7a1990-ebf8-503c-a574-673b0ae3f914",
+    "category": "분산 시스템·신뢰성",
+    "question": "복제(Replication)는 가용성과 데이터 최신성에 어떤 영향을 주나요?",
+    "sortOrder": 193000,
+    "sources": [
+      "https://www.postgresql.org/docs/17/high-availability.html"
+    ]
+  },
+  {
+    "id": "79f005e0-43b4-575c-b21b-6732dfc5cfcb",
+    "category": "클라우드·인프라",
+    "question": "Region과 Availability Zone은 가용성 설계에 어떤 역할을 하나요?",
+    "sortOrder": 194000,
+    "sources": [
+      "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/concepts.html"
+    ]
+  },
+  {
+    "id": "d7f129a6-382f-53fb-b91b-bea6ad16e3b0",
+    "category": "CI/CD·IaC·배포",
+    "question": "Docker Image Tag와 Digest는 배포 버전 고정에서 어떤 차이가 있나요?",
+    "sortOrder": 195000,
+    "sources": [
+      "https://docs.docker.com/get-started/docker-concepts/the-basics/what-is-a-registry/"
+    ]
+  },
+  {
+    "id": "0741e335-beab-5913-9289-ba8012c26db5",
+    "category": "Kubernetes",
+    "question": "Deployment와 ReplicaSet은 어떤 상태를 보장하나요?",
+    "sortOrder": 196000,
+    "sources": [
+      "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/"
+    ]
+  },
+  {
+    "id": "105acb65-7c82-5abb-891f-f60ca83161be",
+    "category": "Observability·운영",
+    "question": "Distributed Trace는 서비스 간 요청 경로를 어떻게 추적하나요?",
+    "sortOrder": 197000,
+    "sources": [
+      "https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/WhatIsCloudWatch.html"
+    ]
+  },
+  {
+    "id": "b416e06a-4f1c-5131-8fbe-c9add93a7210",
+    "category": "분산 시스템·신뢰성",
+    "question": "Strong Consistency와 Eventual Consistency는 어떤 요구사항에서 선택하나요?",
+    "sortOrder": 198000,
+    "sources": [
+      "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Introduction.html"
+    ]
+  },
+  {
+    "id": "300f6217-e072-5b1d-8c29-e308d82c1f71",
+    "category": "클라우드·인프라",
+    "question": "VPC는 클라우드에서 어떤 네트워크 경계를 제공하나요?",
+    "sortOrder": 199000,
+    "sources": [
+      "https://docs.aws.amazon.com/vpc/latest/userguide/what-is-amazon-vpc.html"
+    ]
+  },
+  {
+    "id": "b6e7dc9f-4d18-54f7-9b54-8948541c35ce",
+    "category": "CI/CD·IaC·배포",
+    "question": "Multi-stage Docker Build는 CI/CD에서 어떤 장점을 제공하나요?",
+    "sortOrder": 200000,
+    "sources": [
+      "https://docs.docker.com/build/building/multi-stage/"
+    ]
+  }
+]
