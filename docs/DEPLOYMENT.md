@@ -15,9 +15,26 @@
 
 ## 2. GitHub → GHCR
 
-`.github/workflows/build.yml`은 GitHub-hosted Ubuntu에서 Java 21 전체 테스트/빌드 후 main의 성공한 커밋만 GHCR에 `sha-전체커밋ID`로 게시한다. PR은 테스트만 수행한다. amd64/arm64 이미지를 생성한다. 홈서버 SSH·자동 배포·self-hosted runner는 없다.
+`.github/workflows/build.yml`은 GitHub-hosted Ubuntu에서 Java 21 전체 테스트/빌드를 수행한다. `verify` 성공 이후 main의 커밋만 GHCR에 `sha-전체커밋ID`로 게시한다. PR은 검증만 수행한다. amd64/arm64 이미지 지원, 테스트 선행 조건, 게시 권한 분리, 홈서버 수동 배포 방침을 유지한다. 홈서버 SSH·자동 배포·self-hosted runner는 없다.
 
-사용자가 저장소를 커밋·push하고 Actions → Build and publish 결과와 Packages 이미지를 확인한다. private GHCR이면 서버에서 read:packages 권한으로 로그인한다. 게시 태그 또는 digest를 `.env.production`의 `CSLETTER_IMAGE`로 고정한다. 현재 로컬에는 아직 커밋이 없으므로 CI가 실행됐다고 간주하지 않는다.
+### 중복 빌드 제거와 캐시
+
+1. `verify`에서 기존 `clean build`를 실행한다. Gradle 의존성 캐시는 기존 `setup-gradle`을 그대로 사용한다.
+2. 게시 대상인 main 실행에서 성공한 실행 JAR 하나만 `application-jar` artifact로 저장한다. 이미 압축된 JAR를 다시 압축하지 않으며, 파일이 없으면 실패한다. 7일 보관하고 같은 실행을 재검증할 때는 기존 artifact를 교체한다.
+3. `publish`는 **같은 workflow 실행**의 artifact를 `.ci-artifacts/`에 받고 Docker의 `ci-runtime` target으로 패키징한다. Docker 안에서 Gradle 설치·의존성 다운로드·Java 컴파일을 다시 하지 않는다. artifact가 없거나 만료되면 실패하며 임의로 소스 재빌드로 대체하지 않는다. 만료된 실행은 verify를 포함해 다시 실행한다.
+4. 실행용 JRE 단계는 기존대로 각 대상 플랫폼(amd64/arm64)을 따른다. 공통 runtime-base에서 UID 10001, 포트, HEALTHCHECK, ENTRYPOINT를 공유한다. QEMU는 대상 플랫폼의 OS 패키지 설치 등을 위해 유지한다.
+5. Docker 레이어는 `gha` 캐시의 `csletter-runtime` scope에 저장·재사용한다. `mode=min`으로 실행 이미지에 필요한 레이어를 보관한다. 캐시 저장 실패는 이미지 게시 자체를 실패시키지 않는다. 캐시가 비어 있으면 정상 빌드를 수행한다.
+6. 같은 PR의 새 커밋은 이전 실행을 취소한다. main은 실행 ID별로 다른 concurrency group을 사용하여 새 커밋이 기존 게시를 취소하지 않는다.
+
+기본 `docker build .`는 마지막 `runtime` target을 사용하므로 기존 소스 기반 빌드를 유지한다. 이 경로의 JDK 단계는 `FROM --platform=$BUILDPLATFORM`으로 빌더의 실제 CPU에서 실행한다. `.ci-artifacts/`는 Git에서 제외하되 CI 이미지의 COPY를 위해 Docker context에서는 제외하지 않는다. 향후 CPU별 네이티브 라이브러리나 네이티브 실행 파일을 도입하면 공통 JAR 사용 가능 여부를 다시 확인한다.
+
+### 변경 배경과 검증 범위 (2026-11-05)
+
+제공된 CI 로그에서는 amd64의 Gradle 8.14.6 다운로드는 완료됐지만 arm64는 TLS 연결 중 `Broken pipe`로 실패했다. 에뮬레이션이 직접 원인인지는 확정하지 않았다. CI는 이제 해당 Docker/Gradle 다운로드 경로 자체를 사용하지 않는다. 모든 네트워크 장애의 해결을 보장하는 것은 아니며 Gradle 다운로드 URL·체크섬·TLS 검증은 변경하지 않았다.
+
+로컬 Java 21의 `./gradlew --offline bootJar`는 성공(기존 출력 재사용)했다. `actionlint v1.7.12` 검사를 통과했고, artifact 이름·JAR 경로·게시 선행 조건·권한·Docker target 의존 관계를 정적으로 확인했다. 실행 JAR의 Spring Boot manifest와 클래스 포함도 확인했다. 로컬 Docker 데몬에 연결할 수 없어 변경 후 실제 이미지 빌드·JRE 설정 상속·멀티플랫폼 실행·artifact 전달·GHCR 게시·캐시 적중은 검증하지 못했다. JUnit 테스트도 이번 설정 변경에서 새로 실행하지 않았다. 빌드 시간 단축 수치는 측정하지 않았으며 이후 CI에서 실제 성공 여부와 소요 시간을 확인해야 한다.
+
+사용자가 변경을 검토한 후 저장소에 반영하고 Actions → Build and publish 결과와 Packages 이미지를 확인한다. private GHCR이면 서버에서 read:packages 권한으로 로그인한다. 게시 태그 또는 digest를 `.env.production`의 `CSLETTER_IMAGE`로 고정한다. 로컬 검증 성공을 CI 게시나 운영 배포 완료로 간주하지 않는다.
 
 ## 3. 홈서버 최초 실행
 
@@ -127,6 +144,9 @@ docker compose --env-file .env.production -f compose.prod.yaml exec -T postgres 
 ## 참고
 
 - [Spring Boot 3.5 RemoteIpValve 설정](https://docs.spring.io/spring-boot/3.5/appendix/application-properties/index.html)
+- [GitHub Actions artifact 전달](https://docs.github.com/en/actions/tutorials/store-and-share-data)
+- [Docker 멀티스테이지 target](https://docs.docker.com/build/building/multi-stage/)
+- [Docker GitHub Actions 캐시](https://docs.docker.com/build/cache/backends/gha/)
 - [GHCR 게시 공식 예시](https://docs.github.com/en/actions/tutorials/publish-packages/publish-docker-images)
 - [OpenAI API 데이터 보관](https://developers.openai.com/api/docs/guides/your-data): store=false는 전체 Zero Data Retention을 뜻하지 않는다.
 - [Resend 국외 저장·보관](https://resend.com/security/gdpr)
