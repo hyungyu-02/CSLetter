@@ -21,10 +21,11 @@ public class ResendAuthMailSender implements AuthMailSender {
     private final Clock clock;
     private final String from;
     private final String replyTo;
+    private final AuthEmailRenderer renderer;
     public ResendAuthMailSender(LetterMailProvider provider, AuthMailStore store, MailProviderLimits limits, ObjectMapper json, Clock clock,
                                @Value("${csletter.auth.from:CSLetter <login@csletter.hyungyu.dev>}") String from,
-                               @Value("${csletter.email.reply-to:}") String replyTo) {
-        this.provider=provider; this.store=store; this.limits=limits; this.json=json; this.clock=clock; this.from=from; this.replyTo=replyTo;
+                               @Value("${csletter.email.reply-to:}") String replyTo, AuthEmailRenderer renderer) {
+        this.provider=provider; this.store=store; this.limits=limits; this.json=json; this.clock=clock; this.from=from; this.replyTo=replyTo; this.renderer=renderer;
     }
     @Override public void send(String email, String magicLink) {
         int fragment=magicLink.indexOf("#token=");
@@ -36,7 +37,8 @@ public class ResendAuthMailSender implements AuthMailSender {
             if(!limits.reserve("resend",clock.instant())) throw new IllegalStateException("Auth mail temporarily unavailable");
             var payload=new LinkedHashMap<String,Object>();
             payload.put("from",from); payload.put("to",List.of(email)); payload.put("subject","[CSLetter] 로그인 링크");
-            payload.put("text","CSLetter 로그인\n\n10분 안에 링크를 요청한 브라우저에서 열고 확인 버튼을 눌러주세요.\n"+magicLink+"\n\n요청하지 않았다면 무시하세요.");
+            payload.put("text",renderer.text(magicLink));
+            payload.put("html",renderer.html(magicLink));
             if(!replyTo.isBlank()) payload.put("reply_to",replyTo);
             payload.put("tags",List.of(Map.of("name","csletter_auth","value",id.toString())));
             var result=provider.send(json.writeValueAsString(payload),"csletter-auth/"+id);

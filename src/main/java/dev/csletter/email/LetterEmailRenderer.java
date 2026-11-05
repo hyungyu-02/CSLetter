@@ -3,7 +3,6 @@ package dev.csletter.email;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import dev.csletter.auth.AuthProperties;
 import dev.csletter.delivery.DeliveryPlan;
-import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.*;
 import org.commonmark.ext.gfm.tables.TablesExtension;
@@ -12,7 +11,6 @@ import org.commonmark.renderer.html.HtmlRenderer;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Entities;
 import org.jsoup.safety.Safelist;
-import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -24,6 +22,7 @@ public class LetterEmailRenderer {
     private final AuthProperties auth;
     private final UnsubscribeTokens tokens;
     private final String template;
+    private final EmailLayout layout = new EmailLayout();
     private final Parser markdown;
     private final HtmlRenderer html;
     private final Safelist allowed = Safelist.none()
@@ -31,9 +30,7 @@ public class LetterEmailRenderer {
             .addAttributes("a", "href", "title").addProtocols("a", "href", "https");
     public LetterEmailRenderer(ObjectMapper json, EmailProperties properties, AuthProperties auth, UnsubscribeTokens tokens) throws Exception {
         this.json = json; this.properties = properties; this.auth = auth; this.tokens = tokens;
-        try (var input = new ClassPathResource("email/letter.html").getInputStream()) {
-            template = new String(input.readAllBytes(), StandardCharsets.UTF_8);
-        }
+        template = EmailLayout.read("email/letter.html");
         var extensions = List.of(TablesExtension.builder().maxCells(10000).build());
         markdown = Parser.builder().extensions(extensions).build();
         html = HtmlRenderer.builder().extensions(extensions).escapeHtml(true).sanitizeUrls(true).build();
@@ -47,13 +44,17 @@ public class LetterEmailRenderer {
             String clean = Jsoup.clean(html.render(markdown.parse(plan.contentMarkdown())), "", allowed,
                     new org.jsoup.nodes.Document.OutputSettings().prettyPrint(false));
             var body = Jsoup.parseBodyFragment(clean).body();
-            body.select("h1,h2,h3,h4").attr("style", "font-size:20px;line-height:1.5;margin:24px 0 12px;color:#243d63;");
+            body.select("h1,h2,h3,h4").attr("style", "font-size:20px;line-height:1.5;margin:24px 0 12px;color:#202332;letter-spacing:-0.5px;");
             body.select("p,ul,ol").attr("style", "margin:0 0 16px;");
-            body.select("a").attr("style", "color:#2656ba;text-decoration:underline;overflow-wrap:anywhere;");
-            body.select("pre").attr("style", "background:#f3f5f8;padding:14px;border-radius:6px;font-size:13px;line-height:1.6;white-space:pre-wrap;word-break:break-word;");
-            body.select("code").attr("style", "font-family:Consolas,monospace;font-size:13px;overflow-wrap:anywhere;");
+            body.select("a").attr("style", "color:#5754df;text-decoration:underline;overflow-wrap:anywhere;");
+            body.select("pre").attr("style", "background:#f7f8fb;color:#454b5a;padding:18px;border:1px solid #e9eaf0;border-radius:12px;font-size:13px;line-height:1.6;white-space:pre-wrap;word-break:break-word;");
+            body.select("code").attr("style", "font-family:Consolas,monospace;font-size:13px;overflow-wrap:anywhere;background:#eeedff;color:#4541a7;padding:2px 4px;border-radius:4px;");
             body.select("table").attr("width", "100%").attr("style", "width:100%;border-collapse:collapse;font-size:14px;table-layout:fixed;margin:16px 0;");
-            body.select("th,td").attr("style", "border:1px solid #dce3ed;padding:8px;text-align:left;word-break:break-word;");
+            body.select("th,td").attr("style", "border:1px solid #e9eaf0;padding:12px;text-align:left;word-break:break-word;");
+            body.select("pre code").attr("style", "font-family:Consolas,monospace;font-size:13px;overflow-wrap:anywhere;color:inherit;background:transparent;padding:0;");
+            body.select("th").attr("style", "border:1px solid #e9eaf0;padding:12px;text-align:left;word-break:break-word;background:#eeedff;color:#4541a7;");
+            body.select("blockquote").attr("style", "margin:20px 0;padding:16px 20px;background:#f7f8fb;border-left:3px solid #5754df;color:#626877;");
+            body.select("hr").attr("style", "border:0;border-top:1px solid #e9eaf0;margin:28px 0;");
             String token = tokens.issue(plan.deliveryId(), now);
             String base = auth.baseUrl().toString().replaceAll("/$", "");
             String manage = base + "/subscription/index.html";
@@ -71,7 +72,7 @@ public class LetterEmailRenderer {
             plain.select("p,h1,h2,h3,h4,li,pre,tr,blockquote,br").after(new org.jsoup.nodes.TextNode("\n\n"));
             var payload = new LinkedHashMap<String, Object>();
             payload.put("from", properties.from()); payload.put("to", List.of(recipient)); payload.put("subject", "[CSLetter] " + title);
-            payload.put("html", template.formatted(Entities.escape(title), body.html(), Entities.escape(manage), Entities.escape(stop)));
+            payload.put("html", layout.wrap("오늘의 CS 질문과 해설이 도착했어요. 하나씩, 나의 속도로 쌓아 보세요.", template.formatted(Entities.escape(title), body.html(), Entities.escape(manage), Entities.escape(stop))));
             payload.put("text", "CSLetter — " + title + "\n\n" + plain.wholeText().replaceAll("\n{3,}", "\n\n").strip() + "\n\n구독 설정: " + manage + "\n구독 일시정지: " + stop);
             if(!replyTo.isBlank()) payload.put("reply_to",replyTo);
             payload.put("headers", Map.of("List-Unsubscribe", "<" + oneClick + ">", "List-Unsubscribe-Post", "List-Unsubscribe=One-Click"));

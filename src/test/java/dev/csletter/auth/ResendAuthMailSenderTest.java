@@ -21,13 +21,17 @@ class ResendAuthMailSenderTest {
     @BeforeEach void prepare(){
         when(store.begin(eq("member@example.com"),anyString())).thenReturn(Optional.of(id));when(limits.reserve("resend",now)).thenReturn(true);
         when(provider.send(anyString(),anyString())).thenReturn(ProviderResult.accepted("message-test"));
-        sender=new ResendAuthMailSender(provider,store,limits,json,Clock.fixed(now,ZoneOffset.UTC),"CSLetter <login@csletter.hyungyu.dev>","reply@example.com");
+        sender=new ResendAuthMailSender(provider,store,limits,json,Clock.fixed(now,ZoneOffset.UTC),"CSLetter <login@csletter.hyungyu.dev>","reply@example.com",new AuthEmailRenderer());
     }
     @Test void reusesAdapterWithCorrectSenderReplyToAndSeparateIdempotencyKey() throws Exception {
         sender.send("member@example.com",link);var payload=ArgumentCaptor.forClass(String.class);
         verify(provider).send(payload.capture(),eq("csletter-auth/"+id));var body=json.readTree(payload.getValue());
         assertThat(body.path("from").asText()).isEqualTo("CSLetter <login@csletter.hyungyu.dev>");
         assertThat(body.path("reply_to").asText()).isEqualTo("reply@example.com");assertThat(body.path("text").asText()).contains(link);
+        var html=org.jsoup.Jsoup.parse(body.path("html").asText());
+        assertThat(html.select("a[href]").eachAttr("href")).containsOnly(link);
+        assertThat(html.select("script,img,form")).isEmpty();
+        assertThat(html.selectFirst("h1").text()).contains("이메일로 시작해요");
         assertThat(body.path("tags").get(0).path("name").asText()).isEqualTo("csletter_auth");
         verify(store).finish(id,"message-test");
     }
