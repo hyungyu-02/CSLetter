@@ -1,41 +1,211 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ko">
-<head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>CSLetter 구독 설정</title>
-  <link rel="stylesheet" href="/auth/auth.css">
-  <link rel="stylesheet" href="/subscription/subscription.css">
-  <script src="/subscription/subscription.js" defer></script>
-</head>
-<body>
-  <main>
-    <h1>구독 설정</h1>
-    <p id="me">로그인 상태를 확인하고 있습니다.</p>
-    <p id="login-link" hidden><a href="/auth/index.html">이메일로 로그인하기</a></p>
-    <p>원하는 평일에 오전 8시(한국 시간)부터 학습 메일을 받습니다. 공휴일에도 선택한 요일을 따릅니다.</p>
-    <p id="subscription-state">구독 정보를 확인하고 있습니다.</p>
-    <form id="schedule-form">
-      <fieldset id="weekdays" disabled>
-        <legend>발송 요일 · 최소 1일 선택</legend>
-        <div class="days">
-          <label><input type="checkbox" name="weekday" value="MONDAY">월요일</label>
-          <label><input type="checkbox" name="weekday" value="TUESDAY">화요일</label>
-          <label><input type="checkbox" name="weekday" value="WEDNESDAY">수요일</label>
-          <label><input type="checkbox" name="weekday" value="THURSDAY">목요일</label>
-          <label><input type="checkbox" name="weekday" value="FRIDAY">금요일</label>
-        </div>
-      </fieldset>
-      <label id="consent-row"><input id="subscription-consent" type="checkbox"> [필수] 선택한 요일에 CS 학습 이메일을 받는 데 동의합니다. 언제든 구독을 정지하거나 탈퇴할 수 있습니다.</label>
-      <button id="save" type="submit" disabled>구독 시작</button>
-    </form>
-    <div class="actions">
-      <button id="pause" type="button" hidden>구독 일시정지</button>
-      <button id="resume" type="button" hidden>구독 재개</button>
+ <head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1" name="viewport"/>
+  <meta content="#5754df" name="theme-color"/>
+  <title>
+   내 구독 · CSLetter
+  </title>
+  <link href="/auth/auth.css" rel="stylesheet"/>
+  <link href="/subscription/subscription.css" rel="stylesheet"/>
+  <script defer="" src="/subscription/subscription.js">
+  </script>
+ </head>
+ <body class="flow-page">
+  <a class="skip-link" href="#content">
+   본문으로 바로가기
+  </a>
+  <header class="site-header">
+   <nav aria-label="주 메뉴" class="nav-shell">
+    <a aria-label="CSLetter 홈" class="brand" href="/">
+     <span aria-hidden="true" class="brand-symbol">
+      c
+      <span>
+       .
+      </span>
+     </span>
+     CSLetter
+    </a>
+    <div class="nav-links">
+     <a href="/subscription/index.html">
+      내 구독
+     </a>
+     <a class="nav-start" href="/auth/index.html">
+      시작하기
+      <span aria-hidden="true">
+       ↗
+      </span>
+     </a>
     </div>
-    <p id="status" role="status" aria-live="polite"></p>
-    <p>일시정지해도 요일과 학습 기록은 유지됩니다. 재개하거나 요일을 바꾸면 설정 이후의 발송부터 적용됩니다.</p>
-    <p><a href="/auth/index.html">로그인 및 로그아웃</a></p>
-    <footer><a href="/">홈</a> · <a href="/privacy.html">처리방침 · 문의</a> · <a href="/account.html">회원 탈퇴</a></footer>
+   </nav>
+  </header>
+  <main class="flow-layout" id="content">
+   <section class="flow-intro">
+    <p class="eyebrow">
+     MY LEARNING ROUTINE
+    </p>
+    <h1>
+     꾸준함에도
+     <br/>
+     나만의 속도가 있으니까.
+    </h1>
+    <p class="lead">
+     부담 없는 요일을 골라 주세요.
+     <br/>
+     선택한 평일 아침, 질문 하나가 찾아가요.
+    </p>
+    <div class="schedule-note">
+     <span aria-hidden="true">
+      ◷
+     </span>
+     <div>
+      <strong>
+       오전 8:00
+      </strong>
+      <small>
+       한국 시간 · 공휴일에도 발송
+      </small>
+     </div>
+    </div>
+    <p class="helper">
+     설정 이후 처음 오는 선택 요일부터 적용돼요.
+     <br/>
+     이미 진행 중인 메일은 설정 변경 후에도 발송될 수 있어요.
+    </p>
+   </section>
+   <section aria-labelledby="schedule-title" class="panel">
+    <p id="me">
+     로그인 상태를 확인하고 있어요.
+    </p>
+    <p hidden="" id="login-link">
+     <a class="primary-link full-width" href="/auth/index.html">
+      이메일로 로그인하기 →
+     </a>
+    </p>
+    <div class="subscription-summary">
+     <span aria-hidden="true" class="state-dot">
+     </span>
+     <p id="subscription-state">
+      구독 정보를 확인하고 있어요.
+     </p>
+    </div>
+    <h2 id="schedule-title">
+     어떤 요일에 만날까요?
+    </h2>
+    <p class="panel-subtitle">
+     평일 중 1일 이상 선택해 주세요.
+    </p>
+    <form id="schedule-form">
+     <fieldset disabled="" id="weekdays">
+      <legend class="field-label">
+       학습 메일을 받을 요일
+      </legend>
+      <div class="days">
+       <label>
+        <input name="weekday" type="checkbox" value="MONDAY" aria-label="월요일"/>
+        <span>
+         월
+         <span>
+          MON
+         </span>
+        </span>
+       </label>
+       <label>
+        <input name="weekday" type="checkbox" value="TUESDAY" aria-label="화요일"/>
+        <span>
+         화
+         <span>
+          TUE
+         </span>
+        </span>
+       </label>
+       <label>
+        <input name="weekday" type="checkbox" value="WEDNESDAY" aria-label="수요일"/>
+        <span>
+         수
+         <span>
+          WED
+         </span>
+        </span>
+       </label>
+       <label>
+        <input name="weekday" type="checkbox" value="THURSDAY" aria-label="목요일"/>
+        <span>
+         목
+         <span>
+          THU
+         </span>
+        </span>
+       </label>
+       <label>
+        <input name="weekday" type="checkbox" value="FRIDAY" aria-label="금요일"/>
+        <span>
+         금
+         <span>
+          FRI
+         </span>
+        </span>
+       </label>
+      </div>
+     </fieldset>
+     <p aria-live="polite" class="schedule-preview" id="schedule-preview">
+      요일을 선택하면 나만의 루틴이 완성돼요.
+     </p>
+     <label class="consent-item" id="consent-row">
+      <input id="subscription-consent" type="checkbox"/>
+      <span>
+       [필수] 선택한 요일에 CS 학습 이메일을 받는 데 동의합니다. 언제든 구독을 정지하거나 탈퇴할 수 있습니다.
+      </span>
+     </label>
+     <button disabled="" id="save" type="submit">
+      구독 시작하기
+     </button>
+    </form>
+    <p aria-live="polite" id="status" role="status"></p>
+    <div class="pause-section">
+     <div>
+      <h3>
+       잠시 쉬어가도 괜찮아요
+      </h3>
+      <p>
+       일시정지해도 요일과 학습 기록은 유지돼요.
+      </p>
+     </div>
+     <div class="actions">
+      <button class="secondary-button full-width" hidden="" id="pause" type="button">
+       구독 일시정지
+      </button>
+      <button class="secondary-button full-width" hidden="" id="resume" type="button">
+       이어서 학습하기
+      </button>
+     </div>
+    </div>
+    <a class="back-link" href="/auth/index.html">
+     로그인 및 계정 확인 →
+    </a>
+   </section>
   </main>
-</body>
+  <footer class="site-footer">
+   <div>
+    <a class="footer-brand" href="/">
+     CSLetter
+     <span>
+      작은 질문이 만드는 단단한 기본기.
+     </span>
+    </a>
+    <div class="footer-links">
+     <a href="/privacy.html">
+      개인정보 처리방침 · 문의
+     </a>
+     <a href="/account.html">
+      회원 탈퇴
+     </a>
+    </div>
+   </div>
+   <p>
+    © CSLetter · 하나씩, 나의 속도로.
+   </p>
+  </footer>
+ </body>
 </html>

@@ -19,15 +19,29 @@ async function post(path, data = {}) {
 async function showMe() {
   const response = await fetch("/api/me", { credentials: "same-origin" });
   const logout = document.getElementById("logout");
+  if (!response.ok && response.status !== 401) throw new Error("로그인 상태를 확인하지 못했어요. 페이지를 새로고침해 주세요.");
   logout.hidden = !response.ok;
+  const form = document.getElementById("request-form");
+  if (form) {
+    form.hidden = response.ok;
+    document.getElementById("form-title").textContent = response.ok ? "반가워요. 로그인되어 있어요." : "어떤 이메일로 시작할까요?";
+    document.querySelector(".panel-subtitle").textContent = response.ok ? "구독 설정에서 나만의 학습 루틴을 관리해 보세요." : "처음이라면 이메일 확인 후 계정이 만들어져요.";
+    document.getElementById("link-help").hidden = response.ok;
+  }
+  const confirm = document.getElementById("confirm");
+  if (confirm) { confirm.hidden = response.ok; confirm.disabled = !token; }
   document.getElementById("subscription-link").hidden = !response.ok;
   document.getElementById("me").textContent = response.ok ? `${(await response.json()).email}로 로그인했습니다.` : "";
 }
 
 async function run(button, action) {
+  if (button.disabled) return;
   button.disabled = true;
-  try { await action(); } catch (error) { statusText.textContent = error.message; }
-  finally { button.disabled = false; }
+  button.setAttribute("aria-busy", "true");
+  statusText.textContent = "처리하고 있어요. 잠시만 기다려 주세요.";
+  statusText.removeAttribute("data-tone");
+  try { await action(); } catch (error) { statusText.textContent = error.message; statusText.dataset.tone = "error"; }
+  finally { button.disabled = button.id === "confirm" && !token; button.removeAttribute("aria-busy"); }
 }
 
 document.getElementById("request-form")?.addEventListener("submit", event => {
@@ -35,6 +49,7 @@ document.getElementById("request-form")?.addEventListener("submit", event => {
   const button = event.target.querySelector("button");
   run(button, async () => {
     const response = await post("/api/auth/magic-links", { email: document.getElementById("email").value, privacyConsent: String(document.getElementById("privacy-consent").checked), overseasConsent: String(document.getElementById("overseas-consent").checked), ageConfirmed: String(document.getElementById("age-confirmed").checked) });
+    statusText.dataset.tone = response.status === 202 ? "success" : "error";
     statusText.textContent = response.status === 202 ? "요청을 접수했습니다. 이메일의 링크를 이 브라우저에서 열어주세요."
       : response.status === 429 ? "요청 횟수를 초과했습니다. 15분 후 다시 시도하세요."
       : response.status === 400 ? "이메일 형식과 필수 동의를 확인하세요." : "메일을 준비할 수 없습니다. 잠시 후 다시 시도하세요.";
@@ -44,6 +59,7 @@ document.getElementById("request-form")?.addEventListener("submit", event => {
 document.getElementById("confirm")?.addEventListener("click", event => run(event.target, async () => {
   if (!token) { statusText.textContent = "로그인 링크를 다시 요청하세요."; return; }
   const response = await post("/api/auth/magic-links/verify", { token });
+  statusText.dataset.tone = response.ok ? "success" : "error";
   statusText.textContent = response.ok ? "이메일 인증과 로그인이 완료됐습니다."
     : response.status === 429 ? "요청 횟수를 초과했습니다. 잠시 후 다시 시도하세요."
     : "사용할 수 없는 링크입니다. 만료·이미 사용·다른 브라우저인 경우 새 링크를 요청하세요.";
@@ -52,7 +68,13 @@ document.getElementById("confirm")?.addEventListener("click", event => run(event
 
 document.getElementById("logout").addEventListener("click", event => run(event.target, async () => {
   const response = await post("/api/auth/logout");
+  statusText.dataset.tone = response.ok ? "success" : "error";
   statusText.textContent = response.ok ? "로그아웃했습니다." : "로그아웃에 실패했습니다. 다시 시도하세요.";
   await showMe();
 }));
-showMe().catch(() => { statusText.textContent = "서버에 연결할 수 없습니다."; });
+if (document.body.dataset.page === "confirm" && !token) {
+  document.getElementById("confirm").disabled = true;
+  statusText.textContent = "로그인 링크가 없어요. 이메일에서 링크를 열거나 새 링크를 요청해 주세요.";
+  statusText.dataset.tone = "error";
+}
+showMe().catch(() => { statusText.textContent = "서버에 연결할 수 없어요. 잠시 후 페이지를 새로고침해 주세요."; statusText.dataset.tone = "error"; });

@@ -82,3 +82,7 @@ Letter 학습 메일은 별도 Provider 경계로 구현하며 인증용 Mailpit
 ## MVP 계약 추가
 
 Magic Link 요청 form에 privacyConsent/overseasConsent/ageConfirmed=true가 필요하다. 누락은 400 CONSENT_REQUIRED다. 동의 버전 없는 이전 토큰은 재요청한다. prod는 ResendAuthMailSender로 기존 Resend Adapter를 사용하고 토큰 실패를 폐기한다. 인증 발송은 학습 Delivery에 기록하지 않는다. 전체 15분 30회 제한을 추가했고 신뢰한 Traefik IP만 요청 제한에 반영한다. 설정/탈퇴/보존은 [PRIVACY.md](PRIVACY.md), [DEPLOYMENT.md](DEPLOYMENT.md)를 따른다.
+
+## 사용자 화면 개선 (2026-11-05)
+
+가입·로그인 및 확인 화면에 공통 내비게이션·카드·진행/오류 상태를 적용했다. 필수 동의 입력과 요청·확인 POST 계약은 유지한다. 로그인 확인 후 요청 폼을 숨기고 구독 설정을 안내하며, 확인 링크가 없으면 확인 버튼을 비활성화한다. 디자인 범위와 가짜 API 기반 화면 검증의 한계는 [UI_UX.md](UI_UX.md)를 참조한다.

@@ -1,28 +1,183 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ko">
-<head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>CSLetter 가입 및 로그인</title>
-  <link rel="stylesheet" href="/auth/auth.css"><script src="/auth/auth.js" defer></script>
-</head>
-<body data-page="request">
-  <main>
-    <h1>CSLetter</h1>
-    <p>이메일로 가입하거나 로그인하세요. 이메일 확인 후 계정이 생성됩니다.</p>
+ <head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1" name="viewport"/>
+  <meta content="#5754df" name="theme-color"/>
+  <title>
+   가입 및 로그인 · CSLetter
+  </title>
+  <link href="/auth/auth.css" rel="stylesheet"/>
+  <script defer="" src="/auth/auth.js">
+  </script>
+ </head>
+ <body class="flow-page" data-page="request">
+  <a class="skip-link" href="#content">
+   본문으로 바로가기
+  </a>
+  <header class="site-header">
+   <nav aria-label="주 메뉴" class="nav-shell">
+    <a aria-label="CSLetter 홈" class="brand" href="/">
+     <span aria-hidden="true" class="brand-symbol">
+      c
+      <span>
+       .
+      </span>
+     </span>
+     CSLetter
+    </a>
+    <div class="nav-links">
+     <a href="/subscription/index.html">
+      내 구독
+     </a>
+     <a class="nav-start" href="/auth/index.html">
+      시작하기
+      <span aria-hidden="true">
+       ↗
+      </span>
+     </a>
+    </div>
+   </nav>
+  </header>
+  <main class="flow-layout" id="content">
+   <section class="flow-intro">
+    <p class="eyebrow">
+     START YOUR ROUTINE
+    </p>
+    <h1>
+     작은 시작이
+     <br/>
+     큰 차이를 만들어요.
+    </h1>
+    <p class="lead">
+     비밀번호는 필요 없어요.
+     <br/>
+     이메일로 안전하게 시작하세요.
+    </p>
+    <ol aria-label="시작 순서" class="step-list">
+     <li class="current">
+      <span>
+       1
+      </span>
+      이메일 확인
+     </li>
+     <li>
+      <span>
+       2
+      </span>
+      학습 요일 선택
+     </li>
+    </ol>
+   </section>
+   <section aria-labelledby="form-title" class="panel">
+    <div aria-hidden="true" class="icon-tile">
+     ✉
+    </div>
+    <h2 id="form-title">
+     어떤 이메일로 시작할까요?
+    </h2>
+    <p class="panel-subtitle">
+     처음이라면 이메일 확인 후 계정이 만들어져요.
+    </p>
     <form id="request-form">
-      <label for="email">이메일</label>
-      <input id="email" name="email" type="email" maxlength="320" required autocomplete="email">
-      <p>이메일은 가입·인증·학습 메일 제공에 사용하며 탈퇴 시 삭제합니다. 만료 인증 기록은 만료 후 최대 1시간, 보안 요청 지문은 최대 25시간 보관합니다. 자세한 기간과 국외 이전은 <a href="/privacy.html">개인정보 처리방침</a>을 확인하세요. 거부 시 이메일 기반 서비스를 이용할 수 없습니다.</p>
-      <label><input id="privacy-consent" type="checkbox" required> [필수] 위 개인정보 수집·이용에 동의합니다.</label>
-      <label><input id="overseas-consent" type="checkbox" required> [필수] 인증·학습 메일의 주소·본문(인증 링크 포함)을 미국 Resend, Inc.에 발송 시 HTTPS로 이전하는 데 동의합니다. 발송 기록 기본 30일·백업 7일, 계정 종료 시 잔여 데이터 최대 90일. 거부 시 이메일 서비스를 이용할 수 없습니다. <a href="/privacy.html">이전 항목·연락처·철회 방법</a></label>
-      <label><input id="age-confirmed" type="checkbox" required> 만 14세 이상입니다.</label>
-      <button type="submit">로그인 링크 받기</button>
+     <div>
+      <label class="field-label" for="email">
+       이메일 주소
+      </label>
+      <input aria-describedby="email-help" autocomplete="email" id="email" maxlength="320" name="email" placeholder="you@example.com" required="" type="email"/>
+      <p class="helper" id="email-help">
+       로그인 링크와 학습 메일을 받을 주소를 입력해 주세요.
+      </p>
+     </div>
+     <div class="consent-stack">
+      <label class="consent-item">
+       <input id="privacy-consent" required="" type="checkbox"/>
+       <span>
+        <strong>
+         [필수] 개인정보 수집·이용 동의
+        </strong>
+        <br/>
+        이메일은 가입·인증·학습 메일 제공에 사용하며 탈퇴 시 삭제합니다. 거부 시 이메일 기반 서비스를 이용할 수 없습니다.
+       </span>
+      </label>
+      <details class="consent-details">
+       <summary>
+        보관 기간과 처리방침 확인
+       </summary>
+       <p>
+        만료 인증 기록은 만료 후 최대 1시간, 보안 요청 지문은 최대 25시간 보관합니다. 자세한 기간은
+        <a href="/privacy.html">
+         개인정보 처리방침
+        </a>
+        을 확인하세요.
+       </p>
+      </details>
+      <label class="consent-item">
+       <input id="overseas-consent" required="" type="checkbox"/>
+       <span>
+        <strong>
+         [필수] 개인정보 국외 이전 동의
+        </strong>
+        <br/>
+        인증·학습 메일의 주소·본문(인증 링크 포함)을 미국 Resend, Inc.에 발송 시 HTTPS로 이전합니다. 발송 기록 기본 30일·백업 7일, 계정 종료 시 잔여 데이터 최대 90일. 거부 시 이메일 서비스를 이용할 수 없습니다.
+        <a href="/privacy.html">
+         이전 항목·연락처·철회 방법
+        </a>
+       </span>
+      </label>
+      <label class="consent-item">
+       <input id="age-confirmed" required="" type="checkbox"/>
+       <span>
+        <strong>
+         [필수] 만 14세 이상입니다.
+        </strong>
+       </span>
+      </label>
+     </div>
+     <button type="submit">
+      로그인 링크 받기
+      <span aria-hidden="true">
+       →
+      </span>
+     </button>
     </form>
-    <p id="status" role="status" aria-live="polite"></p>
+    <p aria-live="polite" id="status" role="status"></p>
     <p id="me"></p>
-    <p id="subscription-link" hidden><a href="/subscription/index.html">구독 설정하기</a></p>
-    <button id="logout" type="button" hidden>로그아웃</button>
-    <footer><a href="/">홈</a> · <a href="/privacy.html">개인정보 처리방침 · 문의</a> · <a href="/account.html">회원 탈퇴</a></footer>
+    <p hidden="" id="subscription-link">
+     <a class="primary-link full-width" href="/subscription/index.html">
+      내 학습 요일 설정하기 →
+     </a>
+    </p>
+    <button class="text-button full-width" hidden="" id="logout" type="button">
+     로그아웃
+    </button>
+    <p class="helper" id="link-help">
+     요청한 브라우저에서 10분 안에 링크를 열어 주세요.
+     <br/>
+     메일이 보이지 않으면 스팸함도 확인해 주세요.
+    </p>
+   </section>
   </main>
-</body>
+  <footer class="site-footer">
+   <div>
+    <a class="footer-brand" href="/">
+     CSLetter
+     <span>
+      작은 질문이 만드는 단단한 기본기.
+     </span>
+    </a>
+    <div class="footer-links">
+     <a href="/privacy.html">
+      개인정보 처리방침 · 문의
+     </a>
+     <a href="/account.html">
+      회원 탈퇴
+     </a>
+    </div>
+   </div>
+   <p>
+    © CSLetter · 하나씩, 나의 속도로.
+   </p>
+  </footer>
+ </body>
 </html>

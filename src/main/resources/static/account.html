@@ -1,1 +1,116 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>회원 탈퇴 · CSLetter</title><link rel="stylesheet" href="/auth/auth.css"><script src="/account.js" defer></script></head><body><main><p><a href="/">CSLetter</a> · <a href="/subscription/index.html">구독 설정</a></p><h1>회원 탈퇴</h1><p id="me">로그인 상태 확인 중</p><p>계정, 구독 요일, 학습 진도, 인증 기록과 발송 요청을 삭제합니다. 되돌릴 수 없습니다. 수신자 차단 지문은 <a href="/privacy.html">처리방침</a>에 따라 90일간 남을 수 있습니다.</p><p>메일만 쉬려면 구독 설정에서 일시정지하세요. 탈퇴 후 재가입하면 처음부터 시작합니다.</p><label><input id="confirm-delete" type="checkbox">삭제할 내용을 확인했습니다.</label><button id="delete" disabled>계정과 개인정보 삭제</button><p id="status" role="status"></p><p><a href="/auth/index.html">로그인</a></p></main></body></html>
+<!DOCTYPE html>
+<html lang="ko">
+ <head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1" name="viewport"/>
+  <meta content="#5754df" name="theme-color"/>
+  <title>
+   회원 탈퇴 · CSLetter
+  </title>
+  <link href="/auth/auth.css" rel="stylesheet"/>
+  <script defer="" src="/account.js">
+  </script>
+ </head>
+ <body class="flow-page">
+  <a class="skip-link" href="#content">
+   본문으로 바로가기
+  </a>
+  <header class="site-header">
+   <nav aria-label="주 메뉴" class="nav-shell">
+    <a aria-label="CSLetter 홈" class="brand" href="/">
+     <span aria-hidden="true" class="brand-symbol">
+      c
+      <span>
+       .
+      </span>
+     </span>
+     CSLetter
+    </a>
+    <div class="nav-links">
+     <a href="/subscription/index.html">
+      내 구독
+     </a>
+     <a class="nav-start" href="/auth/index.html">
+      시작하기
+      <span aria-hidden="true">
+       ↗
+      </span>
+     </a>
+    </div>
+   </nav>
+  </header>
+  <main class="center-layout" id="content">
+   <section class="panel">
+    <div aria-hidden="true" class="icon-tile danger-tile">
+     ↗
+    </div>
+    <p class="eyebrow">
+     ACCOUNT
+    </p>
+    <h1>
+     떠나기 전에 확인해 주세요.
+    </h1>
+    <p id="me">
+     로그인 상태를 확인하고 있어요.
+    </p>
+    <p class="lead">
+     잠깐 쉬어가고 싶다면,
+     <br/>
+     구독만 일시정지할 수 있어요.
+    </p>
+    <a class="primary-link secondary-button full-width" href="/subscription/index.html">
+     학습 기록을 남기고 잠시 쉬기
+    </a>
+    <div class="info-box">
+     <strong>
+      탈퇴하면 다음 정보가 삭제돼요.
+     </strong>
+     <p>
+      계정, 구독 요일, 학습 진도, 인증 기록과 발송 요청을 삭제합니다. 되돌릴 수 없으며, 재가입하면 처음부터 시작합니다.
+     </p>
+     <p>
+      수신자 차단 지문은
+      <a href="/privacy.html">
+       처리방침
+      </a>
+      에 따라 90일간 남을 수 있습니다.
+     </p>
+    </div>
+    <label class="consent-item">
+     <input id="confirm-delete" type="checkbox"/>
+     <span>
+      삭제할 내용을 확인했으며, 계정과 학습 기록 삭제에 동의합니다.
+     </span>
+    </label>
+    <button class="danger-button full-width" disabled="" id="delete" type="button">
+     계정과 개인정보 삭제
+    </button>
+    <p aria-live="polite" id="status" role="status"></p>
+    <a class="back-link" href="/auth/index.html">
+     로그인 및 계정 확인 →
+    </a>
+   </section>
+  </main>
+  <footer class="site-footer">
+   <div>
+    <a class="footer-brand" href="/">
+     CSLetter
+     <span>
+      작은 질문이 만드는 단단한 기본기.
+     </span>
+    </a>
+    <div class="footer-links">
+     <a href="/privacy.html">
+      개인정보 처리방침 · 문의
+     </a>
+     <a href="/account.html">
+      회원 탈퇴
+     </a>
+    </div>
+   </div>
+   <p>
+    © CSLetter · 하나씩, 나의 속도로.
+   </p>
+  </footer>
+ </body>
+</html>
