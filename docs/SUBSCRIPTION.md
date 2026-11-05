@@ -72,7 +72,7 @@ V1·V2와 JPA 매핑을 그대로 사용하므로 M3 마이그레이션은 추�
 
 화면 파일은 개인 정보 없이 공개하며 `/api/me` 및 구독 API는 인증이 필수다. 정적 HTML·JS·CSS만 사용하고 CSP를 유지한다. 변경 전 `/api/auth/csrf`에서 토큰을 받아 반환된 headerName으로 전송한다. 로그인·로그아웃 후 토큰 갱신은 [Spring Security 공식 CSRF 안내](https://docs.spring.io/spring-security/reference/servlet/exploits/csrf.html)를 따른다.
 
-구독 관리 자체는 발송을 실행하지 않는다. Letter 메일·Provider는 M4에서 별도로 구현하며 스케줄러·진도 화면·탈퇴·운영 배포는 이후 범위다. M3 자동화 및 브라우저 검증 기록은 [VERIFICATION_M3.md](VERIFICATION_M3.md)를 참조한다.
+구독 관리 자체는 발송을 실행하지 않는다. 실제 발송·예약은 EMAIL_DELIVERY.md와 SCHEDULER.md, 탈퇴는 PRIVACY.md의 별도 계약을 따른다. 자동화 및 브라우저 검증 기록은 [VERIFICATION.md](VERIFICATION.md)를 참조한다.
 
 ## Milestone 4와의 연결
 
@@ -84,4 +84,4 @@ POST /api/me/subscription의 JSON은 weekdays와 consent:true가 필요하다. �
 
 ## 사용자 화면 개선 (2026-11-05)
 
-요일 입력은 기존 checkbox를 타일로 표시하며, 선택한 일정을 저장 전에 요약한다. 저장 성공은 별도 메시지로 안내한다. API의 ACTIVE는 화면에서 “학습 메일을 받고 있어요”, PAUSED는 “잠시 쉬어가는 중이에요”로 표시한다. 초기 구독 조회가 완료되기 전에는 요일·저장·동의를 비활성화하고, 비로그인 시 로그인 버튼을 안내한다. API·상태 전이·동의 계약은 유지한다. 화면 검증과 실제 서버 통합 검증의 구분은 [UI_UX.md](UI_UX.md)를 따른다.
+요일 입력은 기존 checkbox를 타일로 표시하며, 선택한 일정을 저장 전에 요약한다. 저장 성공은 별도 메시지로 안내한다. API의 ACTIVE는 화면에서 “학습 메일을 받고 있어요”, PAUSED는 “잠시 쉬어가는 중이에요”로 표시한다. 초기 구독 조회가 완료되기 전에는 요일·저장·동의를 비활성화하고, 비로그인 시 로그인 버튼을 안내한다. API·상태 전이·동의 계약은 유지한다. 화면 검증과 실제 서버 통합 검증의 구분은 [VERIFICATION.md](VERIFICATION.md)를 따른다.

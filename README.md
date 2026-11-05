@@ -93,7 +93,7 @@ Docker Engine을 실행한 상태에서:
 ./gradlew test --tests 'dev.csletter.subscription.SubscriptionTest'
 ```
 
-전체 테스트 결과: `build/reports/tests/test/index.html`, JUnit XML: `build/test-results/test/`. M6 시점 338개를 유지하고 MVP 신규 38개를 추가해 **376개 통과, 실패/오류/스킵 0**을 확인했습니다. [MVP 검증 기록](docs/VERIFICATION_MVP.md)을 참조하세요.
+테스트 보고서: `build/reports/tests/test/index.html`, JUnit XML: `build/test-results/test/`. 2026-11-04 전체 376개 통과와 이후 변경별 선택 검증 결과는 [검증 기록](docs/VERIFICATION.md)에 구분해 두었습니다. 과거 통과 수는 현재 코드의 전체 테스트 결과를 뜻하지 않습니다.
 
 패키지된 앱 실행:
 
@@ -117,17 +117,20 @@ java -jar build/libs/csletter-0.1.0-SNAPSHOT.jar
 
 ## 문서
 
-- [제품 정책](docs/PRODUCT_SPEC.md)
-- [가입·인증 API와 보안 설계](docs/AUTH.md)
-- [구독 API·설정 화면·적용 시점](docs/SUBSCRIPTION.md)
-- [Letter 메일·Provider·재시도·Webhook](docs/EMAIL_DELIVERY.md)
-- [LLM 생성·출처·검증·실패 복구](docs/LETTER_GENERATION.md)
-- [예약 실행·복구·활성화](docs/SCHEDULER.md)
-- [커리큘럼과 예시 질문](docs/CURRICULUM.md)
-- [도메인·제약·상태 전이](docs/DOMAIN_MODEL.md)
-- [아키텍처·트랜잭션·동시성](docs/ARCHITECTURE.md)
-- [로드맵](docs/ROADMAP.md)
-- [개발 규칙](AGENTS.md)
+| 확인할 내용 | 문서 |
+| --- | --- |
+| 서비스 정책·커리큘럼·구현 상태 | [PRODUCT_SPEC](docs/PRODUCT_SPEC.md) |
+| 구조·도메인·DB 제약·동시성·웹 UI | [ARCHITECTURE](docs/ARCHITECTURE.md) |
+| 가입·Magic Link·세션·보안 | [AUTH](docs/AUTH.md) |
+| 구독 API·요일·정지/재개 | [SUBSCRIPTION](docs/SUBSCRIPTION.md) |
+| 모든 메일의 전송·재시도·Webhook·디자인 | [EMAIL_DELIVERY](docs/EMAIL_DELIVERY.md) |
+| 자료 수집·LLM 생성·검증·공개 | [LETTER_GENERATION](docs/LETTER_GENERATION.md) |
+| 예약·복구·가상 시간 테스트 | [SCHEDULER](docs/SCHEDULER.md) |
+| CI·배포·import·백업/복원 | [DEPLOYMENT](docs/DEPLOYMENT.md) |
+| 동의·개인정보·탈퇴·보존 | [PRIVACY](docs/PRIVACY.md) |
+| 날짜별 테스트·실제 확인·미검증 범위 | [VERIFICATION](docs/VERIFICATION.md) |
+
+개발 규칙은 [AGENTS.md](AGENTS.md)를 따릅니다. 새로운 작업 결과는 관련 계약 문서와 검증 기록에 반영하며 별도 단계별 보고서를 늘리지 않습니다.
 
 ## 정기 자동화와 가상 시간 테스트
 
@@ -156,11 +159,11 @@ export SCHEDULER_RECOVERY_INTERVAL_MS=30000
 
 ## 소규모 MVP 출시 준비
 
-기존 M1~M6 도메인/자동화를 유지하며 prod Magic Link도 Resend로 연결했습니다. `/` 진입 화면, 개인정보/국외 이전 안내와 별도 구독 동의, `/account.html` 본인 탈퇴·개인정보 삭제를 제공합니다. 학습 이메일의 Reply-To도 설정할 수 있습니다. 전체 UI 리디자인이나 관리자 시스템은 추가하지 않았습니다.
+기존 M1~M6 도메인/자동화를 유지하며 prod Magic Link도 Resend로 연결했습니다. `/` 진입 화면, 개인정보/국외 이전 안내와 별도 구독 동의, `/account.html` 본인 탈퇴·개인정보 삭제를 제공합니다. 학습 이메일의 Reply-To도 설정할 수 있습니다. 사용자 화면과 메일은 공통 디자인을 적용했으며 관리자 시스템은 추가하지 않았습니다.
 
 - 실제 OpenAI 호출은 `OPENAI_CALLS_ENABLED=false`가 기본입니다. 명시적으로 true일 때만 Writer/Reviewer 각각 1회로 일일 DB 한도(`OPENAI_DAILY_CALL_LIMIT`, 기본 20)를 사용합니다. KST 자정 초기화, 실패/Timeout 포함, 서버 재시작 후에도 유지합니다. Fake에는 영향이 없습니다.
 - prod는 정확한 Traefik IP만 신뢰하고 모든 회원의 `/actuator/metrics*` 접근을 거부합니다. 인증은 이메일/IP 제한에 더해 전체 15분 30회 제한을 사용합니다.
-- [배포·GHCR·커리큘럼 import·백업/복원](docs/DEPLOYMENT.md), [개인정보·동의·탈퇴](docs/PRIVACY.md), [실제 검증 범위](docs/VERIFICATION_MVP.md).
+- [배포·GHCR·커리큘럼 import·백업/복원](docs/DEPLOYMENT.md), [개인정보·동의·탈퇴](docs/PRIVACY.md), [실제 검증 범위](docs/VERIFICATION.md).
 - 운영 설정 템플릿: `.env.production.example`. 실제 `.env.production`은 Git 제외입니다. 사용자만 값을 작성하고 홈서버의 모든 작업을 직접 실행합니다.
 - Dockerfile/prod Compose와 GitHub-hosted Actions 구성을 추가했습니다. 실제 GHCR 게시·DNS/Traefik 적용·운영 발송·유료 OpenAI 호출·홈서버 배포는 수행하지 않았습니다.
 

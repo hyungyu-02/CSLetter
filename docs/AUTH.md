@@ -85,4 +85,8 @@ Magic Link 요청 form에 privacyConsent/overseasConsent/ageConfirmed=true가 �
 
 ## 사용자 화면 개선 (2026-11-05)
 
-가입·로그인 및 확인 화면에 공통 내비게이션·카드·진행/오류 상태를 적용했다. 필수 동의 입력과 요청·확인 POST 계약은 유지한다. 로그인 확인 후 요청 폼을 숨기고 구독 설정을 안내하며, 확인 링크가 없으면 확인 버튼을 비활성화한다. 디자인 범위와 가짜 API 기반 화면 검증의 한계는 [UI_UX.md](UI_UX.md)를 참조한다.
+가입·로그인 및 확인 화면에 공통 내비게이션·카드·진행/오류 상태를 적용했다. 필수 동의 입력과 요청·확인 POST 계약은 유지한다. 로그인 확인 후 요청 폼을 숨기고 구독 설정을 안내하며, 확인 링크가 없으면 확인 버튼을 비활성화한다. 화면 구조는 [ARCHITECTURE.md](ARCHITECTURE.md), 실제 API와 가짜 API 검증의 구분은 [VERIFICATION.md](VERIFICATION.md)를 따른다.
+
+## 이메일 디자인 통일 (2026-11-06)
+
+로그인 메일은 `AuthEmailRenderer`와 `email/login.html`을 사용하고 뉴스레터와 `email/layout.html`의 헤더·카드·푸터를 공유한다. Resend에는 기존 text와 함께 html을 전달하며, local Mailpit도 UTF-8 HTML/텍스트 대체 본문을 포함한 MIME 메일을 보낸다. HTML 버튼과 복사용 주소 모두 기존 fragment 링크를 HTML escape하여 삽입한다. 브라우저 바인딩·확인 POST·토큰 소비·만료·실패 시 revoke 정책은 변경하지 않는다. 메일 원문과 링크를 로그에 추가하지 않는다. 메일 디자인 계약은 [EMAIL_DELIVERY.md](EMAIL_DELIVERY.md), 검증·클라이언트 호환성 범위는 [VERIFICATION.md](VERIFICATION.md)를 따른다.

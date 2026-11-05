@@ -139,3 +139,29 @@ docker compose -p csletter-m4-demo up -d --wait postgres mailpit
 ## MVP Resend 공유
 
 인증도 기존 Resend Adapter와 공통 Provider 속도 제한을 사용한다. 인증 요청 metadata/서명 Webhook은 별도 관리하고 LetterDelivery를 만들지 않는다. AUTH_FROM 기본 login@csletter.hyungyu.dev, LETTER_FROM 기본 letter@csletter.hyungyu.dev, MAIL_REPLY_TO는 실제 수신 주소다. Hard Bounce/Complaint는 계정 차단 외 90일 수신자 지문도 남겨 재가입 우회를 제한한다. SENT payload는 30일 후 원문만 지우며 재시도 대상은 건드리지 않는다. 탈퇴는 관계·원문을 함께 삭제한다. PRIVACY.md 참고.
+
+## 이메일 디자인
+
+서비스와 같은 강조색 `#5754df`, 강조 배경 `#eeedff`, 페이지 배경 `#f7f8fb`, 제목 `#202332`, 보조 글자 `#707582`, 테두리 `#e9eaf0`를 사용한다. 웹 CSS·외부 폰트·이미지·추적 픽셀에 의존하지 않고 테이블 배치·인라인 CSS·최대 600px 프레임을 기본으로 한다. 작은 화면에는 보조 media query, Outlook에는 조건부 고정 폭 테이블을 제공한다. 모든 클라이언트에서 동일하게 표시된다는 보장은 아니며, 실제 수신 디자인은 사용자가 확인한다.
+
+| 파일 | 책임 |
+| --- | --- |
+| `EmailLayout`, `email/layout.html` | 공통 브랜드 헤더·카드·미리보기 문구·푸터 |
+| `AuthEmailRenderer`, `email/login.html` | 로그인 버튼·10분/1회/같은 브라우저 안내·복사용 주소. URL을 HTML escape |
+| `LetterEmailRenderer`, `email/letter.html` | 허용 목록 검증 후 제목·본문·표·코드·인용·출처·구독 관리 스타일 적용 |
+
+`EmailLayout.wrap`에는 내부 렌더러에서 escape/sanitize한 본문만 전달한다. 템플릿의 `%`는 Java 문자열 포맷에 맞춰 `%%`로 쓴다. HTML 외에 텍스트 대체 본문을 제공한다.
+
+### 전체 발송 경로
+
+| 메일·경로 | 렌더러와 적용 범위 |
+| --- | --- |
+| 가입·로그인 → local Mailpit | `LocalAuthMailSender` → `AuthEmailRenderer`, UTF-8 HTML/텍스트 MIME |
+| 가입·로그인 → Resend | `ResendAuthMailSender` → 같은 `AuthEmailRenderer`, 기존 Provider에 html/text 전달 |
+| 예약 뉴스레터 | `AutomationService` → `LetterDispatchService.sendDue` → `DispatchStore` → `LetterEmailRenderer` |
+| 개발 수동 뉴스레터 | `sendManual` → 같은 뉴스레터 렌더러. 기존 개발 계정·Mailpit 조건 유지 |
+| 재시도·복구 | 기존 고정 payload를 Provider에 전달. 재렌더링하지 않음 |
+
+현재 사용자 메일은 인증과 뉴스레터 두 종류이며 미적용 본문 생성 경로는 발견하지 않았다. Provider는 본문을 전송하고 disabled는 발송하지 않는다. 구독·탈퇴 확인용 별도 알림 메일은 구현되어 있지 않다.
+
+디자인 변경은 **새로 생성되는 요청**에 적용한다. 이미 고정된 요청 JSON·Revision·멱등 키·서명 링크와 이전 디자인은 재시도에서 유지하며 DB 원문을 일괄 수정하지 않는다. 인증 POST·토큰 소비·실패 revoke·서명 정지 링크·RFC 8058 헤더·민감 데이터 비노출 정책은 그대로다. 검증 결과와 미검증 항목은 [VERIFICATION.md](VERIFICATION.md)를 따른다.
