@@ -1,0 +1,8 @@
+csletter:
+  auth:
+    base-url: http://localhost
+server:
+  servlet:
+    session:
+      cookie:
+        secure: false

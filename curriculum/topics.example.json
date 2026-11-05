@@ -1,0 +1,19 @@
+[
+  {
+    "id": "10c51000-0000-4000-8000-000000000001",
+    "category": "컴퓨터 구조·자료구조",
+    "question": "배열과 연결 리스트의 접근 및 삽입·삭제 비용은 왜 다른가요?",
+    "sortOrder": 1000,
+    "sources": [
+      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/ArrayList.html",
+      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/LinkedList.html"
+    ]
+  },
+  {
+    "id": "10c51000-0000-4000-8000-000000000002",
+    "category": "컴퓨터 구조·자료구조",
+    "question": "스택과 큐는 어떻게 다르고 Deque로 어떻게 표현하나요?",
+    "sortOrder": 2000,
+    "sources": ["https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Deque.html"]
+  }
+]

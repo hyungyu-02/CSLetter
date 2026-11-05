@@ -1,0 +1,16 @@
+# 공통 설정의 필수 DB 환경변수를 사용합니다. 운영 DDL은 Flyway만 담당합니다.
+spring:
+  jpa:
+    hibernate:
+      ddl-auto: validate
+server:
+  forward-headers-strategy: native
+  tomcat:
+    remoteip:
+      internal-proxies: ${TRUSTED_PROXY_REGEX:(?!)}
+      remote-ip-header: x-forwarded-for
+      protocol-header: x-forwarded-proto
+  servlet:
+    session:
+      cookie:
+        secure: true

@@ -1,0 +1,8 @@
+main { max-width: 780px; }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.actions button { flex: 1; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; line-height: 1.7; }
+#content { background: #f5f7fc; padding: 16px; border-radius: 8px; }
+#summary { color: #203d91; font-weight: 600; }
+details { margin-top: 20px; }
+summary { cursor: pointer; }

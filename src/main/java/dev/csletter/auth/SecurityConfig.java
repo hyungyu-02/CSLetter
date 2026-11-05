@@ -1,0 +1,80 @@
+package dev.csletter.auth;
+
+import dev.csletter.user.*;
+import java.time.Clock;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.*;
+import org.springframework.core.env.Environment;
+import org.springframework.security.authentication.ott.OneTimeTokenAuthenticationToken;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.logout.LogoutFilter;
+import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import org.springframework.http.HttpMethod;
+
+@Configuration
+@EnableConfigurationProperties(AuthProperties.class)
+public class SecurityConfig {
+    @Bean Clock authClock() { return Clock.systemUTC(); }
+
+    @Bean
+    UserDetailsService authUsers(UserRepository users) {
+        return email -> users.findByEmail(email).filter(user -> user.getEmailVerifiedAt() != null)
+                .map(user -> new UserPrincipal(user.getId(), user.getEmail()))
+                .orElseThrow(() -> new UsernameNotFoundException("User unavailable"));
+    }
+
+    @Bean
+    SecurityFilterChain security(HttpSecurity http, JdbcMagicLinkService tokens, MagicLinkDeliveryHandler mail,
+                                 RateLimitService limits, AuthProperties properties, Environment environment,
+                                 @Value("${server.servlet.session.cookie.secure}") boolean secureCookie, UserRepository users) throws Exception {
+        if (environment.matchesProfiles("prod") && (!properties.baseUrl().getScheme().equals("https") || !secureCookie)) {
+            throw new IllegalArgumentException("Production requires HTTPS auth URL and Secure session cookies");
+        }
+        http.authorizeHttpRequests(authorize -> authorize
+                .requestMatchers("/actuator/metrics", "/actuator/metrics/**").denyAll()
+                .requestMatchers("/", "/index.html", "/privacy.html", "/privacy.js", "/api/public/service-info", "/account.html", "/account.js",
+                        "/actuator/health", "/api/auth/csrf", "/api/auth/magic-links", "/api/auth/magic-links/verify",
+                        "/auth/index.html", "/auth/confirm.html", "/auth/auth.js", "/auth/auth.css",
+                        "/subscription/index.html", "/subscription/subscription.js", "/subscription/subscription.css",
+                        "/email/unsubscribe.html", "/email/unsubscribe.js", "/api/email/unsubscribe",
+                        "/api/email/unsubscribe/one-click/*", "/api/email/webhooks/resend").permitAll()
+                .anyRequest().authenticated())
+            .csrf(csrf -> csrf.ignoringRequestMatchers(
+                    PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/api/email/webhooks/resend"),
+                    PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/api/email/unsubscribe/one-click/{token}")))
+            .formLogin(form -> form.disable())
+            .httpBasic(basic -> basic.disable())
+            .requestCache(cache -> cache.disable())
+            .sessionManagement(session -> session.sessionFixation(fixation -> fixation.changeSessionId()))
+            .headers(headers -> headers
+                .contentSecurityPolicy(csp -> csp.policyDirectives("default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"))
+                .referrerPolicy(referrer -> referrer.policy(ReferrerPolicyHeaderWriter.ReferrerPolicy.NO_REFERRER)))
+            .exceptionHandling(errors -> errors
+                .authenticationEntryPoint((request, response, exception) -> AuthResponses.write(response, 401, "UNAUTHENTICATED"))
+                .accessDeniedHandler((request, response, exception) -> AuthResponses.write(response, 403, "FORBIDDEN")))
+            .oneTimeTokenLogin(ott -> ott
+                .tokenService(tokens)
+                .tokenGeneratingUrl("/api/auth/magic-links")
+                .loginProcessingUrl("/api/auth/magic-links/verify")
+                .showDefaultSubmitPage(false)
+                .generateRequestResolver(request -> new BoundTokenRequest(new User(request.getParameter("email")).getEmail(), AuthBinding.createHash(request)))
+                .authenticationConverter(request -> {
+                    var token = new OneTimeTokenAuthenticationToken(request.getParameter("token") == null ? "" : request.getParameter("token"));
+                    token.setDetails(AuthBinding.existingHash(request));
+                    return token;
+                })
+                .tokenGenerationSuccessHandler(mail)
+                .successHandler((request, response, authentication) -> AuthResponses.write(response, 200, "AUTHENTICATED"))
+                .failureHandler((request, response, exception) -> AuthResponses.write(response, 401, "INVALID_MAGIC_LINK")))
+            .logout(logout -> logout.logoutUrl("/api/auth/logout").deleteCookies("CSLETTER_SESSION")
+                .logoutSuccessHandler((request, response, authentication) -> response.setStatus(204)))
+            .addFilterBefore(new AuthRequestFilter(limits), LogoutFilter.class)
+            .addFilterAfter(new ExistingAccountFilter(users), org.springframework.security.web.authentication.AnonymousAuthenticationFilter.class);
+        return http.build();
+    }
+}

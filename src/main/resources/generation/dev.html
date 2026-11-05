@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>CSLetter 개발용 콘텐츠 생성</title>
+  <link rel="stylesheet" href="/auth/auth.css"><link rel="stylesheet" href="/dev/generation.css">
+  <script src="/dev/generation.js" defer></script>
+</head>
+<body><main>
+  <h1>개발용 콘텐츠 생성</h1>
+  <p>csletter-demo@example.com으로 로그인하세요. Fake LLM과 명시된 Source Fixture만 사용하며 외부 API를 호출하지 않습니다. 검증 통과 전 초안은 발송 대상이 아닙니다.</p>
+  <div class="actions"><button id="fixture">테스트 Topic 준비</button><button id="next">다음 Topic 생성</button></div>
+  <form id="topic-form">
+    <label for="topic">Topic ID</label><input id="topic" required>
+    <button id="generate">지정 Topic 생성</button><button id="status" type="button">결과 확인</button><button id="revision" type="button">발행 Revision 확인</button>
+  </form>
+  <p id="message" role="status"></p><p id="summary"></p>
+  <h2 id="content-title" hidden></h2><pre id="content" hidden></pre>
+  <details><summary>원본 결과 JSON</summary><pre id="result"></pre></details>
+  <p><a href="/auth/index.html">로그인 및 로그아웃</a> · <a href="/dev/email">개발용 이메일 검증</a></p>
+</main></body>
+</html>

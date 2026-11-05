@@ -1,0 +1,65 @@
+name: csletter-prod
+services:
+  postgres:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: csletter
+      POSTGRES_USER: csletter
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    networks: [database]
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U csletter -d csletter']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    logging:
+      driver: json-file
+      options: {max-size: 10m, max-file: '3'}
+  app:
+    image: ${CSLETTER_IMAGE:?Use a GHCR SHA tag or digest}
+    restart: unless-stopped
+    env_file: [.env.production]
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DB_URL: jdbc:postgresql://postgres:5432/csletter
+      DB_USERNAME: csletter
+      DB_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+      SERVER_PORT: '8080'
+      AUTH_BASE_URL: https://csletter.hyungyu.dev
+      AUTH_FROM: CSLetter <login@csletter.hyungyu.dev>
+      LETTER_FROM: CSLetter <letter@csletter.hyungyu.dev>
+      LETTER_MAIL_PROVIDER: resend
+    depends_on:
+      postgres: {condition: service_healthy}
+    networks: [database, traefik]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 768m
+    stop_grace_period: 30s
+    labels:
+      traefik.enable: 'true'
+      traefik.docker.network: ${TRAEFIK_NETWORK:?Set existing Traefik network}
+      traefik.http.routers.csletter.rule: Host(`csletter.hyungyu.dev`)
+      traefik.http.routers.csletter.entrypoints: ${TRAEFIK_HTTPS_ENTRYPOINT:?Set existing HTTPS entrypoint}
+      traefik.http.routers.csletter.tls: 'true'
+      traefik.http.routers.csletter.tls.certresolver: ${TRAEFIK_CERT_RESOLVER:?Set existing certificate resolver}
+      traefik.http.routers.csletter.service: csletter
+      traefik.http.services.csletter.loadbalancer.server.port: '8080'
+      traefik.http.routers.csletter.middlewares: csletter-body-limit
+      traefik.http.middlewares.csletter-body-limit.buffering.maxRequestBodyBytes: '131072'
+    logging:
+      driver: json-file
+      options: {max-size: 10m, max-file: '3'}
+networks:
+  database:
+    internal: true
+  traefik:
+    external: true
+    name: ${TRAEFIK_NETWORK:?Set existing Traefik network}
+volumes:
+  postgres-data:

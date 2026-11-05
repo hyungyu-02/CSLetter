@@ -1,0 +1,54 @@
+plugins {
+    id 'java'
+    id 'org.springframework.boot' version '3.5.16'
+}
+
+group = 'dev.csletter'
+version = '0.1.0-SNAPSHOT'
+description = 'CSLetter Milestones 1–6'
+
+java {
+    toolchain { languageVersion = JavaLanguageVersion.of(21) }
+}
+
+repositories { mavenCentral() }
+
+dependencies {
+    implementation platform(org.springframework.boot.gradle.plugin.SpringBootPlugin.BOM_COORDINATES)
+    implementation 'org.springframework.boot:spring-boot-starter-web'
+    implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+    implementation 'org.springframework.boot:spring-boot-starter-actuator'
+    implementation 'org.springframework.boot:spring-boot-starter-validation'
+    implementation 'org.springframework.boot:spring-boot-starter-security'
+    implementation 'org.springframework.boot:spring-boot-starter-mail'
+    implementation 'org.commonmark:commonmark:0.30.0'
+    implementation 'org.commonmark:commonmark-ext-gfm-tables:0.30.0'
+    implementation 'org.jsoup:jsoup:1.23.2'
+    implementation 'org.apache.httpcomponents.client5:httpclient5'
+    // 서명 검증은 JDK만 사용합니다. 사용하지 않는 Svix REST SDK 의존성은 추가하지 않습니다.
+    implementation('com.svix:svix:2.8.0') { transitive = false }
+    implementation 'org.flywaydb:flyway-core'
+    implementation 'org.flywaydb:flyway-database-postgresql'
+    runtimeOnly 'org.postgresql:postgresql'
+
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testImplementation 'org.springframework.boot:spring-boot-testcontainers'
+    testImplementation 'org.springframework.security:spring-security-test'
+    testImplementation 'org.testcontainers:junit-jupiter'
+    testImplementation 'org.testcontainers:postgresql'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.named('test') {
+    useJUnitPlatform { excludeTags 'live-llm' }
+    testLogging { events 'passed', 'skipped', 'failed' }
+}
+
+// 비용이 발생하는 외부 LLM 테스트는 별도 명시적 실행만 허용합니다.
+tasks.register('liveLlmTest', Test) {
+    description = 'Explicitly opted-in real OpenAI and source retrieval test'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform { includeTags 'live-llm' }
+    onlyIf { System.getenv('CSLETTER_RUN_LIVE_LLM') == 'true' }
+}

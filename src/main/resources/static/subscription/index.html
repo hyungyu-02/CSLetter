@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CSLetter 구독 설정</title>
+  <link rel="stylesheet" href="/auth/auth.css">
+  <link rel="stylesheet" href="/subscription/subscription.css">
+  <script src="/subscription/subscription.js" defer></script>
+</head>
+<body>
+  <main>
+    <h1>구독 설정</h1>
+    <p id="me">로그인 상태를 확인하고 있습니다.</p>
+    <p id="login-link" hidden><a href="/auth/index.html">이메일로 로그인하기</a></p>
+    <p>원하는 평일에 오전 8시(한국 시간)부터 학습 메일을 받습니다. 공휴일에도 선택한 요일을 따릅니다.</p>
+    <p id="subscription-state">구독 정보를 확인하고 있습니다.</p>
+    <form id="schedule-form">
+      <fieldset id="weekdays" disabled>
+        <legend>발송 요일 · 최소 1일 선택</legend>
+        <div class="days">
+          <label><input type="checkbox" name="weekday" value="MONDAY">월요일</label>
+          <label><input type="checkbox" name="weekday" value="TUESDAY">화요일</label>
+          <label><input type="checkbox" name="weekday" value="WEDNESDAY">수요일</label>
+          <label><input type="checkbox" name="weekday" value="THURSDAY">목요일</label>
+          <label><input type="checkbox" name="weekday" value="FRIDAY">금요일</label>
+        </div>
+      </fieldset>
+      <label id="consent-row"><input id="subscription-consent" type="checkbox"> [필수] 선택한 요일에 CS 학습 이메일을 받는 데 동의합니다. 언제든 구독을 정지하거나 탈퇴할 수 있습니다.</label>
+      <button id="save" type="submit" disabled>구독 시작</button>
+    </form>
+    <div class="actions">
+      <button id="pause" type="button" hidden>구독 일시정지</button>
+      <button id="resume" type="button" hidden>구독 재개</button>
+    </div>
+    <p id="status" role="status" aria-live="polite"></p>
+    <p>일시정지해도 요일과 학습 기록은 유지됩니다. 재개하거나 요일을 바꾸면 설정 이후의 발송부터 적용됩니다.</p>
+    <p><a href="/auth/index.html">로그인 및 로그아웃</a></p>
+    <footer><a href="/">홈</a> · <a href="/privacy.html">처리방침 · 문의</a> · <a href="/account.html">회원 탈퇴</a></footer>
+  </main>
+</body>
+</html>

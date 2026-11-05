@@ -1,0 +1,23 @@
+body { font-family: system-ui, sans-serif; margin: 0; background: #f5f7fa; color: #172235; }
+main { max-width: 32rem; margin: 8vh auto; padding: 2rem; background: white; border-radius: 1rem; }
+form { display: grid; gap: .75rem; }
+input, button { font: inherit; padding: .75rem; border-radius: .4rem; }
+input { border: 1px solid #8e99a9; }
+button { border: 0; background: #194ebc; color: white; cursor: pointer; }
+button:disabled { opacity: .6; cursor: wait; }
+button[hidden] { display: none; }
+p { line-height: 1.6; overflow-wrap: anywhere; }
+a { color: #194ebc; }
+@media (max-width: 40rem) { main { margin: 1rem; padding: 1.5rem; } }
+
+body { margin:0; background:#f5f6f8; color:#202731; font-family:system-ui,-apple-system,sans-serif; line-height:1.75; }
+main { max-width:720px; margin:64px auto; padding:36px; background:white; border:1px solid #e3e7ed; border-radius:16px; }
+h1 { font-size:2.25rem; line-height:1.35; letter-spacing:-.05em; margin:12px 0 24px; }
+h2 { font-size:1.2rem; margin-top:32px; } a { color:#245bbb; } label { display:block; margin:14px 0; }
+input[type=checkbox] { width:auto; margin-right:8px; } input[type=email] { box-sizing:border-box; width:100%; border:1px solid #bbc5d4; border-radius:8px; padding:12px; }
+button,.primary-link { background:#245bbb; color:white; padding:12px 18px; border:0; border-radius:8px; cursor:pointer; display:inline-block; text-decoration:none; }
+button:disabled { opacity:.5; cursor:default; } footer { border-top:1px solid #e3e7ed; margin-top:32px; padding-top:20px; font-size:.9rem; }
+.eyebrow { font-size:.8rem; font-weight:750; letter-spacing:.15em; color:#245bbb; } hr { border:0; border-top:1px solid #e3e7ed; margin:32px 0; }
+@media(max-width:600px) { main { margin:12px; padding:24px; } h1 { font-size:1.85rem; } }
+
+[hidden] { display:none !important; }

@@ -1,0 +1,68 @@
+package dev.csletter.auth;
+
+import dev.csletter.user.User;
+import java.sql.Timestamp;
+import java.time.*;
+import java.util.UUID;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.authentication.ott.*;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class JdbcMagicLinkService implements OneTimeTokenService {
+    private final JdbcTemplate jdbc;
+    private final Clock clock;
+    private final AuthProperties properties;
+
+    public JdbcMagicLinkService(JdbcTemplate jdbc, Clock clock, AuthProperties properties) {
+        this.jdbc = jdbc; this.clock = clock; this.properties = properties;
+    }
+
+    @Override
+    @Transactional
+    public OneTimeToken generate(GenerateOneTimeTokenRequest request) {
+        if (!(request instanceof BoundTokenRequest bound)) throw new IllegalArgumentException("Browser binding required");
+        String email = new User(request.getUsername()).getEmail();
+        jdbc.queryForList("SELECT pg_advisory_xact_lock(hashtextextended(?,0))",email);
+        String raw = TokenSecrets.random();
+        Instant now = clock.instant();
+        Instant expires = now.plus(properties.tokenTtl());
+        jdbc.update("""
+            insert into auth_tokens (token_hash, email, binding_hash, created_at, expires_at, privacy_version)
+            values (?, ?, ?, ?, ?, ?)
+            """, TokenSecrets.hash(raw), email, bound.bindingHash(), Timestamp.from(now), Timestamp.from(expires), PrivacyNotice.VERSION);
+        return new DefaultOneTimeToken(raw, email, expires);
+    }
+
+    @Override
+    @Transactional
+    public OneTimeToken consume(OneTimeTokenAuthenticationToken request) {
+        String raw = request.getTokenValue();
+        if (raw == null || !raw.matches("[A-Za-z0-9_-]{43}") || !(request.getDetails() instanceof String bindingHash)) return null;
+        Instant now = clock.instant();
+        var owners=jdbc.queryForList("SELECT email FROM auth_tokens WHERE token_hash=?",String.class,TokenSecrets.hash(raw));
+        if(owners.isEmpty()) return null;
+        jdbc.queryForList("SELECT pg_advisory_xact_lock(hashtextextended(?,0))",owners.getFirst());
+        var emails = jdbc.queryForList("""
+            update auth_tokens set consumed_at = ?
+            where token_hash = ? and binding_hash = ? and consumed_at is null and expires_at > ? and privacy_version = ?
+            returning email
+            """, String.class, Timestamp.from(now), TokenSecrets.hash(raw), bindingHash, Timestamp.from(now), PrivacyNotice.VERSION);
+        if (emails.isEmpty()) return null;
+        String email = emails.getFirst();
+        // 다른 토큰을 동시에 소비해도 UNIQUE(email)과 upsert로 계정 하나만 만듭니다.
+        jdbc.update("""
+            insert into users (id, email, created_at, email_verified_at) values (?, ?, ?, ?)
+            on conflict (email) do update set email_verified_at = coalesce(users.email_verified_at, excluded.email_verified_at)
+            """, UUID.randomUUID(), email, Timestamp.from(now), Timestamp.from(now));
+        jdbc.update("UPDATE users SET privacy_version=?,privacy_consented_at=? WHERE email=?",PrivacyNotice.VERSION,Timestamp.from(now),email);
+        return new DefaultOneTimeToken(raw, email, now);
+    }
+
+    @Transactional
+    public void revoke(String raw) {
+        jdbc.update("update auth_tokens set consumed_at = ? where token_hash = ? and consumed_at is null",
+                Timestamp.from(clock.instant()), TokenSecrets.hash(raw));
+    }
+}

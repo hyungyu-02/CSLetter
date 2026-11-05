@@ -1,0 +1,7 @@
+fieldset { margin: 0; padding: 1rem; border: 1px solid #8e99a9; border-radius: .4rem; }
+.days { display: flex; flex-wrap: wrap; gap: 1rem; margin-top: .5rem; }
+.days label { display: flex; align-items: center; gap: .3rem; }
+.days input { accent-color: #194ebc; width: 1rem; height: 1rem; }
+.actions { margin-top: 1rem; }
+[hidden] { display: none !important; }
+#subscription-state { font-weight: 600; }

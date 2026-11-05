@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CSLetter 가입 및 로그인</title>
+  <link rel="stylesheet" href="/auth/auth.css"><script src="/auth/auth.js" defer></script>
+</head>
+<body data-page="request">
+  <main>
+    <h1>CSLetter</h1>
+    <p>이메일로 가입하거나 로그인하세요. 이메일 확인 후 계정이 생성됩니다.</p>
+    <form id="request-form">
+      <label for="email">이메일</label>
+      <input id="email" name="email" type="email" maxlength="320" required autocomplete="email">
+      <p>이메일은 가입·인증·학습 메일 제공에 사용하며 탈퇴 시 삭제합니다. 만료 인증 기록은 만료 후 최대 1시간, 보안 요청 지문은 최대 25시간 보관합니다. 자세한 기간과 국외 이전은 <a href="/privacy.html">개인정보 처리방침</a>을 확인하세요. 거부 시 이메일 기반 서비스를 이용할 수 없습니다.</p>
+      <label><input id="privacy-consent" type="checkbox" required> [필수] 위 개인정보 수집·이용에 동의합니다.</label>
+      <label><input id="overseas-consent" type="checkbox" required> [필수] 인증·학습 메일의 주소·본문(인증 링크 포함)을 미국 Resend, Inc.에 발송 시 HTTPS로 이전하는 데 동의합니다. 발송 기록 기본 30일·백업 7일, 계정 종료 시 잔여 데이터 최대 90일. 거부 시 이메일 서비스를 이용할 수 없습니다. <a href="/privacy.html">이전 항목·연락처·철회 방법</a></label>
+      <label><input id="age-confirmed" type="checkbox" required> 만 14세 이상입니다.</label>
+      <button type="submit">로그인 링크 받기</button>
+    </form>
+    <p id="status" role="status" aria-live="polite"></p>
+    <p id="me"></p>
+    <p id="subscription-link" hidden><a href="/subscription/index.html">구독 설정하기</a></p>
+    <button id="logout" type="button" hidden>로그아웃</button>
+    <footer><a href="/">홈</a> · <a href="/privacy.html">개인정보 처리방침 · 문의</a> · <a href="/account.html">회원 탈퇴</a></footer>
+  </main>
+</body>
+</html>

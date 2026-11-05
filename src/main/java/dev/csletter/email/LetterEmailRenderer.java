@@ -1,0 +1,82 @@
+package dev.csletter.email;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import dev.csletter.auth.AuthProperties;
+import dev.csletter.delivery.DeliveryPlan;
+import java.nio.charset.StandardCharsets;
+import java.time.Instant;
+import java.util.*;
+import org.commonmark.ext.gfm.tables.TablesExtension;
+import org.commonmark.parser.Parser;
+import org.commonmark.renderer.html.HtmlRenderer;
+import org.jsoup.Jsoup;
+import org.jsoup.nodes.Entities;
+import org.jsoup.safety.Safelist;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.stereotype.Component;
+
+@Component
+public class LetterEmailRenderer {
+    @org.springframework.beans.factory.annotation.Value("${csletter.email.reply-to:}")
+    private String replyTo="";
+    private final ObjectMapper json;
+    private final EmailProperties properties;
+    private final AuthProperties auth;
+    private final UnsubscribeTokens tokens;
+    private final String template;
+    private final Parser markdown;
+    private final HtmlRenderer html;
+    private final Safelist allowed = Safelist.none()
+            .addTags("p", "a", "strong", "em", "code", "pre", "ul", "ol", "li", "blockquote", "h1", "h2", "h3", "h4", "hr", "br", "table", "thead", "tbody", "tr", "th", "td")
+            .addAttributes("a", "href", "title").addProtocols("a", "href", "https");
+    public LetterEmailRenderer(ObjectMapper json, EmailProperties properties, AuthProperties auth, UnsubscribeTokens tokens) throws Exception {
+        this.json = json; this.properties = properties; this.auth = auth; this.tokens = tokens;
+        try (var input = new ClassPathResource("email/letter.html").getInputStream()) {
+            template = new String(input.readAllBytes(), StandardCharsets.UTF_8);
+        }
+        var extensions = List.of(TablesExtension.builder().maxCells(10000).build());
+        markdown = Parser.builder().extensions(extensions).build();
+        html = HtmlRenderer.builder().extensions(extensions).escapeHtml(true).sanitizeUrls(true).build();
+    }
+    public String render(DeliveryPlan plan, String recipient, Instant now) {
+        try {
+            if (plan.contentMarkdown().length() > 200_000) throw new IllegalArgumentException("Letter too large");
+            if (properties.from().contains("\r") || properties.from().contains("\n")) throw new IllegalArgumentException("Invalid sender");
+            new jakarta.mail.internet.InternetAddress(properties.from(), true).validate();
+            String title = plan.title().replaceAll("[\\r\\n\\x00]", " ");
+            String clean = Jsoup.clean(html.render(markdown.parse(plan.contentMarkdown())), "", allowed,
+                    new org.jsoup.nodes.Document.OutputSettings().prettyPrint(false));
+            var body = Jsoup.parseBodyFragment(clean).body();
+            body.select("h1,h2,h3,h4").attr("style", "font-size:20px;line-height:1.5;margin:24px 0 12px;color:#243d63;");
+            body.select("p,ul,ol").attr("style", "margin:0 0 16px;");
+            body.select("a").attr("style", "color:#2656ba;text-decoration:underline;overflow-wrap:anywhere;");
+            body.select("pre").attr("style", "background:#f3f5f8;padding:14px;border-radius:6px;font-size:13px;line-height:1.6;white-space:pre-wrap;word-break:break-word;");
+            body.select("code").attr("style", "font-family:Consolas,monospace;font-size:13px;overflow-wrap:anywhere;");
+            body.select("table").attr("width", "100%").attr("style", "width:100%;border-collapse:collapse;font-size:14px;table-layout:fixed;margin:16px 0;");
+            body.select("th,td").attr("style", "border:1px solid #dce3ed;padding:8px;text-align:left;word-break:break-word;");
+            String token = tokens.issue(plan.deliveryId(), now);
+            String base = auth.baseUrl().toString().replaceAll("/$", "");
+            String manage = base + "/subscription/index.html";
+            String stop = base + "/email/unsubscribe.html#token=" + token;
+            String oneClick = base + "/api/email/unsubscribe/one-click/" + token;
+            var plain = body.clone();
+            plain.select("a[href]").forEach(a -> a.appendText(" (" + a.attr("href") + ")"));
+            plain.select("table").forEach(table -> {
+                String rows = table.select("tr").stream()
+                        .map(row -> row.children().stream().map(org.jsoup.nodes.Element::text)
+                                .collect(java.util.stream.Collectors.joining(" | ")))
+                        .collect(java.util.stream.Collectors.joining("\n"));
+                table.replaceWith(new org.jsoup.nodes.TextNode("\n\n" + rows + "\n\n"));
+            });
+            plain.select("p,h1,h2,h3,h4,li,pre,tr,blockquote,br").after(new org.jsoup.nodes.TextNode("\n\n"));
+            var payload = new LinkedHashMap<String, Object>();
+            payload.put("from", properties.from()); payload.put("to", List.of(recipient)); payload.put("subject", "[CSLetter] " + title);
+            payload.put("html", template.formatted(Entities.escape(title), body.html(), Entities.escape(manage), Entities.escape(stop)));
+            payload.put("text", "CSLetter — " + title + "\n\n" + plain.wholeText().replaceAll("\n{3,}", "\n\n").strip() + "\n\n구독 설정: " + manage + "\n구독 일시정지: " + stop);
+            if(!replyTo.isBlank()) payload.put("reply_to",replyTo);
+            payload.put("headers", Map.of("List-Unsubscribe", "<" + oneClick + ">", "List-Unsubscribe-Post", "List-Unsubscribe=One-Click"));
+            payload.put("tags", List.of(Map.of("name", "csletter_delivery", "value", plan.deliveryId().toString())));
+            return json.writeValueAsString(payload);
+        } catch (Exception exception) { throw new IllegalArgumentException("Letter email cannot be rendered"); }
+    }
+}
