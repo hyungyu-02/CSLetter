@@ -1,6 +1,7 @@
 package dev.csletter.scheduler;
 
 import dev.csletter.delivery.*;
+import dev.csletter.auth.AuthMailStore;
 import dev.csletter.email.LetterMailProvider;
 import dev.csletter.generation.*;
 import java.time.*;
@@ -18,26 +19,53 @@ public class AutomationService {
     private final ScheduledJobStore jobs;
     private final LetterGenerationService generation;
     private final LetterDispatchService delivery;
+    private final DispatchStore dispatches;
+    private final AuthMailStore authMail;
     private final LlmProvider llm;
     private final LetterMailProvider mail;
     private final JdbcTemplate jdbc;
     private final Clock clock;
     private final AtomicReference<String> lastFailure=new AtomicReference<>("NONE");
-    public AutomationService(ScheduledJobStore jobs,LetterGenerationService generation,LetterDispatchService delivery,LlmProvider llm,LetterMailProvider mail,JdbcTemplate jdbc,Clock clock) {
+    public AutomationService(ScheduledJobStore jobs,LetterGenerationService generation,LetterDispatchService delivery,LlmProvider llm,LetterMailProvider mail,JdbcTemplate jdbc,Clock clock,DispatchStore dispatches,AuthMailStore authMail) {
         this.jobs=jobs;this.generation=generation;this.delivery=delivery;this.llm=llm;this.mail=mail;this.jdbc=jdbc;this.clock=clock;
+        this.dispatches=dispatches;this.authMail=authMail;
     }
     public void generation() { if(!llm.name().equals("disabled")) safely("GENERATION",()->jobs.begin("GENERATION").ifPresent(this::execute)); }
     public void delivery() { if(!mail.name().equals("disabled")) safely("DELIVERY",()->jobs.begin("DELIVERY").ifPresent(this::execute)); }
     public String lastFailure(){return lastFailure.get();}
     public void recover() {
+        safely("RECOVERY_EVENTS",()->{
+            // 수신 기록 커밋 직후 종료돼도 기존 Message ID/검증된 Delivery 태그로 다시 적용합니다.
+            // Provider 조회나 발송은 하지 않으며 알 수 없는 메시지는 배치를 차지하지 않습니다.
+            var ids=jdbc.queryForList("""
+                SELECT x.delivery_id FROM delivery_dispatches x
+                WHERE x.provider='resend'
+                AND EXISTS(SELECT 1 FROM email_provider_events e WHERE e.provider=x.provider
+                    AND e.processed_at IS NULL AND (e.message_id=x.provider_message_id
+                        OR (x.provider_message_id IS NULL AND x.first_attempt_at IS NOT NULL AND e.correlation_id=x.delivery_id)))
+                ORDER BY x.delivery_id LIMIT 25
+                """,UUID.class);
+            for(var id:ids) safely("RECOVERY_DELIVERY_EVENT",()->dispatches.replayPending(dispatches.info(id)));
+            var messages=jdbc.queryForList("""
+                SELECT a.provider_message_id FROM auth_mail_requests a
+                WHERE a.provider_message_id IS NOT NULL
+                AND EXISTS(SELECT 1 FROM email_provider_events e WHERE e.provider='resend'
+                    AND e.message_id=a.provider_message_id AND e.processed_at IS NULL)
+                ORDER BY a.created_at,a.id LIMIT 25
+                """,String.class);
+            for(var message:messages) safely("RECOVERY_AUTH_EVENT",()->authMail.event(message,null));
+        });
         safely("RECOVERY_DELIVERY",()->{
             if(mail.name().equals("disabled")) return;
+            Instant now=clock.instant();
             String recipientScope=jobs.localRecipientRestriction();
             var ids=jdbc.queryForList("""
                 SELECT d.id FROM letter_deliveries d JOIN users u ON u.id=d.user_id
                 JOIN subscriptions s ON s.user_id=u.id JOIN letters l ON l.id=d.letter_id AND l.status='ACTIVE' LEFT JOIN delivery_dispatches x ON x.delivery_id=d.id
                 WHERE d.status<>'SENT' AND u.email_verified_at IS NOT NULL AND s.status='ACTIVE'
                 AND NOT EXISTS(SELECT 1 FROM email_suppressions e WHERE e.user_id=u.id)
+                AND NOT EXISTS(SELECT 1 FROM recipient_suppressions r
+                    WHERE r.recipient_hash=encode(sha256(convert_to('csletter-recipient/v1:' || u.email,'UTF8')),'hex') AND r.expires_at>?)
                 AND (x.failure_kind IS NULL OR x.failure_kind IN ('RETRYABLE','UNKNOWN'))
                 AND (x.first_attempt_at IS NOT NULL OR (s.last_delivery_slot IS NOT NULL AND s.schedule_changed_at<s.last_delivery_slot
                     AND (s.last_delivery_slot AT TIME ZONE 'Asia/Seoul')::time='08:00:00'
@@ -47,7 +75,7 @@ public class AutomationService {
                         WHEN 1 THEN 'MONDAY' WHEN 2 THEN 'TUESDAY' WHEN 3 THEN 'WEDNESDAY' WHEN 4 THEN 'THURSDAY' WHEN 5 THEN 'FRIDAY' ELSE '' END)))
                 AND (d.status<>'PROCESSING' OR x.started_at<=?)
                 AND (x.retry_at IS NULL OR x.retry_at<=? OR x.first_attempt_at<=?)
-                """+recipientScope+" ORDER BY d.created_at,d.id LIMIT 25",UUID.class,ts(clock.instant()),ts(clock.instant().minusSeconds(300)),ts(clock.instant()),ts(clock.instant().minus(Duration.ofHours(23))));
+                """+recipientScope+" ORDER BY d.created_at,d.id LIMIT 25",UUID.class,ts(now),ts(now),ts(now.minusSeconds(300)),ts(now),ts(now.minus(Duration.ofHours(23))));
             for(var id:ids) safely("RECOVERY_DELIVERY_MEMBER",()->delivery.recover(id));
         });
         safely("RECOVERY_RUNS",()->{for(var id:jobs.resumable()) safely("RECOVERY_RUN",()->jobs.claim(id).ifPresent(this::execute));});

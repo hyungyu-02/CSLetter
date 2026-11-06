@@ -101,11 +101,13 @@ final class LiveLlmReport {
         var calls = report.putArray("calls");
         for (var call : view.path("calls")) {
             if (!call.path("role").asText().matches("WRITER|REVIEWER")) continue;
-            var exported = select(call, "role", "status", "requested_model", "actual_model", "failure_code",
+            var exported = select(call, "role", "status", "requested_model", "actual_model", "prompt_version", "failure_code",
                     "input_tokens", "cached_input_tokens", "output_tokens");
             exported.put("response_received", !call.path("actual_model").isNull() && !call.path("actual_model").isMissingNode());
             calls.add(exported);
         }
+        var sources=report.putArray("source_evidence");
+        for(var source:view.path("sources")) sources.add(select(source,"url","kind","content_sha256"));
         var usage = report.putObject("usage");
         summarize(writer, usage.putObject("writer"), calls, "WRITER");
         summarize(reviewer, usage.putObject("reviewer"), calls, "REVIEWER");

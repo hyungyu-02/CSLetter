@@ -1,9 +1,12 @@
 "use strict";
 
 // fragment는 서버로 전송되지 않습니다. URL에서 즉시 제거하고 메모리에만 보관합니다.
-const token = new URLSearchParams(location.hash.slice(1)).get("token");
+let token = new URLSearchParams(location.hash.slice(1)).get("token");
 if (location.hash) history.replaceState(null, "", location.pathname);
 const statusText = document.getElementById("status");
+let busy = false;
+let authenticated = false;
+let meRequest = 0;
 
 async function post(path, data = {}) {
   const csrfResponse = await fetch("/api/auth/csrf", { credentials: "same-origin" });
@@ -17,9 +20,14 @@ async function post(path, data = {}) {
 }
 
 async function showMe() {
+  const request = ++meRequest;
   const response = await fetch("/api/me", { credentials: "same-origin" });
+  if (request !== meRequest) return;
   const logout = document.getElementById("logout");
   if (!response.ok && response.status !== 401) throw new Error("로그인 상태를 확인하지 못했어요. 페이지를 새로고침해 주세요.");
+  const me = response.ok ? await response.json() : null;
+  if (request !== meRequest) return;
+  authenticated = response.ok;
   logout.hidden = !response.ok;
   const form = document.getElementById("request-form");
   if (form) {
@@ -29,19 +37,27 @@ async function showMe() {
     document.getElementById("link-help").hidden = response.ok;
   }
   const confirm = document.getElementById("confirm");
-  if (confirm) { confirm.hidden = response.ok; confirm.disabled = !token; }
+  if (confirm) { confirm.hidden = response.ok; confirm.disabled = busy || !token; }
   document.getElementById("subscription-link").hidden = !response.ok;
-  document.getElementById("me").textContent = response.ok ? `${(await response.json()).email}로 로그인했습니다.` : "";
+  document.getElementById("me").textContent = me ? `${me.email}로 로그인했습니다.` : "";
 }
 
 async function run(button, action) {
-  if (button.disabled) return;
+  if (busy || button.disabled) return;
+  busy = true;
+  ++meRequest; // 이전 상태 조회가 현재 작업의 화면을 뒤늦게 덮어쓰지 않게 합니다.
   button.disabled = true;
   button.setAttribute("aria-busy", "true");
   statusText.textContent = "처리하고 있어요. 잠시만 기다려 주세요.";
   statusText.removeAttribute("data-tone");
   try { await action(); } catch (error) { statusText.textContent = error.message; statusText.dataset.tone = "error"; }
-  finally { button.disabled = button.id === "confirm" && !token; button.removeAttribute("aria-busy"); }
+  finally {
+    busy = false;
+    button.disabled = button.id === "confirm" && (!token || authenticated);
+    const confirm = document.getElementById("confirm");
+    if (confirm) confirm.disabled = !token || authenticated;
+    button.removeAttribute("aria-busy");
+  }
 }
 
 document.getElementById("request-form")?.addEventListener("submit", event => {
@@ -56,9 +72,10 @@ document.getElementById("request-form")?.addEventListener("submit", event => {
   });
 });
 
-document.getElementById("confirm")?.addEventListener("click", event => run(event.target, async () => {
+document.getElementById("confirm")?.addEventListener("click", event => run(event.currentTarget, async () => {
   if (!token) { statusText.textContent = "로그인 링크를 다시 요청하세요."; return; }
   const response = await post("/api/auth/magic-links/verify", { token });
+  if (response.ok) token = null;
   statusText.dataset.tone = response.ok ? "success" : "error";
   statusText.textContent = response.ok ? "이메일 인증과 로그인이 완료됐습니다."
     : response.status === 429 ? "요청 횟수를 초과했습니다. 잠시 후 다시 시도하세요."
@@ -66,8 +83,9 @@ document.getElementById("confirm")?.addEventListener("click", event => run(event
   await showMe();
 }));
 
-document.getElementById("logout").addEventListener("click", event => run(event.target, async () => {
+document.getElementById("logout").addEventListener("click", event => run(event.currentTarget, async () => {
   const response = await post("/api/auth/logout");
+  if (response.ok) token = null; // 로그아웃하면 링크를 요청한 브라우저 바인딩도 사라집니다.
   statusText.dataset.tone = response.ok ? "success" : "error";
   statusText.textContent = response.ok ? "로그아웃했습니다." : "로그아웃에 실패했습니다. 다시 시도하세요.";
   await showMe();
@@ -77,4 +95,9 @@ if (document.body.dataset.page === "confirm" && !token) {
   statusText.textContent = "로그인 링크가 없어요. 이메일에서 링크를 열거나 새 링크를 요청해 주세요.";
   statusText.dataset.tone = "error";
 }
-showMe().catch(() => { statusText.textContent = "서버에 연결할 수 없어요. 잠시 후 페이지를 새로고침해 주세요."; statusText.dataset.tone = "error"; });
+const initialMeRequest = meRequest + 1;
+showMe().catch(() => {
+  if (initialMeRequest !== meRequest) return;
+  statusText.textContent = "서버에 연결할 수 없어요. 잠시 후 페이지를 새로고침해 주세요.";
+  statusText.dataset.tone = "error";
+});

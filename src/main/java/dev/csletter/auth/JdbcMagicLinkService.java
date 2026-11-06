@@ -40,10 +40,11 @@ public class JdbcMagicLinkService implements OneTimeTokenService {
     public OneTimeToken consume(OneTimeTokenAuthenticationToken request) {
         String raw = request.getTokenValue();
         if (raw == null || !raw.matches("[A-Za-z0-9_-]{43}") || !(request.getDetails() instanceof String bindingHash)) return null;
-        Instant now = clock.instant();
         var owners=jdbc.queryForList("SELECT email FROM auth_tokens WHERE token_hash=?",String.class,TokenSecrets.hash(raw));
         if(owners.isEmpty()) return null;
         jdbc.queryForList("SELECT pg_advisory_xact_lock(hashtextextended(?,0))",owners.getFirst());
+        // 잠금을 기다리는 동안 만료됐을 수 있으므로 실제 소비 직전에 시각을 읽습니다.
+        Instant now = clock.instant();
         var emails = jdbc.queryForList("""
             update auth_tokens set consumed_at = ?
             where token_hash = ? and binding_hash = ? and consumed_at is null and expires_at > ? and privacy_version = ?

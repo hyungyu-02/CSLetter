@@ -44,7 +44,9 @@ public class ScheduledJobStore {
                     JOIN subscription_schedules w ON w.subscription_id=s.id
                     WHERE u.email_verified_at IS NOT NULL AND s.status='ACTIVE' AND w.weekday=? AND s.schedule_changed_at<?
                     AND NOT EXISTS(SELECT 1 FROM email_suppressions x WHERE x.user_id=u.id)
-                    """+restriction,id,ts(clock.instant()),local.getDayOfWeek().name(),ts(slot));
+                    AND NOT EXISTS(SELECT 1 FROM recipient_suppressions r
+                        WHERE r.recipient_hash=encode(sha256(convert_to('csletter-recipient/v1:' || u.email,'UTF8')),'hex') AND r.expires_at>?)
+                    """+restriction,id,ts(clock.instant()),local.getDayOfWeek().name(),ts(slot),ts(clock.instant()));
             }
         }
         UUID runId=jdbc.queryForObject("SELECT id FROM scheduled_job_runs WHERE kind=? AND slot_date=?",UUID.class,kind,local.toLocalDate());

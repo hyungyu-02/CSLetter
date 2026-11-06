@@ -46,6 +46,10 @@ function showSubscription(value) {
 
 function requireLogin() {
   authenticated = false;
+  loaded = false;
+  subscription = null;
+  document.querySelectorAll('[name="weekday"]').forEach(input => { input.checked = false; });
+  document.getElementById("subscription-consent").checked = false;
   document.getElementById("me").textContent = "로그인이 필요합니다.";
   document.getElementById("login-link").hidden = false;
   render();
@@ -72,11 +76,12 @@ async function change(path, method, data) {
   if (!response.ok) {
     const errors = {
       INVALID_SUBSCRIPTION_SCHEDULE: "월요일부터 금요일 중 1일 이상 선택하세요.",
+      SUBSCRIPTION_CONSENT_REQUIRED: "학습 이메일 수신에 동의해 주세요.",
       SUBSCRIPTION_ALREADY_EXISTS: "이미 구독 중입니다. 현재 설정을 확인한 뒤 요일을 저장하세요.",
       SUBSCRIPTION_NOT_FOUND: "구독이 없습니다. 요일을 선택하고 구독을 시작하세요.",
       FORBIDDEN: "요청을 확인할 수 없습니다. 로그인 상태를 확인하고 다시 시도하세요."
     };
-    const code = (await response.json()).code;
+    const code = (await response.json().catch(() => ({}))).code;
     if (response.status === 409 || response.status === 404) await loadSubscription();
     throw new Error(errors[code] ?? "저장하지 못했습니다. 잠시 후 다시 시도하세요.");
   }
@@ -84,7 +89,7 @@ async function change(path, method, data) {
 }
 
 async function run(action, message) {
-  if (busy || !authenticated) return;
+  if (busy || !authenticated || !loaded) return;
   busy = true; statusText.textContent = "설정을 저장하고 있어요."; statusText.removeAttribute("data-tone"); render();
   try { await action(); statusText.textContent = message; statusText.dataset.tone = "success"; }
   catch (error) { statusText.textContent = error.message; statusText.dataset.tone = "error"; }

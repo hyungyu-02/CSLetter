@@ -52,6 +52,7 @@ public class LetterDispatchService {
         ProviderResult result;
         try { result = provider.send(attempt.get().payload(), attempt.get().key()); }
         catch (Exception exception) { result = ProviderResult.failure(ProviderResult.Kind.UNKNOWN, "PROVIDER_RESULT_UNKNOWN"); }
-        return store.record(attempt.get(), result);
+        var info=store.record(attempt.get(), result);
+        return info.provider().equals("resend") && info.messageId()!=null ? store.replayPending(info) : info;
     }
 }

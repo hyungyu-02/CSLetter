@@ -60,6 +60,7 @@ class EmailDeliveryIntegrationTest {
     @Autowired MockMvc mvc;
     @Autowired UnsubscribeTokens tokens;
     @Autowired DevelopmentEmailFixture fixture;
+    @Autowired org.springframework.transaction.PlatformTransactionManager transactions;
     UUID userId;
     UUID a;
     @BeforeEach void reset() {
@@ -304,6 +305,31 @@ class EmailDeliveryIntegrationTest {
         };
         var first = send(); assertThat(first.status()).isEqualTo("SENT"); assertThat(first.outcome()).isEqualTo("DELIVERED");
         assertThat(jdbc.queryForObject("SELECT count(*) FROM email_provider_events WHERE processed_at IS NOT NULL", Integer.class)).isEqualTo(1);
+    }
+    @Test void uncorrelatedWebhookOverlappingAcceptanceCommitIsReplayed() throws Exception {
+        UUID id=delivery.prepareDueDelivery(userId,MONDAY).orElseThrow().deliveryId();
+        var attempt=store.claim(id,true).orElseThrow();
+        var recorded=new CountDownLatch(1);var eventSaved=new CountDownLatch(1);
+        try(var pool=Executors.newSingleThreadExecutor()) {
+            var result=pool.submit(()->{
+                var info=new org.springframework.transaction.support.TransactionTemplate(transactions).execute(transaction->{
+                    var accepted=store.record(attempt,ProviderResult.accepted(id.toString()));
+                    recorded.countDown();
+                    try { if(!eventSaved.await(10,TimeUnit.SECONDS)) throw new IllegalStateException("Event not saved"); }
+                    catch(InterruptedException failure) {Thread.currentThread().interrupt();throw new IllegalStateException("Interrupted");}
+                    return accepted;
+                });
+                return store.replayPending(info);
+            });
+            try {
+                assertThat(recorded.await(10,TimeUnit.SECONDS)).isTrue();
+                store.event("commit-race",id.toString(),"email.delivered",MONDAY,false,null);
+                assertThat(jdbc.queryForObject("SELECT count(*) FROM email_provider_events WHERE processed_at IS NOT NULL",Integer.class)).isZero();
+            } finally {eventSaved.countDown();}
+            assertThat(result.get(10,TimeUnit.SECONDS).outcome()).isEqualTo("DELIVERED");
+            assertThat(store.info(id).status()).isEqualTo("SENT");
+            assertThat(jdbc.queryForObject("SELECT attempt_count FROM letter_deliveries WHERE id=?",Integer.class,id)).isEqualTo(1);
+        }
     }
     @Test void correlatedWebhookCanResolveTimeoutBeforeHttpFailureReturns() {
         provider.handler = key -> {

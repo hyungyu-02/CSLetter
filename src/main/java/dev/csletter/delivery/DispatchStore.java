@@ -10,6 +10,9 @@ import java.util.*;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /** 외부 통신을 하지 않는 짧은 트랜잭션: 소유권 확보, 고정 요청 저장, 결과 기록. */
 @Service
@@ -30,12 +33,14 @@ public class DispatchStore {
     private final Clock clock;
     private final MailProviderLimits providerLimits;
     private final RecipientPolicy recipients;
+    private final TransactionTemplate eventTransactions;
     public DispatchStore(UserRepository users, LetterDeliveryRepository deliveries, SubscriptionRepository subscriptions,
                          JdbcTemplate jdbc, LetterMailProvider provider, LetterEmailRenderer renderer, EmailProperties properties, Clock clock,
-                         MailProviderLimits providerLimits, RecipientPolicy recipients) {
+                         MailProviderLimits providerLimits, RecipientPolicy recipients, PlatformTransactionManager transactions) {
         this.users = users; this.deliveries = deliveries; this.subscriptions = subscriptions; this.jdbc = jdbc;
         this.provider = provider; this.renderer = renderer; this.properties = properties; this.clock = clock;
         this.providerLimits=providerLimits; this.recipients=recipients;
+        this.eventTransactions=new TransactionTemplate(transactions);
     }
     public Optional<Attempt> claim(UUID id, boolean scheduled) {
         var delivery = locked(id);
@@ -128,16 +133,38 @@ public class DispatchStore {
         delivery.accepted(at);
         jdbc.update("UPDATE delivery_dispatches SET provider_message_id=?,lease_token=NULL,started_at=NULL,failure_kind=NULL,retry_at=NULL WHERE delivery_id=?", messageId, delivery.getId());
     }
+    @Transactional(propagation=Propagation.NOT_SUPPORTED)
     public void event(String eventId, String messageId, String type, Instant at, boolean hardBounce, UUID correlation) {
-        // 알 수 없는 Message ID도 최소 이벤트로 보관합니다. HTTP 접수 결과와의 순서 경합을 처리합니다.
-        jdbc.update("INSERT INTO email_provider_events(provider,event_id,message_id,event_type,event_at,hard_bounce,correlation_id) VALUES('resend',?,?,?,?,?,?) ON CONFLICT DO NOTHING",
-                eventId, messageId, type, Timestamp.from(at), hardBounce, correlation);
-        var matches = jdbc.queryForList("SELECT delivery_id FROM delivery_dispatches WHERE provider='resend' AND provider_message_id=?", UUID.class, messageId);
-        if (matches.isEmpty() && correlation != null) matches = jdbc.queryForList("SELECT delivery_id FROM delivery_dispatches WHERE provider='resend' AND delivery_id=? AND first_attempt_at IS NOT NULL AND (provider_message_id IS NULL OR provider_message_id=?)", UUID.class, correlation, messageId);
-        if (!matches.isEmpty()) {
-            var delivery = locked(matches.getFirst());
-            applyPending(delivery, messageId);
+        // 수신 기록을 먼저 커밋합니다. 사용자 잠금을 기다리는 동안 이벤트 행 잠금을 보유하지 않습니다.
+        eventTransactions.executeWithoutResult(transaction -> jdbc.update(
+                "INSERT INTO email_provider_events(provider,event_id,message_id,event_type,event_at,hard_bounce,correlation_id) VALUES('resend',?,?,?,?,?,?) ON CONFLICT DO NOTHING",
+                eventId, messageId, type, Timestamp.from(at), hardBounce, correlation));
+        eventTransactions.executeWithoutResult(transaction -> {
+            var matches = jdbc.queryForList("SELECT delivery_id FROM delivery_dispatches WHERE provider='resend' AND provider_message_id=?", UUID.class, messageId);
+            if (matches.isEmpty() && correlation != null) matches = jdbc.queryForList("SELECT delivery_id FROM delivery_dispatches WHERE provider='resend' AND delivery_id=? AND first_attempt_at IS NOT NULL AND (provider_message_id IS NULL OR provider_message_id=?)", UUID.class, correlation, messageId);
+            if (!matches.isEmpty()) eventDelivery(matches.getFirst()).ifPresent(delivery -> applyPending(delivery, messageId));
+        });
+    }
+    public DispatchInfo replayPending(DispatchInfo previous) {
+        // HTTP 접수 결과 커밋과 Webhook 수신이 겹치면 서로의 미커밋 행을 못 볼 수 있습니다.
+        // 접수 커밋 뒤 한 번 더 적용하여 태그 없는 이벤트도 놓치지 않습니다.
+        var delivery=eventDelivery(previous.deliveryId());
+        if(delivery.isEmpty()) return previous; // 접수 직후 탈퇴했다면 계정을 복구하지 않습니다.
+        var row=dispatch(previous.deliveryId()).getFirst();
+        String messageId=(String)row.get("provider_message_id");
+        if(messageId==null && row.get("first_attempt_at")!=null) {
+            // HTTP 결과를 잃어도 이미 검증·저장한 Delivery 태그는 접수 증거를 연결할 수 있습니다.
+            var messages=jdbc.queryForList("SELECT message_id FROM email_provider_events WHERE provider=? AND correlation_id=? AND processed_at IS NULL ORDER BY event_at,event_id LIMIT 1",
+                    String.class,row.get("provider"),previous.deliveryId());
+            if(!messages.isEmpty()) messageId=messages.getFirst();
         }
+        if(messageId!=null) applyPending(delivery.get(),messageId);
+        return info(previous.deliveryId());
+    }
+    private Optional<LetterDelivery> eventDelivery(UUID id) {
+        var owner=deliveries.findOwnerId(id);
+        if(owner.isEmpty() || users.lockById(owner.get()).isEmpty()) return Optional.empty();
+        return deliveries.findById(id);
     }
     private void applyPending(LetterDelivery delivery, String messageId) {
         var events = jdbc.queryForList("SELECT * FROM email_provider_events WHERE provider=? AND message_id=? AND processed_at IS NULL ORDER BY event_at,event_id",

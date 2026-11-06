@@ -88,6 +88,67 @@ class SchedulerIntegrationTest {
     @Test void tuesdayThursdaySubscriberAndDistinctProgress(){UUID a=letter(1000),b=letter(2000);UUID first=user(DayOfWeek.MONDAY,DayOfWeek.TUESDAY),second=user(DayOfWeek.TUESDAY,DayOfWeek.THURSDAY);at(MON08);automation.delivery();at(MON08.plus(Duration.ofDays(1)));automation.delivery();assertThat(jdbc.queryForObject("SELECT letter_id FROM letter_deliveries WHERE user_id=? AND scheduled_at=?",UUID.class,first,Timestamp.from(clock.instant()))).isEqualTo(b);assertThat(jdbc.queryForObject("SELECT letter_id FROM letter_deliveries WHERE user_id=?",UUID.class,second)).isEqualTo(a);}
     @Test void duplicateDeliverySlotCannotSendTwoNewLetters(){letter(1000);letter(2000);user(DayOfWeek.MONDAY);at(MON08);automation.delivery();automation.delivery();automation.recover();assertThat(mail.keys).hasSize(1);assertThat(count("letter_deliveries")).isEqualTo(1);}
     @Test void pausedUnverifiedAndSuppressedUsersAreExcluded(){letter(1000);UUID paused=user(DayOfWeek.MONDAY),blocked=user(DayOfWeek.MONDAY),unverified=user(DayOfWeek.MONDAY);subscription.pause(paused);jdbc.update("INSERT INTO email_suppressions(user_id,reason,created_at) VALUES(?,'COMPLAINED',?)",blocked,Timestamp.from(MON02));jdbc.update("UPDATE users SET email_verified_at=NULL WHERE id=?",unverified);at(MON08);automation.delivery();assertThat(count("scheduled_delivery_targets")).isZero();assertThat(mail.keys).isEmpty();}
+    @Test void recipientFingerprintAloneExcludesNewSnapshotTarget(){
+        letter(1000);UUID u=user(DayOfWeek.MONDAY);
+        String email=users.findById(u).orElseThrow().getEmail();
+        jdbc.update("INSERT INTO recipient_suppressions(recipient_hash,reason,expires_at) VALUES(?,'BOUNCED',?)",RecipientPolicy.hash(email),Timestamp.from(MON08.plus(Duration.ofDays(90))));
+        at(MON08);automation.delivery();
+        assertThat(count("scheduled_delivery_targets")).isZero();
+        assertThat(count("letter_deliveries")).isZero();
+        assertThat(mail.keys).isEmpty();
+    }
+    @Test void blockedRecipientsCannotStarveRecoveryBatchForHealthyRecipient(){
+        letter(1000);
+        for(int i=0;i<25;i++) {
+            UUID u=user(DayOfWeek.MONDAY);at(MON08);
+            deliveries.prepareDueDelivery(u,MON08).orElseThrow();
+            jdbc.update("UPDATE letter_deliveries SET created_at=? WHERE user_id=?",Timestamp.from(MON08.minusSeconds(60)),u);
+            String email=users.findById(u).orElseThrow().getEmail();
+            jdbc.update("INSERT INTO recipient_suppressions(recipient_hash,reason,expires_at) VALUES(?,'BOUNCED',?)",RecipientPolicy.hash(email),Timestamp.from(MON08.plus(Duration.ofDays(90))));
+        }
+        UUID healthy=user(DayOfWeek.MONDAY);at(MON08);
+        UUID id=deliveries.prepareDueDelivery(healthy,MON08).orElseThrow().deliveryId();
+        jdbc.update("UPDATE letter_deliveries SET created_at=? WHERE id=?",Timestamp.from(MON08),id);
+        automation.recover();
+        assertThat(dispatchStore.info(id).status()).isEqualTo("SENT");
+        assertThat(mail.keys).hasSize(1);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM letter_deliveries WHERE status='PENDING'",Integer.class)).isEqualTo(25);
+    }
+    @Test void persistedWebhookEventsRecoverAfterCrashWithoutProviderRequests(){
+        letter(1000);UUID learning=user(DayOfWeek.MONDAY),auth=user(DayOfWeek.MONDAY);
+        // 인증 전용 사용자는 이번 학습 발송 대상에서 제외합니다.
+        subscription.pause(auth);mail.providerName="resend";at(MON08);automation.delivery();
+        var info=dispatchStore.info(deliveryId(learning));
+        UUID authRequest=UUID.randomUUID();String authMessage="auth-recovery-msg";
+        jdbc.update("INSERT INTO auth_mail_requests(id,recipient_hash,created_at,provider_message_id,finished_at) VALUES(?,?,?,?,?)",
+                authRequest,RecipientPolicy.hash(users.findById(auth).orElseThrow().getEmail()),Timestamp.from(MON08),authMessage,Timestamp.from(MON08));
+        // Webhook의 수신 기록만 커밋하고 적용 전에 종료된 상태를 만듭니다.
+        for(String message:List.of(info.messageId(),authMessage)) jdbc.update("""
+                INSERT INTO email_provider_events(provider,event_id,message_id,event_type,event_at,hard_bounce)
+                VALUES('resend',?,?,'email.complained',?,false)
+                """,UUID.randomUUID().toString(),message,Timestamp.from(MON08));
+        automation.recover();automation.recover();
+        assertThat(subscription.get(learning).status()).isEqualTo(SubscriptionStatus.PAUSED);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM recipient_suppressions",Integer.class)).isEqualTo(2);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM email_provider_events WHERE processed_at IS NOT NULL",Integer.class)).isEqualTo(2);
+        assertThat(mail.keys).hasSize(1);
+        assertThat(dispatchStore.info(info.deliveryId()).outcome()).isEqualTo("COMPLAINED");
+    }
+    @Test void persistedCorrelatedWebhookResolvesUnknownAcceptanceWithoutResend(){
+        letter(1000);UUID u=user(DayOfWeek.MONDAY);
+        mail.providerName="resend";mail.result=ProviderResult.failure(ProviderResult.Kind.UNKNOWN,"TIMEOUT");
+        at(MON08);automation.delivery();UUID id=deliveryId(u);
+        assertThat(dispatchStore.info(id).messageId()).isNull();
+        jdbc.update("""
+                INSERT INTO email_provider_events(provider,event_id,message_id,event_type,event_at,hard_bounce,correlation_id)
+                VALUES('resend','correlated-recovery','recovered-message','email.delivered',?,false,?)
+                """,Timestamp.from(MON08),id);
+        at(MON08.plusSeconds(1));automation.recover();
+        assertThat(dispatchStore.info(id).status()).isEqualTo("SENT");
+        assertThat(dispatchStore.info(id).messageId()).isEqualTo("recovered-message");
+        assertThat(dispatchStore.info(id).outcome()).isEqualTo("DELIVERED");
+        assertThat(mail.keys).hasSize(1);
+    }
     @Test void subscriptionAtOrAfterSlotIsNotBackfilled(){letter(1000);UUID u=user(DayOfWeek.MONDAY);jdbc.update("UPDATE subscriptions SET schedule_changed_at=? WHERE user_id=?",Timestamp.from(MON08),u);at(MON08);automation.delivery();assertThat(count("letter_deliveries")).isZero();}
     @Test void latestPauseAndScheduleRecheckedAfterSnapshot(){letter(1000);UUID p=user(DayOfWeek.MONDAY),s=user(DayOfWeek.MONDAY);at(MON08);var run=jobs.begin("DELIVERY").orElseThrow();subscription.pause(p);at(MON08.plusSeconds(1));subscription.updateSchedule(s,List.of(DayOfWeek.TUESDAY));jobs.release(run,"TEST_RESTART");at(MON08.plusSeconds(31));automation.recover();assertThat(count("letter_deliveries")).isZero();assertThat(mail.keys).isEmpty();}
     @Test void newWeekdayAppliesOnNextFutureSlot(){letter(1000);UUID u=user(DayOfWeek.MONDAY);at(MON02.plusSeconds(1));subscription.updateSchedule(u,List.of(DayOfWeek.TUESDAY));at(MON08);automation.delivery();assertThat(mail.keys).isEmpty();at(MON08.plus(Duration.ofDays(1)));automation.delivery();assertThat(mail.keys).hasSize(1);}
