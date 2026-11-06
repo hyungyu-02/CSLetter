@@ -23,6 +23,7 @@ class ResendMailProviderTest {
     AtomicReference<String> retryAfter = new AtomicReference<>("123");
     AtomicReference<Map<String, Object>> received = new AtomicReference<>();
     volatile boolean delayed;
+    volatile boolean delayedBody;
     @BeforeEach void start() throws Exception {
         server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         executor = Executors.newCachedThreadPool(); server.setExecutor(executor);
@@ -34,7 +35,14 @@ class ResendMailProviderTest {
             if (delayed) { try { Thread.sleep(250); } catch (InterruptedException e) { Thread.currentThread().interrupt(); } }
             var bytes = body.get().getBytes(java.nio.charset.StandardCharsets.UTF_8);
             exchange.getResponseHeaders().add("Retry-After", retryAfter.get());
-            try { exchange.sendResponseHeaders(status.get(), bytes.length); exchange.getResponseBody().write(bytes); }
+            try {
+                exchange.sendResponseHeaders(status.get(), bytes.length);
+                if (delayedBody) {
+                    exchange.getResponseBody().flush();
+                    try { Thread.sleep(250); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+                }
+                exchange.getResponseBody().write(bytes);
+            }
             catch (java.io.IOException ignored) { }
             finally { exchange.close(); }
         });
@@ -82,6 +90,17 @@ class ResendMailProviderTest {
     }
     @Test void timeoutIsUnknown() {
         delayed = true;
+        var fast = new ResendMailProvider(HttpClient.newHttpClient(), URI.create("http://127.0.0.1:" + server.getAddress().getPort() + "/"),
+                "test-only-key", new ObjectMapper(), Duration.ofMillis(75));
+        assertThat(fast.send("{}", "test").kind()).isEqualTo(ProviderResult.Kind.UNKNOWN);
+    }
+    @Test void oversizedResponseDoesNotProveAcceptance() {
+        body.set("{\"id\":\"message-1\",\"padding\":\"" + "x".repeat(65536) + "\"}");
+        assertThat(provider.send("{}", "test").kind()).isEqualTo(ProviderResult.Kind.UNKNOWN);
+        assertThat(provider.lookup("message-1").kind()).isEqualTo(ProviderResult.Kind.UNKNOWN);
+    }
+    @Test void timeoutIncludesBodyAfterResponseHeaders() {
+        delayedBody = true;
         var fast = new ResendMailProvider(HttpClient.newHttpClient(), URI.create("http://127.0.0.1:" + server.getAddress().getPort() + "/"),
                 "test-only-key", new ObjectMapper(), Duration.ofMillis(75));
         assertThat(fast.send("{}", "test").kind()).isEqualTo(ProviderResult.Kind.UNKNOWN);

@@ -132,6 +132,23 @@ class MvpIntegrationTest {
         assertThat(authMail.begin(owner.email(),"deleted-token")).isEmpty();
         assertThat(jdbc.queryForObject("SELECT count(*) FROM auth_mail_requests",Integer.class)).isZero();
     }
+    @Test void maintenanceCommitsIndependentCleanupBeforeLaterStatementFailure(){
+        UUID id=sent();
+        authToken(owner.email());
+        clock.now.set(MONDAY.plus(Duration.ofDays(31)));
+        jdbc.execute("CREATE FUNCTION fail_payload_cleanup_test() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'test cleanup failure'; END $$");
+        jdbc.execute("CREATE TRIGGER fail_payload_cleanup BEFORE UPDATE ON delivery_dispatches FOR EACH ROW EXECUTE FUNCTION fail_payload_cleanup_test()");
+        try {
+            assertThatThrownBy(maintenance::clean).isInstanceOf(org.springframework.dao.DataAccessException.class);
+            assertThat(jdbc.queryForObject("SELECT count(*) FROM auth_tokens",Integer.class)).isZero();
+            assertThat(jdbc.queryForObject("SELECT payload::text FROM delivery_dispatches WHERE delivery_id=?",String.class,id)).isNotEqualTo("{}");
+        } finally {
+            jdbc.execute("DROP TRIGGER fail_payload_cleanup ON delivery_dispatches");
+            jdbc.execute("DROP FUNCTION fail_payload_cleanup_test()");
+        }
+        maintenance.clean();
+        assertThat(jdbc.queryForObject("SELECT payload::text FROM delivery_dispatches WHERE delivery_id=?",String.class,id)).isEqualTo("{}");
+    }
     @Test void hardBounceFingerprintSurvivesWithdrawalAndPreventsRejoinMail(){
         recipients.suppress(owner.email(),"BOUNCED");accounts.delete(owner.userId());account(owner.email());
         assertThat(recipients.blocked(owner.email())).isTrue();assertThat(authMail.begin(owner.email(),authToken(owner.email()))).isEmpty();
@@ -147,6 +164,52 @@ class MvpIntegrationTest {
         var expiration=jdbc.queryForObject("SELECT expires_at FROM recipient_suppressions",Timestamp.class);
         clock.now.set(MONDAY.plusSeconds(60));authMail.event("auth-msg",id);
         assertThat(jdbc.queryForObject("SELECT expires_at FROM recipient_suppressions",Timestamp.class)).isEqualTo(expiration);
+    }
+    @Test void authEventWithoutTagIsReplayedAfterMessageIdIsSaved(){
+        subscriptions.create(owner.userId(),List.of(DayOfWeek.MONDAY));
+        UUID id=authMail.begin(owner.email(),authToken(owner.email())).orElseThrow();
+        dispatches.event("auth-early","auth-early-msg","email.bounced",MONDAY,true,null);
+        authMail.event("auth-early-msg",null);
+        assertThat(recipients.blocked(owner.email())).isFalse();
+        authMail.finish(id,"auth-early-msg");
+        authMail.event("auth-early-msg",id);
+        assertThat(recipients.blocked(owner.email())).isTrue();
+        assertThat(subscriptions.get(owner.userId()).status()).isEqualTo(SubscriptionStatus.PAUSED);
+        assertThat(jdbc.queryForObject("SELECT processed_at FROM email_provider_events WHERE event_id='auth-early'",Timestamp.class)).isNotNull();
+    }
+    @Test void authWebhookWaitingForUserDoesNotLockEventsBeforeAccountDeletion() throws Exception {
+        UUID id=authMail.begin(owner.email(),authToken(owner.email())).orElseThrow();
+        authMail.finish(id,"auth-lock-msg");
+        dispatches.event("auth-lock-event","auth-lock-msg","email.bounced",MONDAY,true,null);
+        try(var connection=java.sql.DriverManager.getConnection(PG.getJdbcUrl(),PG.getUsername(),PG.getPassword())) {
+            connection.setAutoCommit(false);
+            try(var statement=connection.createStatement()) { statement.execute("SET LOCAL lock_timeout='2s'"); }
+            try(var lock=connection.prepareStatement("SELECT id FROM users WHERE id=? FOR UPDATE")) {
+                lock.setObject(1,owner.userId());lock.execute();
+            }
+            var pool=Executors.newSingleThreadExecutor();
+            try {
+                var event=pool.submit(()->authMail.event("auth-lock-msg",id));
+                org.awaitility.Awaitility.await().atMost(Duration.ofSeconds(5)).until(()->
+                        jdbc.queryForObject("SELECT count(*) FROM pg_stat_activity WHERE wait_event_type='Lock' AND query LIKE '%FROM users%'",Integer.class)>0);
+                // 탈퇴와 같은 사용자 → 이벤트 순서가 서로 기다리지 않아야 합니다. 실제 삭제는 롤백합니다.
+                try(var deletion=connection.prepareStatement("DELETE FROM email_provider_events WHERE message_id=?")) {
+                    deletion.setString(1,"auth-lock-msg");assertThat(deletion.executeUpdate()).isEqualTo(1);
+                }
+                connection.rollback();
+                event.get(10,TimeUnit.SECONDS);
+                assertThat(recipients.blocked(owner.email())).isTrue();
+            } finally { connection.rollback();pool.shutdownNow(); }
+        }
+    }
+    @Test void hashSuppressionPausesOnlyMatchingUser(){
+        var other=account("other@example.com");
+        subscriptions.create(owner.userId(),List.of(DayOfWeek.MONDAY));
+        subscriptions.create(other.userId(),List.of(DayOfWeek.MONDAY));
+        recipients.suppressHash(RecipientPolicy.hash(owner.email()),"COMPLAINED");
+        assertThat(subscriptions.get(owner.userId()).status()).isEqualTo(SubscriptionStatus.PAUSED);
+        assertThat(subscriptions.get(other.userId()).status()).isEqualTo(SubscriptionStatus.ACTIVE);
+        assertThat(recipients.blocked(other.email())).isFalse();
     }
     @Test void dailyLimitIsAtomicAndSurvivesNewServiceInstance() throws Exception {
         try(var pool=Executors.newFixedThreadPool(6)) {
@@ -172,6 +235,14 @@ class MvpIntegrationTest {
         assertThat(importer.importEntries(entries)).isEqualTo(1);assertThat(importer.importEntries(entries)).isZero();
         assertThat(jdbc.queryForObject("SELECT count(*) FROM topic_sources",Integer.class)).isEqualTo(1);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM letters",Integer.class)).isZero();
+    }
+    @Test void importDoesNotTreatMixedFixtureSourcesAsMatchingOfficialCurriculum(){
+        UUID id=UUID.randomUUID();
+        var entries=List.of(entry(id,1000,"https://docs.oracle.com/a"));
+        importer.importEntries(entries);
+        jdbc.update("INSERT INTO topic_sources(id,topic_id,url,fixture_key) VALUES(?,?,?,'deque-v1')",UUID.randomUUID(),id,"https://docs.oracle.com/b");
+        assertThatThrownBy(()->importer.importEntries(entries)).isInstanceOf(IllegalArgumentException.class);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM topic_sources",Integer.class)).isEqualTo(2);
     }
     @Test void officialCurriculumFilesImportUnchangedAndRepeatAsNoOp() throws Exception {
         var entries=new ArrayList<CurriculumImporter.Entry>();

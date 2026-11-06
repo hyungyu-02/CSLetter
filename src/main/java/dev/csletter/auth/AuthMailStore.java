@@ -31,11 +31,15 @@ public class AuthMailStore {
     }
     @Transactional
     public void event(String messageId, UUID correlation) {
-        var events=jdbc.queryForList("SELECT * FROM email_provider_events WHERE provider='resend' AND message_id=? AND processed_at IS NULL ORDER BY event_at,event_id FOR UPDATE",messageId);
-        if(events.isEmpty()) return;
+        // 일반 접수/중복 Webhook에는 미처리 이벤트가 없으므로 사용자 지문 조회·잠금을 생략합니다.
+        if(!jdbc.queryForObject("SELECT EXISTS(SELECT 1 FROM email_provider_events WHERE provider='resend' AND message_id=? AND processed_at IS NULL)",Boolean.class,messageId)) return;
         var hashes=jdbc.queryForList("SELECT recipient_hash FROM auth_mail_requests WHERE provider_message_id=? OR (id=? AND (provider_message_id IS NULL OR provider_message_id=?))",
                 String.class,messageId,correlation,messageId);
         if(hashes.isEmpty()) return;
+        // 탈퇴도 사용자 → 이벤트 순서로 잠급니다. 먼저 이벤트를 잠그면 탈퇴와 교착될 수 있습니다.
+        for(String hash:hashes) recipients.lockByHash(hash);
+        var events=jdbc.queryForList("SELECT * FROM email_provider_events WHERE provider='resend' AND message_id=? AND processed_at IS NULL ORDER BY event_at,event_id FOR UPDATE",messageId);
+        if(events.isEmpty()) return;
         // 동시에 도착한 Delivered가 이전 Bounce를 누락시키지 않도록 각 저장 이벤트를 적용합니다.
         for(var event:events) {
             String reason=switch((String)event.get("event_type")) {

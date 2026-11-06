@@ -232,6 +232,29 @@ class AuthIntegrationTest {
         assertThat(users.count()).isZero();
     }
 
+    @Test void tokenExpiringWhileWaitingForEmailLockCannotBeConsumed() throws Exception {
+        var browser = new Browser();
+        String raw = request(browser, "student@example.com");
+        var consume = consumeRequest(raw);
+        try (var connection = java.sql.DriverManager.getConnection(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword())) {
+            connection.setAutoCommit(false);
+            try (var lock = connection.prepareStatement("SELECT pg_advisory_xact_lock(hashtextextended(?,0))")) {
+                lock.setString(1, "student@example.com"); lock.execute();
+            }
+            var pool = Executors.newSingleThreadExecutor();
+            try {
+                var result = pool.submit(() -> tokens.consume(consume));
+                org.awaitility.Awaitility.await().atMost(Duration.ofSeconds(5)).until(() ->
+                        jdbc.queryForObject("SELECT count(*) FROM pg_locks WHERE locktype='advisory' AND NOT granted", Integer.class) > 0);
+                clock.now.set(START.plus(Duration.ofMinutes(10)));
+                connection.commit();
+                assertThat(result.get(10, TimeUnit.SECONDS)).isNull();
+                assertThat(users.count()).isZero();
+                assertThat(jdbc.queryForObject("SELECT count(*) FROM auth_tokens WHERE consumed_at IS NOT NULL", Integer.class)).isZero();
+            } finally { connection.rollback(); pool.shutdownNow(); }
+        }
+    }
+
     @Test void malformedAndUnknownTokensShareGenericResponse() throws Exception {
         var browser = new Browser();
         browser.verify("invalid").andExpect(status().isUnauthorized()).andExpect(jsonPath("$.code").value("INVALID_MAGIC_LINK"));

@@ -1,9 +1,11 @@
 package dev.csletter.email;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import dev.csletter.common.BoundedBody;
 import java.net.URI;
 import java.net.http.*;
 import java.time.*;
+import java.util.concurrent.TimeUnit;
 
 /** 자동 HTTP 재시도 대신 애플리케이션의 고정 payload/key 정책으로만 재시도합니다. */
 public class ResendMailProvider implements LetterMailProvider {
@@ -32,7 +34,12 @@ public class ResendMailProvider implements LetterMailProvider {
     }
     private ProviderResult execute(HttpRequest request, boolean lookup) {
         try {
-            var response = client.send(request, HttpResponse.BodyHandlers.ofString());
+            var future = client.sendAsync(request, info -> new BoundedBody(65536,
+                    () -> new IllegalStateException("Provider response too large")));
+            HttpResponse<byte[]> response;
+            // 헤더뿐 아니라 본문 수신 완료까지 기한을 적용하고 미완료 요청을 취소합니다.
+            try { response = future.get(timeout.toMillis(), TimeUnit.MILLISECONDS); }
+            finally { if (!future.isDone()) future.cancel(true); }
             int status = response.statusCode();
             if (status >= 200 && status < 300) {
                 var body = json.readTree(response.body());

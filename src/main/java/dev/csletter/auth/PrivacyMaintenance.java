@@ -6,13 +6,15 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.annotation.Propagation;
 
 @Service
 public class PrivacyMaintenance {
     private final JdbcTemplate jdbc;
     private final Clock clock;
     public PrivacyMaintenance(JdbcTemplate jdbc,Clock clock) { this.jdbc=jdbc; this.clock=clock; }
-    @Transactional
+    // 정리 항목은 서로 독립적입니다. 여러 테이블의 잠금을 끝까지 묶어 탈퇴와 교착하지 않게 합니다.
+    @Transactional(propagation=Propagation.NOT_SUPPORTED)
     @Scheduled(initialDelay=3600000,fixedDelay=3600000)
     public void clean() {
         Instant now=clock.instant();

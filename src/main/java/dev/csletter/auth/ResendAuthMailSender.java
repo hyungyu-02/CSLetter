@@ -47,6 +47,9 @@ public class ResendAuthMailSender implements AuthMailSender {
         } catch (RuntimeException failure) { throw failure; }
         catch (Exception failure) { throw new IllegalStateException("Auth mail unavailable"); }
         finally { store.finish(id,messageId); }
+        // 태그 없는 Webhook이 HTTP 응답보다 먼저 왔다면 Message ID 연결 후 다시 적용합니다.
+        // finish 트랜잭션을 끝낸 뒤 처리하여 인증 발송 행 → 사용자 행의 역순 잠금을 피합니다.
+        store.event(messageId,id);
         // 실패·Timeout 시 원문을 보관해 재전송하지 않습니다. 사용자가 새 링크를 요청합니다.
     }
 }

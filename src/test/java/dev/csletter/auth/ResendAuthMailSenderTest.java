@@ -33,7 +33,9 @@ class ResendAuthMailSenderTest {
         assertThat(html.select("script,img,form")).isEmpty();
         assertThat(html.selectFirst("h1").text()).contains("이메일로 시작해요");
         assertThat(body.path("tags").get(0).path("name").asText()).isEqualTo("csletter_auth");
-        verify(store).finish(id,"message-test");
+        var order=inOrder(store);
+        order.verify(store).finish(id,"message-test");
+        order.verify(store).event("message-test",id);
     }
     @Test void suppressionDoesNotExposeAccountOrCallProvider(){
         when(store.begin(eq("member@example.com"),anyString())).thenReturn(Optional.empty());sender.send("member@example.com",link);verifyNoInteractions(provider,limits);
@@ -42,6 +44,7 @@ class ResendAuthMailSenderTest {
         when(provider.send(anyString(),anyString())).thenReturn(ProviderResult.failure(ProviderResult.Kind.UNKNOWN,"NETWORK_OR_RESPONSE_ERROR"));
         assertThatThrownBy(()->sender.send("member@example.com",link)).isInstanceOf(IllegalStateException.class).hasMessageNotContaining("unit-test-link");
         verify(provider,times(1)).send(anyString(),anyString());verify(store).finish(id,null);
+        verify(store,never()).event(anyString(),any());
     }
     @Test void sharedProviderRateLimitStopsBeforeHttp(){
         when(limits.reserve("resend",now)).thenReturn(false);assertThatThrownBy(()->sender.send("member@example.com",link)).isInstanceOf(IllegalStateException.class);

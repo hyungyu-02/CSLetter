@@ -3,6 +3,7 @@ package dev.csletter.generation;
 import static dev.csletter.generation.GenerationData.*;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
+import java.util.Locale;
 import java.util.concurrent.*;
 import org.apache.hc.client5.http.classic.methods.HttpGet;
 import org.apache.hc.client5.http.config.*;
@@ -29,9 +30,10 @@ public class HttpSourceRetriever implements SourceRetriever, AutoCloseable {
             var request = new HttpGet(uri); request.setHeader("User-Agent", "CSLetter-Source/1.0"); request.setHeader("Accept-Encoding", "identity");
             var deadline=deadlines.schedule(request::cancel,15,TimeUnit.SECONDS);
             try (var response = client.executeOpen(null, request, null)) {
-                if (response.getCode() != 200) throw new GenerationFailure("SOURCE_HTTP_ERROR", true);
-                String type = response.getFirstHeader("Content-Type") == null ? "" : response.getFirstHeader("Content-Type").getValue().toLowerCase();
-                if ((!type.startsWith("text/html") && !type.startsWith("text/plain")) || response.getFirstHeader("Content-Encoding") != null) throw new GenerationFailure("SOURCE_CONTENT_TYPE", false);
+                int status=response.getCode();
+                if (status != 200) throw new GenerationFailure("SOURCE_HTTP_ERROR", status==408 || status==429 || status>=500);
+                String type = response.getFirstHeader("Content-Type") == null ? "" : response.getFirstHeader("Content-Type").getValue().split(";",2)[0].strip().toLowerCase(Locale.ROOT);
+                if ((!type.equals("text/html") && !type.equals("text/plain")) || response.getFirstHeader("Content-Encoding") != null) throw new GenerationFailure("SOURCE_CONTENT_TYPE", false);
                 try (var stream = response.getEntity().getContent()) {
                     byte[] bytes = stream.readNBytes(262145);
                     if (bytes.length > 262144) throw new GenerationFailure("SOURCE_TOO_LARGE", false);

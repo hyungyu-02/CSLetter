@@ -1,6 +1,7 @@
 package dev.csletter.generation;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import dev.csletter.common.BoundedBody;
 import java.net.URI;
 import java.net.http.*;
 import java.nio.charset.StandardCharsets;
@@ -32,7 +33,7 @@ public class OpenAiLlmProvider implements LlmProvider {
                     "text", Map.of("format", Map.of("type", "json_schema", "name", request.role().toLowerCase(), "strict", true, "schema", request.schema())));
             var http = HttpRequest.newBuilder(endpoint).timeout(timeout).header("Authorization", "Bearer " + apiKey)
                     .header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(body))).build();
-            var future = client.sendAsync(http, info -> new BoundedBody(1048576));
+            var future = client.sendAsync(http, info -> new BoundedBody(1048576, () -> new GenerationFailure("LLM_RESPONSE_TOO_LARGE",true)));
             HttpResponse<byte[]> result;
             try { result = future.get(timeout.toMillis(), TimeUnit.MILLISECONDS); }
             catch (TimeoutException exception) { future.cancel(true); throw new GenerationFailure("LLM_TIMEOUT",true); }
