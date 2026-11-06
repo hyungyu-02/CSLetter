@@ -10,4 +10,6 @@ build/
 .DS_Store
 *.log
 .local/
+/AGENTS.md
+/docs/
 backups/
