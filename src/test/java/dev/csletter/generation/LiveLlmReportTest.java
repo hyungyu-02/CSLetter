@@ -67,6 +67,20 @@ class LiveLlmReportTest {
         assertThat(report.at("/usage/reviewer/input_tokens").asInt()).isEqualTo(100);
     }
 
+    @Test void comparisonMetadataIncludesVersionsAndDigestsWithoutPromptOrSourceBody() throws Throwable {
+        var view=view();
+        ((ObjectNode)view.path("calls").get(0)).put("prompt_version","writer-v2").put("system","forbidden-prompt-body");
+        ((ObjectNode)view.path("calls").get(1)).put("prompt_version","reviewer-v2");
+        view.putArray("sources").addObject().put("url",URL).put("kind","LIVE")
+                .put("content_sha256","a".repeat(64)).put("content","forbidden-source-body");
+        run(view,()->{});
+        assertThat(saved().at("/calls/0/prompt_version").asText()).isEqualTo("writer-v2");
+        assertThat(saved().at("/calls/1/prompt_version").asText()).isEqualTo("reviewer-v2");
+        assertThat(saved().at("/source_evidence/0/content_sha256").asText()).isEqualTo("a".repeat(64));
+        assertThat(saved().at("/source_evidence/0/url").asText()).isEqualTo(URL);
+        assertThat(Files.readString(directory.resolve("report.json"))).doesNotContain("forbidden-prompt-body","forbidden-source-body");
+    }
+
     @ParameterizedTest
     @CsvSource({"REVIEWER,LLM_TIMEOUT", "REVIEW,REVIEW_REJECTED", "RULE,RULE_REJECTED", "WRITER,INVALID_LLM_JSON"})
     void failurePreservesAvailableEvidenceAndOriginalAssertion(String stage, String code) throws Throwable {
