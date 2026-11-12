@@ -447,7 +447,7 @@ class DomainIntegrationTest {
     @Test
     void flywayAndHealthAreVerifiedAgainstRealPostgres() {
         assertThat(jdbc.queryForList("select version from flyway_schema_history where success order by installed_rank", String.class))
-                .containsExactly("1", "2", "3", "4", "5", "6");
+                .containsExactly("1", "2", "3", "4", "5", "6", "7");
         var response = http.getForEntity("/actuator/health", String.class);
         assertThat(response.getStatusCode().value()).isEqualTo(200);
         assertThat(response.getBody()).contains("\"status\":\"UP\"");

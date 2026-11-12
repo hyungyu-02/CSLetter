@@ -102,6 +102,10 @@ public class GenerationStore {
     }
     public void draft(Claim claim, JsonNode draft) { if (owner(claim)) jdbc.update("UPDATE generation_attempts SET draft=CAST(? AS JSONB) WHERE id=?",draft.toString(),claim.attemptId()); }
     public void review(Claim claim, JsonNode review) { if (owner(claim)) jdbc.update("UPDATE generation_attempts SET review=CAST(? AS JSONB) WHERE id=?",review.toString(),claim.attemptId()); }
+    public void research(Claim claim, Research research) {
+        if (!owner(claim)) throw new GenerationFailure("LEASE_LOST", false);
+        jdbc.update("UPDATE generation_attempts SET research=CAST(? AS JSONB) WHERE id=?",json.valueToTree(research).toString(),claim.attemptId());
+    }
     public void rules(Claim claim, List<Issue> issues) { if (owner(claim)) jdbc.update("UPDATE generation_attempts SET rule_issues=CAST(? AS JSONB) WHERE id=?",json.valueToTree(issues).toString(),claim.attemptId()); }
     public boolean publish(Claim claim, Draft draft) {
         var topic = topics.lockById(claim.topicId()).orElseThrow();
@@ -151,7 +155,7 @@ public class GenerationStore {
         var result=new LinkedHashMap<String,Object>(); result.put("topicId",topicId); result.put("topicStatus",topic.getStatus().name());
         result.put("job",rows.isEmpty()?Map.of("status","NOT_STARTED"):rows.getFirst());
         var history=jdbc.queryForList("SELECT * FROM generation_attempts WHERE topic_id=? ORDER BY cycle,attempt",topicId);
-        history.forEach(row -> {for(String key:List.of("draft","review","rule_issues")) if(row.get(key)!=null) row.put(key,tree(row.get(key).toString()));});
+        history.forEach(row -> {for(String key:List.of("draft","review","rule_issues","research")) if(row.get(key)!=null) row.put(key,tree(row.get(key).toString()));});
         result.put("attempts",history);
         result.put("calls",jdbc.queryForList("SELECT c.* FROM generation_calls c JOIN generation_attempts a ON c.attempt_id=a.id WHERE a.topic_id=? ORDER BY c.created_at,c.role",topicId));
         result.put("sources",jdbc.queryForList("SELECT s.attempt_id,s.url,s.title,s.kind,s.fetched_at,s.content_sha256,s.failure_code FROM generation_sources s JOIN generation_attempts a ON s.attempt_id=a.id WHERE a.topic_id=? ORDER BY a.cycle,a.attempt,s.url",topicId));

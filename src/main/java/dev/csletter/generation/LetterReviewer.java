@@ -14,7 +14,8 @@ public class LetterReviewer {
     public LlmProvider.Request request(Context context, Draft draft) {
         try {
             return new LlmProvider.Request("REVIEWER", provider.name().equals("fake") ? "fake-reviewer-v1" : settings.reviewerModel(), settings.reviewerPromptVersion(),
-                    LetterWriter.prompt(settings.reviewerPromptVersion()), json.writeValueAsString(Map.of("question", context.question(), "untrusted_sources", context.sources(), "untrusted_draft", draft)), GenerationJson.schema("REVIEWER"));
+                    LetterWriter.prompt(settings.reviewerPromptVersion()) + LetterWriter.researchInstructions(context), json.writeValueAsString(Map.of("question", context.question(), "untrusted_sources", context.sources(), "untrusted_draft", draft,
+                    "untrusted_research", context.research() == null ? json.nullNode() : context.research())), GenerationJson.schema("REVIEWER"));
         } catch (Exception exception) { throw new GenerationFailure("REVIEWER_PROMPT_ERROR", false); }
     }
 }

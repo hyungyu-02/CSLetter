@@ -55,6 +55,7 @@ class GenerationIntegrationTest {
     @Autowired SubscriptionRepository subscriptions;
     @Autowired MockMvc mvc;
     @MockitoBean(name="sourceRetriever") SourceRetriever source;
+    @org.springframework.test.context.bean.override.mockito.MockitoSpyBean WebResearch research;
     UUID a,b,user;
     static Instant NOW=Instant.parse("2026-10-11T23:00:00Z");
     @BeforeEach void resetDb(){
@@ -150,7 +151,70 @@ class GenerationIntegrationTest {
         mvc.perform(get("/api/dev/generation/topics/"+id).with(user(principal))).andExpect(status().isOk()).andExpect(jsonPath("$.job.status").value("SUCCEEDED"));
         mvc.perform(get("/api/dev/generation/topics/"+id+"/revision").with(user(principal))).andExpect(status().isOk()).andExpect(jsonPath("$.revision").value(1));
     }
-    @Test void flywayFourVersionsValidateAndGenerationForeignKeysExist(){assertThat(jdbc.queryForList("SELECT version FROM flyway_schema_history WHERE success ORDER BY installed_rank",String.class)).containsExactly("1","2","3","4","5","6");assertThatThrownBy(()->jdbc.update("INSERT INTO topic_generation_jobs(topic_id) VALUES(?)",UUID.randomUUID())).isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);}
+    @Test void flywayVersionsValidateAndGenerationForeignKeysExist(){assertThat(jdbc.queryForList("SELECT version FROM flyway_schema_history WHERE success ORDER BY installed_rank",String.class)).containsExactly("1","2","3","4","5","6","7");assertThatThrownBy(()->jdbc.update("INSERT INTO topic_generation_jobs(topic_id) VALUES(?)",UUID.randomUUID())).isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);}
+    @Test void webResearchBypassesHtmlDownloadAndPublishesWithStoredEvidence() {
+        enableResearch();
+        llm.handler=r->r.role().equals("RESEARCHER")?researchResponse():llm.original(r);
+        generation.generate(a);
+        assertThat(state(a)).isEqualTo("SUCCEEDED");
+        verifyNoInteractions(source);
+        assertThat(llm.calls).extracting(LlmProvider.Request::role).containsExactly("RESEARCHER","WRITER","REVIEWER");
+        assertThat(jdbc.queryForObject("SELECT research->>'summary' FROM generation_attempts",String.class)).contains("조사 근거");
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM generation_calls WHERE input_tokens=100",Integer.class)).isEqualTo(3);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM generation_sources",Integer.class)).isZero();
+        assertThat(jdbc.queryForObject("SELECT research->'evidence'->'citations'->0->>'url' FROM generation_attempts",String.class)).isEqualTo(DevelopmentGenerationFixture.SOURCE);
+        for (var r : llm.calls.subList(1,3)) {
+            assertThat(r.system()).contains("원문 본문이 아니다");
+            assertThat(r.system()).contains("독자용 markdown에는 입력 필드명", "Markdown 출처 링크를 유지한다", "검수에서 UNVERIFIABLE로 판정한다");
+            assertThat(r.input()).contains("untrusted_research","조사 근거","WEB_SEARCH");
+        }
+    }
+    @Test void missingWebEvidenceCannotReachWriterOrPublish() {
+        enableResearch();
+        llm.handler=r->new LlmProvider.Response("조사 근거 ".repeat(40),r.model(),"response_test","request_test",new LlmProvider.Usage(100L,null,50L),"completed");
+        generation.generate(a);
+        assertThat(state(a)).isEqualTo("WAITING");
+        assertThat(job(a).get("failure_stage")).isEqualTo("RESEARCHER");
+        assertThat(job(a).get("failure_code")).isEqualTo("RESEARCH_MISSING_WEB_EVIDENCE");
+        assertThat(llm.calls).hasSize(1);
+        assertThat(letters.count()).isZero();
+        assertThat(jdbc.queryForObject("SELECT research IS NOT NULL FROM generation_attempts",Boolean.class)).isTrue();
+    }
+    @Test void researchTimeoutRecordsRetryableCallFailureWithoutHtmlFallback() {
+        enableResearch();
+        llm.handler=r->{throw new GenerationFailure("LLM_TIMEOUT",true);};
+        generation.generate(a);
+        assertThat(job(a).get("failure_stage")).isEqualTo("RESEARCHER");
+        assertThat(job(a).get("failure_code")).isEqualTo("LLM_TIMEOUT");
+        assertThat(jdbc.queryForObject("SELECT status FROM generation_calls",String.class)).isEqualTo("FAILED");
+        verifyNoInteractions(source);
+        assertThat(letters.count()).isZero();
+    }
+    @Test void researchStillRequiresReviewerApproval() {
+        enableResearch();
+        llm.handler=r->r.role().equals("RESEARCHER")?researchResponse():r.role().equals("REVIEWER")
+                ?new LlmProvider.Response("{\"passed\":false,\"issues\":[{\"type\":\"UNVERIFIABLE\",\"description\":\"근거 부족\"}]}",r.model(),null,null,null,"completed")
+                :llm.original(r);
+        generation.generate(a);
+        assertThat(job(a).get("failure_code")).isEqualTo("REVIEW_REJECTED");
+        assertThat(letters.count()).isZero();
+    }
+    @Test void researchCannotBypassRuleValidatorEvenWhenReviewerPasses() {
+        enableResearch();
+        llm.handler=r->r.role().equals("RESEARCHER")?researchResponse():r.role().equals("WRITER")
+                ?changed(r,node->node.put("markdown",node.path("markdown").asText()+"<script>unsafe</script>")):llm.original(r);
+        generation.generate(a);
+        assertThat(job(a).get("failure_code")).isEqualTo("RULE_REJECTED");
+        assertThat(letters.count()).isZero();
+    }
+    void enableResearch() {
+        jdbc.update("UPDATE topic_sources SET fixture_key=NULL WHERE topic_id=?",a);
+        doReturn(true).when(research).enabled();
+    }
+    LlmProvider.Response researchResponse() {
+        return new LlmProvider.Response("조사 근거 ".repeat(40),"research-model","response_test","request_test",new LlmProvider.Usage(100L,10L,200L),"completed",
+                new LlmProvider.WebEvidence(1,List.of(new LlmProvider.Citation(DevelopmentGenerationFixture.SOURCE,"Deque")),List.of(DevelopmentGenerationFixture.SOURCE)));
+    }
     @Test void changedDraftCannotUseAnotherDraftValidation(){
         var claim=store.claim(a).orElseThrow();var context=new Context(claim.question(),claim.category(),List.of(new FixtureSourceRetriever(clock).retrieve(claim.refs().getFirst())),claim.feedback());
         var request=new LetterWriter(llm,new GenerationProperties(null,null,null,null,null,null,0,0),json).request(context);var raw=GenerationJson.parse(llm.original(request).text());store.draft(claim,raw);store.review(claim,GenerationJson.parse("{\"passed\":true,\"issues\":[]}"));store.rules(claim,List.of());

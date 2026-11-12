@@ -66,6 +66,23 @@ class LiveLlmReportTest {
         }
         assertThat(report.at("/usage/reviewer/input_tokens").asInt()).isEqualTo(100);
     }
+    @Test void researchUsageAndCitationsAreIncludedWithoutExportingResearchBody() throws Throwable {
+        var view=view();
+        ((ArrayNode)view.path("calls")).addObject().put("role","RESEARCHER").put("status","RECEIVED")
+                .put("requested_model","research-model").put("input_tokens",50).put("cached_input_tokens",5).put("output_tokens",75);
+        var research=((ObjectNode)view.path("attempts").get(0)).putObject("research");
+        research.put("summary","forbidden-research-body");
+        var evidence=research.putObject("evidence").put("completedCalls",2);
+        evidence.putArray("citations").addObject().put("url",URL).put("title","Deque").put("startIndex",0).put("endIndex",10);
+        run(view,()->{});
+        assertThat(saved().at("/researcher/call_count").asInt()).isEqualTo(1);
+        assertThat(saved().at("/researcher/citations/0/url").asText()).isEqualTo(URL);
+        assertThat(saved().at("/usage/total/input_tokens").asInt()).isEqualTo(250);
+        assertThat(Files.readString(directory.resolve("report.json"))).doesNotContain("forbidden-research-body");
+        ((ObjectNode)view.path("calls").get(2)).putNull("input_tokens");
+        run(view,()->{});
+        assertThat(saved().at("/usage/total/input_tokens").isNull()).isTrue();
+    }
 
     @Test void comparisonMetadataIncludesVersionsAndDigestsWithoutPromptOrSourceBody() throws Throwable {
         var view=view();

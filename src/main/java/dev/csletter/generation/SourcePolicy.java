@@ -7,7 +7,8 @@ import org.apache.hc.client5.http.DnsResolver;
 /** 공식 호스트만 허용하고, 연결 순간 해석한 모든 IP가 공개 주소인지 검사합니다. */
 public class SourcePolicy implements DnsResolver {
     public static final Set<String> HOSTS = Set.of("docs.oracle.com", "openjdk.org", "docs.spring.io", "www.postgresql.org",
-            "docs.docker.com", "kubernetes.io", "docs.aws.amazon.com", "developer.mozilla.org", "www.rfc-editor.org", "datatracker.ietf.org", "redis.io");
+            "docs.docker.com", "kubernetes.io", "docs.aws.amazon.com", "developer.mozilla.org", "www.rfc-editor.org", "datatracker.ietf.org", "redis.io",
+            "docs.kernel.org", "www.kernel.org", "man7.org", "pubs.opengroup.org", "pages.cs.wisc.edu");
     public static URI validate(String value) {
         try {
             URI uri = URI.create(value);

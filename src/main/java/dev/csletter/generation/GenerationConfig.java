@@ -9,7 +9,7 @@ import org.springframework.context.annotation.*;
 import org.springframework.core.env.Environment;
 
 @Configuration
-@EnableConfigurationProperties(GenerationProperties.class)
+@EnableConfigurationProperties({GenerationProperties.class, ResearchProperties.class})
 public class GenerationConfig {
     @Bean LlmProvider llmProvider(GenerationProperties settings, Environment environment, ObjectMapper json, LlmCallBudget budget) {
         if (!settings.provider().equals("disabled")) {

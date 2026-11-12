@@ -12,5 +12,10 @@ public final class GenerationData {
     public record Draft(String title, String markdown, List<String> sourceUrls) {}
     public record Issue(String type, String description) {}
     public record Review(boolean passed, List<Issue> issues) {}
-    public record Context(String question, String category, List<Source> sources, JsonNode feedback) {}
+    public record Research(String summary, LlmProvider.WebEvidence evidence) {}
+    public record Context(String question, String category, List<Source> sources, JsonNode feedback, Research research) {
+        public Context(String question, String category, List<Source> sources, JsonNode feedback) {
+            this(question, category, sources, feedback, null);
+        }
+    }
 }
