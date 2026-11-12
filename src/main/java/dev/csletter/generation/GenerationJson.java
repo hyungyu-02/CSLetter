@@ -11,8 +11,14 @@ public final class GenerationJson {
     private static final Set<String> ISSUE_TYPES = Set.of("FACTUAL_ERROR", "SOURCE_CONTRADICTION", "MISSING_CONCEPT", "WRONG_EXAMPLE", "RELEVANCE", "LOGIC", "VERBOSITY", "DIFFICULTY", "UNVERIFIABLE");
     private GenerationJson() {}
     public static JsonNode parse(String value) {
+        return parse(value, 50000);
+    }
+    static JsonNode providerResponse(String value) {
+        return parse(value, 1048576);
+    }
+    private static JsonNode parse(String value, int limit) {
         try {
-            if (value == null || value.length() > 50000) throw new IllegalArgumentException();
+            if (value == null || value.length() > limit) throw new IllegalArgumentException();
             try (var parser = JSON.createParser(value)) {
                 JsonNode result = JSON.readTree(parser);
                 if (result == null || parser.nextToken() != null) throw new IllegalArgumentException();

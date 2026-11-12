@@ -47,4 +47,52 @@ class OpenAiLlmProviderTest {
         var adapter=new OpenAiLlmProvider(HttpClient.newHttpClient(),URI.create("http://127.0.0.1:"+server.getAddress().getPort()+"/responses"),"test",json,Duration.ofSeconds(2),6000,()->{throw new GenerationFailure("LLM_CALLS_STOPPED",false);});
         assertThatThrownBy(()->adapter.complete(request)).hasMessage("LLM_CALLS_STOPPED");assertThat(captured.get()).isNull();
     }
+    @Test void researchRequiresBoundedWebSearchAndPreservesProviderCitationMetadata() {
+        respond(200,"""
+            {"status":"completed","output":[
+              {"type":"web_search_call","status":"completed","action":{"type":"search","sources":[{"url":"https://man7.org/linux/man-pages/man7/pthreads.7.html"}]}},
+              {"type":"web_search_call","status":"completed","action":{"type":"open_page","url":"https://man7.org/linux/man-pages/man7/pthreads.7.html"}},
+              {"type":"message","role":"assistant","content":[{"type":"output_text","text":"Research with citations","annotations":[{"type":"url_citation","url":"https://man7.org/linux/man-pages/man7/pthreads.7.html","title":"pthreads(7)","start_index":0,"end_index":8}]}]}
+            ],"usage":{"input_tokens":100,"output_tokens":50}}
+            """,null);
+        var research=new LlmProvider.Request("RESEARCHER","explicit-model","researcher-v1","system","question",null,new LlmProvider.WebSearchOptions(3,2));
+        var result=provider(Duration.ofMillis(10)).complete(research);
+        assertThat(captured.get().path("tools").get(0).path("type").asText()).isEqualTo("web_search");
+        assertThat(captured.get().path("tools").get(0).path("filters").path("allowed_domains").toString()).contains("man7.org");
+        assertThat(captured.get().path("tools").get(0).path("external_web_access").asBoolean()).isTrue();
+        assertThat(captured.get().path("tool_choice").asText()).isEqualTo("required");
+        assertThat(captured.get().path("max_tool_calls").asInt()).isEqualTo(3);
+        assertThat(captured.get().path("text").path("format").path("type").asText()).isEqualTo("text");
+        assertThat(captured.get().path("include").toString()).contains("web_search_call.action.sources");
+        assertThat(result.webEvidence().completedCalls()).isEqualTo(2);
+        assertThat(result.webEvidence().citations()).containsExactly(new LlmProvider.Citation("https://man7.org/linux/man-pages/man7/pthreads.7.html","pthreads(7)",0,8));
+        assertThat(result.webEvidence().consultedUrls()).containsExactly("https://man7.org/linux/man-pages/man7/pthreads.7.html");
+    }
+    @Test void writerCallsDoNotEnableWebTools() {
+        respond(200,response("completed","[{\"type\":\"output_text\",\"text\":\"{}\"}]"),null);
+        assertThat(provider(Duration.ofSeconds(2)).complete(request).webEvidence()).isNull();
+        assertThat(captured.get().has("tools")).isFalse();
+    }
+    @Test void failedWebCallsAndLinksInTextAreNotEvidence() {
+        respond(200,"""
+            {"status":"completed","output":[{"type":"web_search_call","status":"failed"},
+            {"type":"message","role":"assistant","content":[{"type":"output_text","text":"https://man7.org/"}]}]}
+            """,null);
+        var research=new LlmProvider.Request("RESEARCHER","explicit-model","researcher-v1","system","question",null,new LlmProvider.WebSearchOptions(1,2));
+        var evidence=provider(Duration.ofSeconds(2)).complete(research).webEvidence();
+        assertThat(evidence.completedCalls()).isZero();assertThat(evidence.citations()).isEmpty();
+    }
+    @Test void researchUsesFinalMessageRatherThanMixingProgressTextAndCitationOffsets() {
+        respond(200,"""
+            {"status":"completed","output":[
+            {"type":"message","role":"assistant","content":[{"type":"output_text","text":"Searching now"}]},
+            {"type":"web_search_call","status":"completed","action":{"type":"search"}},
+            {"type":"message","role":"assistant","content":[{"type":"output_text","text":"Final research","annotations":[{"type":"url_citation","url":"https://man7.org/","title":"Linux","start_index":0,"end_index":5}]}]}]}
+            """,null);
+        var research=new LlmProvider.Request("RESEARCHER","model","researcher-v1","system","question",null,new LlmProvider.WebSearchOptions(1,2));
+        var result=provider(Duration.ofSeconds(2)).complete(research);
+        assertThat(result.status()).isEqualTo("completed");
+        assertThat(result.text()).isEqualTo("Final research");
+        assertThat(result.webEvidence().citations().getFirst().startIndex()).isZero();
+    }
 }

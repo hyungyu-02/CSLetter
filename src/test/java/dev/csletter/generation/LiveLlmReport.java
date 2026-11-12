@@ -95,12 +95,17 @@ final class LiveLlmReport {
         reviewer.set("issues", issues(review.path("issues")));
         reviewer.set("revision_requests", issues(review.path("issues")));
         var rules = report.putObject("rule_validator");
+        var researcher = report.putObject("researcher");
+        var evidence = latest.path("research").path("evidence");
+        researcher.set("completed_web_calls", evidence.path("completedCalls"));
+        var citations = researcher.putArray("citations");
+        for (var citation : evidence.path("citations")) citations.add(select(citation,"url","title","startIndex","endIndex"));
         var ruleIssues = latest.path("rule_issues");
         rules.set("passed", ruleIssues.isArray() ? BooleanNode.valueOf(ruleIssues.isEmpty()) : NullNode.instance);
         rules.set("rule_issues", issues(ruleIssues));
         var calls = report.putArray("calls");
         for (var call : view.path("calls")) {
-            if (!call.path("role").asText().matches("WRITER|REVIEWER")) continue;
+            if (!call.path("role").asText().matches("RESEARCHER|WRITER|REVIEWER")) continue;
             var exported = select(call, "role", "status", "requested_model", "actual_model", "prompt_version", "failure_code",
                     "input_tokens", "cached_input_tokens", "output_tokens");
             exported.put("response_received", !call.path("actual_model").isNull() && !call.path("actual_model").isMissingNode());
@@ -111,12 +116,16 @@ final class LiveLlmReport {
         var usage = report.putObject("usage");
         summarize(writer, usage.putObject("writer"), calls, "WRITER");
         summarize(reviewer, usage.putObject("reviewer"), calls, "REVIEWER");
+        summarize(researcher, usage.putObject("researcher"), calls, "RESEARCHER");
         var total = usage.putObject("total");
         for (String field : new String[]{"input_tokens", "cached_input_tokens", "output_tokens"}) {
             var w = usage.path("writer").path(field);
             var r = usage.path("reviewer").path(field);
-            total.set(field, w.isIntegralNumber() && r.isIntegralNumber()
-                    ? BigIntegerNode.valueOf(w.bigIntegerValue().add(r.bigIntegerValue())) : NullNode.instance);
+            var researchUsage = usage.path("researcher").path(field);
+            boolean usedResearch = researcher.path("call_count").asInt() > 0;
+            total.set(field, w.isIntegralNumber() && r.isIntegralNumber() && (!usedResearch || researchUsage.isIntegralNumber())
+                    ? BigIntegerNode.valueOf(w.bigIntegerValue().add(r.bigIntegerValue()).add(usedResearch ? researchUsage.bigIntegerValue() : java.math.BigInteger.ZERO))
+                    : NullNode.instance);
         }
         report.put("call_count_semantics", "Stored call records; budget rejection may occur before HTTP. Exact HTTP attempt count is not available.");
     }

@@ -214,7 +214,7 @@ class SchedulerIntegrationTest {
         db.update("INSERT INTO letter_deliveries(id,user_id,letter_id,revision_id,scheduled_at,status,attempt_count,sent_at,created_at) VALUES(?,?,?,?,?,'SENT',1,?,?)",d,u,l,r,Timestamp.from(MON08),Timestamp.from(MON08),Timestamp.from(MON08));
         db.update("INSERT INTO email_suppressions(user_id,reason,created_at) VALUES(?,'BOUNCED',?)",u,Timestamp.from(MON02));
         var current=org.flywaydb.core.Flyway.configure().dataSource(pg.getJdbcUrl(),pg.getUsername(),pg.getPassword()).schemas(schema).defaultSchema(schema).load();
-        assertThat(current.migrate().migrationsExecuted).isEqualTo(2);current.validate();
+        assertThat(current.migrate().migrationsExecuted).isEqualTo(3);current.validate();
         assertThat(db.queryForObject("SELECT revision_id FROM letter_deliveries WHERE id=? AND status='SENT'",UUID.class,d)).isEqualTo(r);
         assertThat(db.queryForObject("SELECT status FROM subscriptions WHERE user_id=?",String.class,u)).isEqualTo("PAUSED");
         assertThat(db.queryForObject("SELECT content_markdown FROM letter_revisions WHERE id=?",String.class,r)).isEqualTo("Original markdown");

@@ -13,8 +13,9 @@ public class LetterGenerationService {
     private final LetterReviewer reviewer;
     private final LetterValidator validator;
     private final LlmProvider provider;
-    public LetterGenerationService(GenerationStore store, SourceRetriever sources, LetterWriter writer, LetterReviewer reviewer, LetterValidator validator, LlmProvider provider) {
-        this.store=store;this.sources=sources;this.writer=writer;this.reviewer=reviewer;this.validator=validator;this.provider=provider;
+    private final WebResearch research;
+    public LetterGenerationService(GenerationStore store, SourceRetriever sources, LetterWriter writer, LetterReviewer reviewer, LetterValidator validator, LlmProvider provider, WebResearch research) {
+        this.store=store;this.sources=sources;this.writer=writer;this.reviewer=reviewer;this.validator=validator;this.provider=provider;this.research=research;
     }
     public Optional<Map<String,Object>> generateNext() {
         return store.nextTopic().map(this::generate);
@@ -26,18 +27,24 @@ public class LetterGenerationService {
         Claim claim=optional.get(); String stage="SOURCE";
         try {
             if(claim.refs().isEmpty()) throw new GenerationFailure("NO_SOURCE_REFERENCES",false);
-            var retrieved=new ArrayList<Source>();
-            for(var ref:claim.refs()) {
-                Source source;
-                try {
-                    source=sources.retrieve(ref);
-                    if(source==null) throw new GenerationFailure("INVALID_RETRIEVED_SOURCE",false);
-                    SourcePolicy.validate(source.url());
-                    if(!ref.id().equals(source.sourceId()) || !ref.url().equals(source.url()) || source.fetchedAt()==null || source.title()==null || source.title().length()>500 || source.kind()==null || !Set.of("LIVE","FIXTURE").contains(source.kind()) || source.content()==null || source.content().length()<150 || source.content().length()>12000) throw new GenerationFailure("INVALID_RETRIEVED_SOURCE",false);
-                } catch(GenerationFailure failure){store.source(claim,ref,null,failure.getMessage());throw failure;}
-                store.source(claim,ref,source,null);retrieved.add(source);
+            Context context;
+            if (research.enabled()) {
+                stage="RESEARCHER";
+                context=research.collect(claim);
+            } else {
+                var retrieved=new ArrayList<Source>();
+                for(var ref:claim.refs()) {
+                    Source source;
+                    try {
+                        source=sources.retrieve(ref);
+                        if(source==null) throw new GenerationFailure("INVALID_RETRIEVED_SOURCE",false);
+                        SourcePolicy.validate(source.url());
+                        if(!ref.id().equals(source.sourceId()) || !ref.url().equals(source.url()) || source.fetchedAt()==null || source.title()==null || source.title().length()>500 || source.kind()==null || !Set.of("LIVE","FIXTURE").contains(source.kind()) || source.content()==null || source.content().length()<150 || source.content().length()>12000) throw new GenerationFailure("INVALID_RETRIEVED_SOURCE",false);
+                    } catch(GenerationFailure failure){store.source(claim,ref,null,failure.getMessage());throw failure;}
+                    store.source(claim,ref,source,null);retrieved.add(source);
+                }
+                context=new Context(claim.question(),claim.category(),List.copyOf(retrieved),claim.feedback());
             }
-            var context=new Context(claim.question(),claim.category(),List.copyOf(retrieved),claim.feedback());
             stage="WRITER";
             var request=writer.request(context);store.callStarted(claim,request);
             var output=provider.complete(request);store.callReceived(claim,"WRITER",output);

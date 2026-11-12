@@ -51,6 +51,11 @@ csletter:
       enabled: ${SCHEDULER_RECOVERY_ENABLED:false}
       interval-millis: ${SCHEDULER_RECOVERY_INTERVAL_MS:30000}
   generation:
+    research:
+      mode: ${LETTER_SOURCE_MODE:web}
+      model: ${LETTER_RESEARCH_MODEL:}
+      max-tool-calls: ${LETTER_RESEARCH_MAX_TOOL_CALLS:3}
+      timeout-seconds: ${LETTER_RESEARCH_TIMEOUT_SECONDS:120}
     provider: ${LETTER_GENERATION_PROVIDER:disabled}
     api-key: ${OPENAI_API_KEY:}
     writer-model: ${LETTER_WRITER_MODEL:}
