@@ -64,7 +64,7 @@ class EmailDeliveryIntegrationTest {
     UUID userId;
     UUID a;
     @BeforeEach void reset() {
-        jdbc.execute("TRUNCATE auth_mail_requests, recipient_suppressions, llm_daily_usage, scheduled_delivery_targets, scheduled_job_runs, development_generation_topics, generation_calls, generation_sources, generation_attempts, topic_generation_jobs, topic_sources, generation_provider_limits, email_suppressions, email_provider_events, delivery_dispatches, email_provider_limits, development_mail_users, auth_tokens, auth_rate_limits, letter_deliveries, letter_revisions, letters, topics, subscription_schedules, subscriptions, users");
+        jdbc.execute("TRUNCATE llm_attempt_budgets, auth_mail_requests, recipient_suppressions, llm_daily_usage, scheduled_delivery_targets, scheduled_job_runs, development_generation_topics, generation_calls, generation_sources, generation_attempts, topic_generation_jobs, topic_sources, generation_provider_limits, email_suppressions, email_provider_events, delivery_dispatches, email_provider_limits, development_mail_users, auth_tokens, auth_rate_limits, letter_deliveries, letter_revisions, letters, topics, subscription_schedules, subscriptions, users");
         clock.now.set(MONDAY); provider.reset();
         userId = account("student@example.com", true);
         a = letter("A", 1000, "## 핵심 설명\n원본 설명\n## 꼬리 질문과 답변\n자연스러운 질문과 답변\n```java\nint value = 42;\n```\n| 분류 | 설명 |\n| --- | --- |\n| 배열 | 인덱스 |\n## 추가 학습 자료\n[자료](https://example.com/docs)");
@@ -446,7 +446,7 @@ class EmailDeliveryIntegrationTest {
         mvc.perform(post("/api/dev/email/send-next").with(user(principal(userId)))).andExpect(status().isForbidden());
     }
     @Test void oversizedContentIsPermanentRenderFailureWithoutProviderCall() {
-        jdbc.execute("TRUNCATE auth_mail_requests, recipient_suppressions, llm_daily_usage, scheduled_delivery_targets, scheduled_job_runs, development_generation_topics, generation_calls, generation_sources, generation_attempts, topic_generation_jobs, topic_sources, generation_provider_limits, email_provider_events, delivery_dispatches, letter_deliveries, letter_revisions, letters, topics");
+        jdbc.execute("TRUNCATE llm_attempt_budgets, auth_mail_requests, recipient_suppressions, llm_daily_usage, scheduled_delivery_targets, scheduled_job_runs, development_generation_topics, generation_calls, generation_sources, generation_attempts, topic_generation_jobs, topic_sources, generation_provider_limits, email_provider_events, delivery_dispatches, letter_deliveries, letter_revisions, letters, topics");
         letter("큰 본문", 1000, "x".repeat(200001));
         var first = send();
         assertThat(first.status()).isEqualTo("FAILED"); assertThat(first.failureKind()).isEqualTo("PERMANENT");

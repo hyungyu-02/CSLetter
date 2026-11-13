@@ -59,7 +59,7 @@ class GenerationIntegrationTest {
     UUID a,b,user;
     static Instant NOW=Instant.parse("2026-10-11T23:00:00Z");
     @BeforeEach void resetDb(){
-        jdbc.execute("TRUNCATE auth_mail_requests, recipient_suppressions, llm_daily_usage, scheduled_delivery_targets, scheduled_job_runs, development_generation_topics, generation_calls, generation_sources, generation_attempts, topic_generation_jobs, topic_sources, generation_provider_limits, email_suppressions, email_provider_events, delivery_dispatches, email_provider_limits, development_mail_users, auth_tokens, auth_rate_limits, letter_deliveries, letter_revisions, letters, topics, subscription_schedules, subscriptions, users");
+        jdbc.execute("TRUNCATE llm_attempt_budgets, auth_mail_requests, recipient_suppressions, llm_daily_usage, scheduled_delivery_targets, scheduled_job_runs, development_generation_topics, generation_calls, generation_sources, generation_attempts, topic_generation_jobs, topic_sources, generation_provider_limits, email_suppressions, email_provider_events, delivery_dispatches, email_provider_limits, development_mail_users, auth_tokens, auth_rate_limits, letter_deliveries, letter_revisions, letters, topics, subscription_schedules, subscriptions, users");
         clock.now.set(NOW);llm.reset();
         when(source.retrieve(any())).thenAnswer(call->new FixtureSourceRetriever(clock).retrieve(call.getArgument(0)));
         a=topic("Deque 질문 A",1000,true);b=topic("Deque 질문 B",2000,true);
@@ -151,7 +151,7 @@ class GenerationIntegrationTest {
         mvc.perform(get("/api/dev/generation/topics/"+id).with(user(principal))).andExpect(status().isOk()).andExpect(jsonPath("$.job.status").value("SUCCEEDED"));
         mvc.perform(get("/api/dev/generation/topics/"+id+"/revision").with(user(principal))).andExpect(status().isOk()).andExpect(jsonPath("$.revision").value(1));
     }
-    @Test void flywayVersionsValidateAndGenerationForeignKeysExist(){assertThat(jdbc.queryForList("SELECT version FROM flyway_schema_history WHERE success ORDER BY installed_rank",String.class)).containsExactly("1","2","3","4","5","6","7");assertThatThrownBy(()->jdbc.update("INSERT INTO topic_generation_jobs(topic_id) VALUES(?)",UUID.randomUUID())).isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);}
+    @Test void flywayVersionsValidateAndGenerationForeignKeysExist(){assertThat(jdbc.queryForList("SELECT version FROM flyway_schema_history WHERE success ORDER BY installed_rank",String.class)).containsExactly("1","2","3","4","5","6","7","8");assertThatThrownBy(()->jdbc.update("INSERT INTO topic_generation_jobs(topic_id) VALUES(?)",UUID.randomUUID())).isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);}
     @Test void webResearchBypassesHtmlDownloadAndPublishesWithStoredEvidence() {
         enableResearch();
         llm.handler=r->r.role().equals("RESEARCHER")?researchResponse():llm.original(r);

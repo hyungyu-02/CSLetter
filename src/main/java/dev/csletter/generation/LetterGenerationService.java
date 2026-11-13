@@ -46,11 +46,11 @@ public class LetterGenerationService {
                 context=new Context(claim.question(),claim.category(),List.copyOf(retrieved),claim.feedback());
             }
             stage="WRITER";
-            var request=writer.request(context);store.callStarted(claim,request);
+            var request=writer.request(context).forAttempt(claim.attemptId());store.callStarted(claim,request);
             var output=provider.complete(request);store.callReceived(claim,"WRITER",output);
             var raw=GenerationJson.usable(output); Draft draft=GenerationJson.draft(raw);store.draft(claim,raw);
             stage="REVIEWER";
-            request=reviewer.request(context,draft);store.callStarted(claim,request);
+            request=reviewer.request(context,draft).forAttempt(claim.attemptId());store.callStarted(claim,request);
             output=provider.complete(request);store.callReceived(claim,"REVIEWER",output);
             raw=GenerationJson.usable(output);Review review=GenerationJson.review(raw);store.review(claim,raw);
             stage="REVIEW";

@@ -59,7 +59,7 @@ class SchedulerIntegrationTest {
     @MockitoBean(name="sourceRetriever") SourceRetriever source;
     static final Instant MON02=Instant.parse("2026-10-11T17:00:00Z"), MON08=Instant.parse("2026-10-11T23:00:00Z");
     @BeforeEach void reset(){
-        jdbc.execute("TRUNCATE auth_mail_requests, recipient_suppressions, llm_daily_usage, scheduled_delivery_targets, scheduled_job_runs, development_generation_topics, generation_calls, generation_sources, generation_attempts, topic_generation_jobs, topic_sources, generation_provider_limits, email_suppressions, email_provider_events, delivery_dispatches, email_provider_limits, development_mail_users, auth_tokens, auth_rate_limits, letter_deliveries, letter_revisions, letters, topics, subscription_schedules, subscriptions, users");
+        jdbc.execute("TRUNCATE llm_attempt_budgets, auth_mail_requests, recipient_suppressions, llm_daily_usage, scheduled_delivery_targets, scheduled_job_runs, development_generation_topics, generation_calls, generation_sources, generation_attempts, topic_generation_jobs, topic_sources, generation_provider_limits, email_suppressions, email_provider_events, delivery_dispatches, email_provider_limits, development_mail_users, auth_tokens, auth_rate_limits, letter_deliveries, letter_revisions, letters, topics, subscription_schedules, subscriptions, users");
         clock.now.set(MON02);mail.reset();llm.reset();
         when(source.retrieve(any())).thenAnswer(c->new FixtureSourceRetriever(clock).retrieve(c.getArgument(0)));
     }
@@ -75,7 +75,40 @@ class SchedulerIntegrationTest {
     @ParameterizedTest @ValueSource(strings={"2026-10-16T17:00:00Z","2026-10-17T17:00:00Z"}) void weekendsHaveNoNewGeneration(String time){topic(1000,true);at(Instant.parse(time));automation.generation();assertThat(count("scheduled_job_runs")).isZero();assertThat(llm.calls).isEmpty();}
     @Test void lateStartupNeverCreatesMissedSlots(){topic(1000,true);letter(2000);user(DayOfWeek.MONDAY);at(MON08.plusSeconds(3600));automation.generation();automation.delivery();automation.recover();assertThat(count("scheduled_job_runs")).isZero();assertThat(count("letter_deliveries")).isZero();}
     @Test void notBeforeScheduleOrOutsideAdmissionMinute(){topic(1000,true);at(MON02.minusSeconds(1));automation.generation();at(MON02.plusSeconds(60));automation.generation();assertThat(count("scheduled_job_runs")).isZero();}
-    @Test void sourceLessTopicDoesNotInventSourcesAndLaterPublishedLetterStillCannotSkipGap(){UUID gap=topic(1000,false);topic(2000,true);automation.generation();assertThat(count("letters")).isEqualTo(1);assertThat(count("topic_generation_jobs")).isEqualTo(1);UUID u=user(DayOfWeek.MONDAY);at(MON08);automation.delivery();assertThat(mail.keys).isEmpty();assertThat(count("letter_deliveries")).isZero();assertThat(topics.findById(gap).orElseThrow().getStatus()).isEqualTo(TopicStatus.PENDING);}
+    @Test void sourceLessGapStopsAutomaticGenerationInsteadOfSpendingOnLaterTopics(){UUID gap=topic(1000,false);topic(2000,true);automation.generation();assertThat(count("letters")).isZero();assertThat(count("topic_generation_jobs")).isZero();assertThat(llm.calls).isEmpty();assertThat(jdbc.queryForObject("SELECT result_code FROM scheduled_job_runs",String.class)).isEqualTo("MISSING_SOURCES");assertThat(topics.findById(gap).orElseThrow().getStatus()).isEqualTo(TopicStatus.PENDING);}
+    @Test void earlierTopicBackoffPrevents0200FromStartingALaterTopic() {
+        UUID first=topic(1000,true),later=topic(2000,true);
+        at(MON02.minusSeconds(30));generationFailure();generation.generate(first);
+        at(MON02);automation.generation();
+        assertThat(jdbc.queryForObject("SELECT result_code FROM scheduled_job_runs",String.class)).isEqualTo("NOT_READY");
+        assertThat(llm.calls).hasSize(1);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM topic_generation_jobs WHERE topic_id=?",Integer.class,later)).isZero();
+        at(MON02.plusSeconds(30));llm.reset();automation.recover();
+        assertThat(genState(first)).isEqualTo("SUCCEEDED");
+        assertThat(count("letters")).isEqualTo(1);
+        assertThat(llm.calls).hasSize(2);
+    }
+    @Test void recoveryDoesNotSpendOnLaterWaitingJobWhileEarlierGapIsNotDue() {
+        UUID first=topic(1000,true),later=topic(2000,true);
+        generationFailure();generation.generate(first);generation.generate(later);
+        jdbc.update("UPDATE topic_generation_jobs SET retry_at=? WHERE topic_id=?",Timestamp.from(MON02.plusSeconds(120)),first);
+        at(MON02.plusSeconds(60));llm.reset();automation.recover();
+        assertThat(llm.calls).isEmpty();assertThat(genState(later)).isEqualTo("WAITING");
+        at(MON02.plusSeconds(120));automation.recover();
+        assertThat(genState(first)).isEqualTo("SUCCEEDED");assertThat(genState(later)).isEqualTo("WAITING");
+        automation.recover();assertThat(genState(later)).isEqualTo("SUCCEEDED");
+    }
+    @Test void recoveryOfBoundLaterRunWaitsForEarlierGapInsteadOfBypassingPriority() {
+        UUID later=topic(2000,true);
+        jobs.begin("GENERATION").orElseThrow();
+        UUID first=topic(1000,true);
+        at(MON02.plusSeconds(901));automation.recover();
+        assertThat(llm.calls).isEmpty();
+        assertThat(jdbc.queryForObject("SELECT result_code FROM scheduled_job_runs",String.class)).isEqualTo("WAITING_FOR_EARLIER_TOPIC");
+        generation.generate(first);
+        at(clock.instant().plusSeconds(30));automation.recover();
+        assertThat(genState(later)).isEqualTo("SUCCEEDED");
+    }
     @Test void missingSourcesAndNoTopicsHaveDistinctResults(){topic(1000,false);automation.generation();assertThat(jdbc.queryForObject("SELECT result_code FROM scheduled_job_runs",String.class)).isEqualTo("MISSING_SOURCES");assertThat(llm.calls).isEmpty();jdbc.update("DELETE FROM scheduled_job_runs");jdbc.update("DELETE FROM topics");automation.generation();assertThat(jdbc.queryForObject("SELECT result_code FROM scheduled_job_runs",String.class)).isEqualTo("NO_TOPICS");}
     @Test void waitingGenerationUsesBackoffAndRecoveryDoesNotCreateFreshTopics(){UUID t=topic(1000,true);topic(2000,true);generationFailure();automation.generation();assertThat(genState(t)).isEqualTo("WAITING");at(MON02.plusSeconds(59));automation.recover();assertThat(llm.calls).hasSize(1);at(MON02.plusSeconds(60));llm.reset();automation.recover();assertThat(genState(t)).isEqualTo("SUCCEEDED");assertThat(count("letters")).isEqualTo(1);}
     @Test void fourFailuresDeferFor24HoursThenNewCycle(){UUID t=topic(1000,true);generationFailure();automation.generation();for(int i=0;i<3;i++){at(jdbc.queryForObject("SELECT retry_at FROM topic_generation_jobs WHERE topic_id=?",Timestamp.class,t).toInstant());automation.recover();}assertThat(genState(t)).isEqualTo("DEFERRED");assertThat(count("generation_attempts")).isEqualTo(4);Instant due=jdbc.queryForObject("SELECT retry_at FROM topic_generation_jobs WHERE topic_id=?",Timestamp.class,t).toInstant();at(due.minusSeconds(1));automation.recover();assertThat(count("generation_attempts")).isEqualTo(4);at(due);llm.reset();automation.recover();assertThat(genState(t)).isEqualTo("SUCCEEDED");assertThat(jdbc.queryForObject("SELECT cycle FROM topic_generation_jobs",Integer.class)).isEqualTo(2);}
@@ -214,7 +247,7 @@ class SchedulerIntegrationTest {
         db.update("INSERT INTO letter_deliveries(id,user_id,letter_id,revision_id,scheduled_at,status,attempt_count,sent_at,created_at) VALUES(?,?,?,?,?,'SENT',1,?,?)",d,u,l,r,Timestamp.from(MON08),Timestamp.from(MON08),Timestamp.from(MON08));
         db.update("INSERT INTO email_suppressions(user_id,reason,created_at) VALUES(?,'BOUNCED',?)",u,Timestamp.from(MON02));
         var current=org.flywaydb.core.Flyway.configure().dataSource(pg.getJdbcUrl(),pg.getUsername(),pg.getPassword()).schemas(schema).defaultSchema(schema).load();
-        assertThat(current.migrate().migrationsExecuted).isEqualTo(3);current.validate();
+        assertThat(current.migrate().migrationsExecuted).isEqualTo(4);current.validate();
         assertThat(db.queryForObject("SELECT revision_id FROM letter_deliveries WHERE id=? AND status='SENT'",UUID.class,d)).isEqualTo(r);
         assertThat(db.queryForObject("SELECT status FROM subscriptions WHERE user_id=?",String.class,u)).isEqualTo("PAUSED");
         assertThat(db.queryForObject("SELECT content_markdown FROM letter_revisions WHERE id=?",String.class,r)).isEqualTo("Original markdown");

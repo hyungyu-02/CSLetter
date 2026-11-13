@@ -32,7 +32,7 @@ public class WebResearch {
             SourcePolicy.validate(ref.url());
             if (ref.fixtureKey() != null) throw new GenerationFailure("FIXTURE_NOT_ALLOWED_FOR_LIVE_GENERATION", false);
         }
-        var request = request(claim);
+        var request = request(claim).forAttempt(claim.attemptId());
         store.callStarted(claim, request);
         var response = provider.complete(request);
         store.callReceived(claim, "RESEARCHER", response);

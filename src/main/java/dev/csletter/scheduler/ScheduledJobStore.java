@@ -99,6 +99,15 @@ public class ScheduledJobStore {
         if(environment.matchesProfiles("prod")) return jdbc.queryForList("SELECT t.id FROM topics t WHERE NOT EXISTS(SELECT 1 FROM development_generation_topics d WHERE d.topic_id=t.id) AND NOT EXISTS(SELECT 1 FROM topic_sources s WHERE s.topic_id=t.id AND s.fixture_key IS NOT NULL)",UUID.class);
         return null;
     }
+    public Optional<UUID> recoverableGenerationTopic() {
+        return generation.nextSourcedTopic(generationScope()).filter(id -> jdbc.queryForObject(
+                "SELECT count(*) FROM topic_generation_jobs WHERE topic_id=? AND status IN ('WAITING','DEFERRED','PROCESSING')",Long.class,id)>0);
+    }
+    public boolean generationMayRun(UUID topic) {
+        // 공개·보관된 예약 대상은 execute에서 기존 완료 처리를 이어갑니다.
+        if (jdbc.queryForObject("SELECT count(*) FROM topics t WHERE t.id=? AND (t.status='ARCHIVED' OR EXISTS(SELECT 1 FROM letters l WHERE l.topic_id=t.id))",Long.class,topic)>0) return true;
+        return generation.firstIncompleteTopic(generationScope()).filter(topic::equals).isPresent();
+    }
     private String emptyGenerationCode() {
         var scope=generationScope();
         if(scope!=null && scope.isEmpty()) return "NO_TOPICS_IN_SCOPE";
@@ -106,8 +115,9 @@ public class ScheduledJobStore {
         Object[] args=scope==null?new Object[0]:scope.toArray();
         long count=jdbc.queryForObject("SELECT count(*) FROM topics t WHERE t.status IN ('PENDING','DEFERRED') AND NOT EXISTS(SELECT 1 FROM letters l WHERE l.topic_id=t.id)"+restriction,Long.class,args);
         if(count==0) return "NO_TOPICS";
-        long sourced=jdbc.queryForObject("SELECT count(*) FROM topics t WHERE t.status IN ('PENDING','DEFERRED') AND NOT EXISTS(SELECT 1 FROM letters l WHERE l.topic_id=t.id) AND EXISTS(SELECT 1 FROM topic_sources s WHERE s.topic_id=t.id)"+restriction,Long.class,args);
-        return sourced==0?"MISSING_SOURCES":"NOT_READY";
+        var first=generation.firstIncompleteTopic(scope);
+        boolean sourced=first.isPresent() && jdbc.queryForObject("SELECT count(*) FROM topic_sources WHERE topic_id=?",Long.class,first.get())>0;
+        return sourced?"NOT_READY":"MISSING_SOURCES";
     }
     static Timestamp ts(Instant value){return Timestamp.from(value);}
     static Instant at(Object value){return ((Timestamp)value).toInstant();}

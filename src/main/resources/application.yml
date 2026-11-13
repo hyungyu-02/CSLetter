@@ -65,7 +65,7 @@ csletter:
     timeout-seconds: ${LETTER_LLM_TIMEOUT_SECONDS:60}
     max-output-tokens: ${LETTER_LLM_MAX_OUTPUT_TOKENS:6000}
     calls-enabled: ${OPENAI_CALLS_ENABLED:false}
-    daily-call-limit: ${OPENAI_DAILY_CALL_LIMIT:20}
+    daily-call-limit: ${OPENAI_DAILY_CALL_LIMIT:24}
   email:
     provider: ${LETTER_MAIL_PROVIDER:disabled}
     api-key: ${RESEND_API_KEY:}

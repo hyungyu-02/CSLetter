@@ -52,7 +52,7 @@ class DomainIntegrationTest {
     @BeforeEach
     void resetDatabase() {
         // Testcontainers가 생성한 전용 DB에서만 실행합니다. Flyway 이력은 유지합니다.
-        jdbc.execute("TRUNCATE auth_mail_requests, recipient_suppressions, llm_daily_usage, scheduled_delivery_targets, scheduled_job_runs, development_generation_topics, generation_calls, generation_sources, generation_attempts, topic_generation_jobs, topic_sources, generation_provider_limits, email_suppressions, email_provider_events, delivery_dispatches, email_provider_limits, development_mail_users, letter_deliveries, letter_revisions, letters, topics, subscription_schedules, subscriptions, users");
+        jdbc.execute("TRUNCATE llm_attempt_budgets, auth_mail_requests, recipient_suppressions, llm_daily_usage, scheduled_delivery_targets, scheduled_job_runs, development_generation_topics, generation_calls, generation_sources, generation_attempts, topic_generation_jobs, topic_sources, generation_provider_limits, email_suppressions, email_provider_events, delivery_dispatches, email_provider_limits, development_mail_users, letter_deliveries, letter_revisions, letters, topics, subscription_schedules, subscriptions, users");
         userId = createUser("student@example.com");
     }
 
@@ -447,7 +447,7 @@ class DomainIntegrationTest {
     @Test
     void flywayAndHealthAreVerifiedAgainstRealPostgres() {
         assertThat(jdbc.queryForList("select version from flyway_schema_history where success order by installed_rank", String.class))
-                .containsExactly("1", "2", "3", "4", "5", "6", "7");
+                .containsExactly("1", "2", "3", "4", "5", "6", "7", "8");
         var response = http.getForEntity("/actuator/health", String.class);
         assertThat(response.getStatusCode().value()).isEqualTo(200);
         assertThat(response.getBody()).contains("\"status\":\"UP\"");
