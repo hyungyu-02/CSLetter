@@ -81,18 +81,7 @@ public class AutomationService {
         safely("RECOVERY_RUNS",()->{for(var id:jobs.resumable()) safely("RECOVERY_RUN",()->jobs.claim(id).ifPresent(this::execute));});
         safely("RECOVERY_GENERATION",()->{
             if(llm.name().equals("disabled")) return;
-            var scope=jobs.generationScope();
-            if(scope!=null && scope.isEmpty()) return;
-            String restriction=scope==null?"":" AND j.topic_id IN ("+String.join(",",Collections.nCopies(scope.size(),"?"))+")";
-            var args=new ArrayList<Object>(List.of(ts(clock.instant()),ts(clock.instant().minusSeconds(600))));
-            if(scope!=null) args.addAll(scope);
-            var ids=jdbc.queryForList("""
-                SELECT j.topic_id FROM topic_generation_jobs j JOIN topics t ON t.id=j.topic_id
-                WHERE t.status IN ('PENDING','DEFERRED') AND NOT EXISTS(SELECT 1 FROM letters l WHERE l.topic_id=t.id)
-                AND EXISTS(SELECT 1 FROM topic_sources s WHERE s.topic_id=t.id)
-                AND ((j.status IN ('WAITING','DEFERRED') AND j.retry_at<=?) OR (j.status='PROCESSING' AND j.started_at<=?))
-                """+restriction+" ORDER BY t.sort_order,t.id LIMIT 25",UUID.class,args.toArray());
-            for(var id:ids) safely("RECOVERY_GENERATION_MEMBER",()->generation.generate(id));
+            jobs.recoverableGenerationTopic().ifPresent(generation::generate);
         });
     }
     private void execute(Run run) {
@@ -100,6 +89,7 @@ public class AutomationService {
             if(run.kind().equals("GENERATION")) {
                 if(llm.name().equals("disabled")){jobs.release(run,"PROVIDER_DISABLED");return;}
                 if(!jobs.refresh(run)) return;
+                if(!jobs.generationMayRun(run.topic())) {jobs.release(run,"WAITING_FOR_EARLIER_TOPIC");return;}
                 var result=generation.generate(run.topic());
                 String state=(String)((Map<?,?>)result.get("job")).get("status");
                 if(result.get("topicStatus").equals("ARCHIVED")) jobs.complete(run,"GENERATION_TOPIC_ARCHIVED");

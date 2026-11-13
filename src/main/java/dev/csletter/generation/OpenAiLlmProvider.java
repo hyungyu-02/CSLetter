@@ -8,6 +8,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.*;
 import java.util.concurrent.*;
+import java.util.function.Consumer;
 
 public class OpenAiLlmProvider implements LlmProvider {
     private final HttpClient client;
@@ -16,17 +17,20 @@ public class OpenAiLlmProvider implements LlmProvider {
     private final ObjectMapper json;
     private final Duration timeout;
     private final int maxOutput;
-    private final Runnable beforeCall;
+    private final Consumer<Request> beforeCall;
     public OpenAiLlmProvider(HttpClient client, URI endpoint, String apiKey, ObjectMapper json, Duration timeout, int maxOutput) {
         this(client,endpoint,apiKey,json,timeout,maxOutput,()->{});
     }
     public OpenAiLlmProvider(HttpClient client, URI endpoint, String apiKey, ObjectMapper json, Duration timeout, int maxOutput, Runnable beforeCall) {
+        this(client,endpoint,apiKey,json,timeout,maxOutput,request -> beforeCall.run());
+    }
+    public OpenAiLlmProvider(HttpClient client, URI endpoint, String apiKey, ObjectMapper json, Duration timeout, int maxOutput, Consumer<Request> beforeCall) {
         this.client = client; this.endpoint = endpoint; this.apiKey = apiKey; this.json = json; this.timeout = timeout; this.maxOutput = maxOutput;
         this.beforeCall=beforeCall;
     }
     @Override public String name() { return "openai"; }
     @Override public Response complete(Request request) {
-        beforeCall.run();
+        beforeCall.accept(request);
         try {
             var body = new LinkedHashMap<String,Object>(Map.of("model", request.model(), "store", false, "max_output_tokens", maxOutput,
                     "input", List.of(Map.of("role", "system", "content", request.system()), Map.of("role", "user", "content", request.input())),

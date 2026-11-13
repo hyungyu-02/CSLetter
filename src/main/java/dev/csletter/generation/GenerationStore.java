@@ -21,8 +21,10 @@ public class GenerationStore {
     private final ObjectMapper json;
     private final Clock clock;
     private final LlmProvider provider;
-    public GenerationStore(TopicRepository topics, LetterRepository letters, CurriculumService curriculum, JdbcTemplate jdbc, ObjectMapper json, Clock clock, LlmProvider provider) {
-        this.topics = topics; this.letters = letters; this.curriculum = curriculum; this.jdbc = jdbc; this.json = json; this.clock = clock; this.provider = provider;
+    private final LlmCallBudget budget;
+    private final ResearchProperties research;
+    public GenerationStore(TopicRepository topics, LetterRepository letters, CurriculumService curriculum, JdbcTemplate jdbc, ObjectMapper json, Clock clock, LlmProvider provider, LlmCallBudget budget, ResearchProperties research) {
+        this.topics = topics; this.letters = letters; this.curriculum = curriculum; this.jdbc = jdbc; this.json = json; this.clock = clock; this.provider = provider; this.budget=budget; this.research=research;
     }
     public UUID addSource(UUID topicId, String url, String fixtureKey) {
         SourcePolicy.validate(url);
@@ -34,8 +36,17 @@ public class GenerationStore {
     }
     public Optional<UUID> nextTopic() { return nextTopic(null); }
     public Optional<UUID> nextTopic(List<UUID> allowed) { return nextTopic(allowed, false); }
-    /** 스케줄러는 등록된 Source가 있는 후보만 선택합니다. 기존 수동 선택 정책은 유지합니다. */
-    public Optional<UUID> nextSourcedTopic(List<UUID> allowed) { return nextTopic(allowed, true); }
+    /** 자동화는 앞선 공백이 대기 중이거나 Source가 없어도 뒤 주제로 넘어가지 않습니다. */
+    public Optional<UUID> nextSourcedTopic(List<UUID> allowed) {
+        return firstIncompleteTopic(allowed).flatMap(id -> nextTopic(List.of(id),true));
+    }
+    public Optional<UUID> firstIncompleteTopic(List<UUID> allowed) {
+        if (allowed != null && allowed.isEmpty()) return Optional.empty();
+        String restriction=allowed==null?"":" AND t.id IN ("+String.join(",",Collections.nCopies(allowed.size(),"?"))+")";
+        Object[] args=allowed==null?new Object[0]:allowed.toArray();
+        return jdbc.queryForList("SELECT t.id FROM topics t WHERE t.status IN ('PENDING','DEFERRED') AND NOT EXISTS(SELECT 1 FROM letters l WHERE l.topic_id=t.id)"
+                +restriction+" ORDER BY t.sort_order,t.id LIMIT 1",UUID.class,args).stream().findFirst();
+    }
     private Optional<UUID> nextTopic(List<UUID> allowed, boolean sourced) {
         if (allowed != null && allowed.isEmpty()) return Optional.empty();
         String restriction = allowed == null ? "" : " AND t.id IN (" + String.join(",", Collections.nCopies(allowed.size(), "?")) + ") ";
@@ -62,6 +73,7 @@ public class GenerationStore {
             if (now.isBefore(at(row.get("started_at")).plus(Duration.ofMinutes(10)))) return Optional.empty();
             jdbc.update("UPDATE generation_attempts SET status='ABANDONED',completed_at=?,failure_stage='RECOVERY',failure_code='LEASE_EXPIRED' WHERE id=? AND status='PROCESSING'", ts(now), row.get("lease_token"));
             jdbc.update("UPDATE generation_calls SET status='UNKNOWN',failure_code='LEASE_EXPIRED' WHERE attempt_id=? AND status='STARTED'", row.get("lease_token"));
+            budget.release((UUID)row.get("lease_token"));
             failJob(topic, row, "RECOVERY", new GenerationFailure("LEASE_EXPIRED", true), now);
             row = job(topicId); status = (String) row.get("status");
         }
@@ -76,6 +88,12 @@ public class GenerationStore {
         var previous = jdbc.queryForList("SELECT (CASE WHEN rule_issues IS NOT NULL AND rule_issues<>'[]'::jsonb THEN rule_issues ELSE COALESCE(review,'[]'::jsonb) END)::text FROM generation_attempts WHERE topic_id=? ORDER BY cycle DESC,attempt DESC LIMIT 1", String.class, topicId);
         JsonNode feedback = previous.isEmpty() ? json.createArrayNode() : tree(previous.getFirst());
         jdbc.update("INSERT INTO generation_attempts(id,topic_id,cycle,attempt,question,category,status,started_at) VALUES(?,?,?,?,?,?,'PROCESSING',?)", id, topicId, row.get("cycle"), attempt, topic.getQuestion(), topic.getCategory(), ts(now));
+        if (provider.name().equals("openai") && !budget.allocate(id,research.enabled(provider)?3:2)) {
+            jdbc.update("DELETE FROM generation_attempts WHERE id=?",id);
+            jdbc.update("UPDATE topic_generation_jobs SET status='WAITING',lease_token=NULL,started_at=NULL,retry_at=?,failure_stage='BUDGET',failure_code=? WHERE topic_id=?",
+                    ts(budget.retryAt()),budget.blockedCode(),topicId);
+            return Optional.empty();
+        }
         jdbc.update("UPDATE topic_generation_jobs SET status='PROCESSING',attempt_count=?,lease_token=?,started_at=?,completed_at=NULL,retry_at=NULL,failure_stage=NULL,failure_code=NULL WHERE topic_id=?", attempt,id,ts(now),topicId);
         var refs = jdbc.query("SELECT id,url,fixture_key FROM topic_sources WHERE topic_id=? ORDER BY url", (r,n) -> new SourceRef(r.getObject(1,UUID.class), r.getString(2), r.getString(3)), topicId);
         return Optional.of(new Claim(id, topicId, topic.getQuestion(), topic.getCategory(), List.copyOf(refs), feedback));
@@ -113,6 +131,7 @@ public class GenerationStore {
         if (topic.getStatus() == TopicStatus.ARCHIVED || letters.findByTopicId(claim.topicId()).isPresent()) {
             jdbc.update("UPDATE generation_attempts SET status='FAILED',completed_at=?,failure_stage='DB_SAVE',failure_code='TOPIC_CHANGED' WHERE id=?",ts(clock.instant()),claim.attemptId());
             jdbc.update("UPDATE topic_generation_jobs SET status='CANCELLED',lease_token=NULL,completed_at=?,failure_stage='DB_SAVE',failure_code='TOPIC_CHANGED' WHERE topic_id=?",ts(clock.instant()),claim.topicId());
+            budget.release(claim.attemptId());
             return false;
         }
         // Rule/Reviewer의 PASS 증거를 같은 트랜잭션에서 확인합니다. 초안은 Letter가 아닙니다.
@@ -124,6 +143,7 @@ public class GenerationStore {
         letters.flush();
         jdbc.update("UPDATE generation_attempts SET status='PASSED',completed_at=? WHERE id=?",ts(clock.instant()),claim.attemptId());
         jdbc.update("UPDATE topic_generation_jobs SET status='SUCCEEDED',lease_token=NULL,completed_at=?,letter_id=?,retry_at=NULL,failure_stage=NULL,failure_code=NULL WHERE topic_id=?",ts(clock.instant()),letter.getId(),claim.topicId());
+        budget.release(claim.attemptId());
         return true;
     }
     public void fail(Claim claim, String stage, GenerationFailure failure) {
@@ -132,6 +152,7 @@ public class GenerationStore {
         jdbc.update("UPDATE generation_attempts SET status='FAILED',completed_at=?,failure_stage=?,failure_code=? WHERE id=?",ts(clock.instant()),stage,failure.getMessage(),claim.attemptId());
         jdbc.update("UPDATE generation_calls SET status='FAILED',failure_code=? WHERE attempt_id=? AND role=?",failure.getMessage(),claim.attemptId(),stage);
         failJob(topic, job(claim.topicId()),stage,failure,clock.instant());
+        budget.release(claim.attemptId());
         if (failure.getMessage().equals("LLM_RATE_LIMIT")) jdbc.update("INSERT INTO generation_provider_limits(provider,retry_at) VALUES(?,?) ON CONFLICT(provider) DO UPDATE SET retry_at=GREATEST(generation_provider_limits.retry_at,EXCLUDED.retry_at)",provider.name(),ts(clock.instant().plus(failure.retryAfter())));
     }
     private void failJob(Topic topic, Map<String,Object> row, String stage, GenerationFailure failure, Instant now) {

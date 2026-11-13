@@ -24,7 +24,7 @@ public class GenerationConfig {
             case "openai" -> {
                 if(environment.matchesProfiles("local") || settings.apiKey().isBlank() || settings.writerModel().isBlank() || settings.reviewerModel().isBlank()
                         || settings.writerModel().length()>128 || settings.reviewerModel().length()>128) throw new IllegalArgumentException("Explicit nonlocal OpenAI key and models required");
-                yield new OpenAiLlmProvider(HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build(),URI.create("https://api.openai.com/v1/responses"),settings.apiKey(),json,Duration.ofSeconds(settings.timeoutSeconds()),settings.maxOutputTokens(),budget::reserve);
+                yield new OpenAiLlmProvider(HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build(),URI.create("https://api.openai.com/v1/responses"),settings.apiKey(),json,Duration.ofSeconds(settings.timeoutSeconds()),settings.maxOutputTokens(),request -> budget.consume(request.attemptId()));
             }
             case "disabled" -> new LlmProvider() {
                 public String name(){return "disabled";}

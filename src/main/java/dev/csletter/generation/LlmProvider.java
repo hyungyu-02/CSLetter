@@ -2,15 +2,20 @@ package dev.csletter.generation;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import java.util.List;
+import java.util.UUID;
 
 public interface LlmProvider {
     String name();
     Response complete(Request request);
     record WebSearchOptions(int maxToolCalls, int timeoutSeconds) {}
-    record Request(String role, String model, String promptVersion, String system, String input, JsonNode schema, WebSearchOptions webSearch) {
-        public Request(String role, String model, String promptVersion, String system, String input, JsonNode schema) {
-            this(role, model, promptVersion, system, input, schema, null);
+    record Request(String role, String model, String promptVersion, String system, String input, JsonNode schema, WebSearchOptions webSearch, UUID attemptId) {
+        public Request(String role, String model, String promptVersion, String system, String input, JsonNode schema, WebSearchOptions webSearch) {
+            this(role, model, promptVersion, system, input, schema, webSearch, null);
         }
+        public Request(String role, String model, String promptVersion, String system, String input, JsonNode schema) {
+            this(role, model, promptVersion, system, input, schema, null, null);
+        }
+        public Request forAttempt(UUID id) { return new Request(role,model,promptVersion,system,input,schema,webSearch,id); }
         @Override public String toString() { return "LlmRequest[role=" + role + ", input=redacted]"; }
     }
     record Usage(Long input, Long cachedInput, Long output) {}
