@@ -12,7 +12,7 @@
 .letter-title { font-weight:650; font-size:15px; line-height:1.5; overflow-wrap:anywhere; }
 .letter-meta { color:var(--muted); font-size:12px; }
 .empty-state { padding:28px 0 4px; color:var(--muted); font-size:14px; text-align:center; }
-#status[data-tone=error] { color:var(--danger); }
+#login { margin-top:16px; }
 .reader-layout { max-width:760px; margin:40px auto 80px; padding:0 24px; }
 .reader-layout>.back-link { margin:0 0 12px; }
 .reader { padding:48px; }
