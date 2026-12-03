@@ -5,12 +5,8 @@ import dev.csletter.auth.AuthProperties;
 import dev.csletter.delivery.DeliveryPlan;
 import java.time.Instant;
 import java.util.*;
-import org.commonmark.ext.gfm.tables.TablesExtension;
-import org.commonmark.parser.Parser;
-import org.commonmark.renderer.html.HtmlRenderer;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Entities;
-import org.jsoup.safety.Safelist;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -23,26 +19,17 @@ public class LetterEmailRenderer {
     private final UnsubscribeTokens tokens;
     private final String template;
     private final EmailLayout layout = new EmailLayout();
-    private final Parser markdown;
-    private final HtmlRenderer html;
-    private final Safelist allowed = Safelist.none()
-            .addTags("p", "a", "strong", "em", "code", "pre", "ul", "ol", "li", "blockquote", "h1", "h2", "h3", "h4", "hr", "br", "table", "thead", "tbody", "tr", "th", "td")
-            .addAttributes("a", "href", "title").addProtocols("a", "href", "https");
-    public LetterEmailRenderer(ObjectMapper json, EmailProperties properties, AuthProperties auth, UnsubscribeTokens tokens) throws Exception {
-        this.json = json; this.properties = properties; this.auth = auth; this.tokens = tokens;
+    private final SafeMarkdown markdown;
+    public LetterEmailRenderer(ObjectMapper json, EmailProperties properties, AuthProperties auth, UnsubscribeTokens tokens, SafeMarkdown markdown) throws Exception {
+        this.json = json; this.properties = properties; this.auth = auth; this.tokens = tokens; this.markdown = markdown;
         template = EmailLayout.read("email/letter.html");
-        var extensions = List.of(TablesExtension.builder().maxCells(10000).build());
-        markdown = Parser.builder().extensions(extensions).build();
-        html = HtmlRenderer.builder().extensions(extensions).escapeHtml(true).sanitizeUrls(true).build();
     }
     public String render(DeliveryPlan plan, String recipient, Instant now) {
         try {
-            if (plan.contentMarkdown().length() > 200_000) throw new IllegalArgumentException("Letter too large");
             if (properties.from().contains("\r") || properties.from().contains("\n")) throw new IllegalArgumentException("Invalid sender");
             new jakarta.mail.internet.InternetAddress(properties.from(), true).validate();
             String title = plan.title().replaceAll("[\\r\\n\\x00]", " ");
-            String clean = Jsoup.clean(html.render(markdown.parse(plan.contentMarkdown())), "", allowed,
-                    new org.jsoup.nodes.Document.OutputSettings().prettyPrint(false));
+            String clean = markdown.toHtml(plan.contentMarkdown());
             var body = Jsoup.parseBodyFragment(clean).body();
             body.select("h1,h2,h3,h4").attr("style", "font-size:20px;line-height:1.5;margin:24px 0 12px;color:#202332;letter-spacing:-0.5px;");
             body.select("p,ul,ol").attr("style", "margin:0 0 16px;");
@@ -58,6 +45,7 @@ public class LetterEmailRenderer {
             String token = tokens.issue(plan.deliveryId(), now);
             String base = auth.baseUrl().toString().replaceAll("/$", "");
             String manage = base + "/subscription/index.html";
+            String archive = base + "/archive/index.html";
             String stop = base + "/email/unsubscribe.html#token=" + token;
             String oneClick = base + "/api/email/unsubscribe/one-click/" + token;
             var plain = body.clone();
@@ -72,8 +60,8 @@ public class LetterEmailRenderer {
             plain.select("p,h1,h2,h3,h4,li,pre,tr,blockquote,br").after(new org.jsoup.nodes.TextNode("\n\n"));
             var payload = new LinkedHashMap<String, Object>();
             payload.put("from", properties.from()); payload.put("to", List.of(recipient)); payload.put("subject", "[CSLetter] " + title);
-            payload.put("html", layout.wrap("오늘의 CS 질문과 해설이 도착했어요. 하나씩, 나의 속도로 쌓아 보세요.", template.formatted(Entities.escape(title), body.html(), Entities.escape(manage), Entities.escape(stop))));
-            payload.put("text", "CSLetter — " + title + "\n\n" + plain.wholeText().replaceAll("\n{3,}", "\n\n").strip() + "\n\n구독 설정: " + manage + "\n구독 일시정지: " + stop);
+            payload.put("html", layout.wrap("오늘의 CS 질문과 해설이 도착했어요. 하나씩, 나의 속도로 쌓아 보세요.", template.formatted(Entities.escape(title), body.html(), Entities.escape(manage), Entities.escape(stop), Entities.escape(archive))));
+            payload.put("text", "CSLetter — " + title + "\n\n" + plain.wholeText().replaceAll("\n{3,}", "\n\n").strip() + "\n\n지난 레터 다시 보기: " + archive + "\n구독 설정: " + manage + "\n구독 일시정지: " + stop);
             if(!replyTo.isBlank()) payload.put("reply_to",replyTo);
             payload.put("headers", Map.of("List-Unsubscribe", "<" + oneClick + ">", "List-Unsubscribe-Post", "List-Unsubscribe=One-Click"));
             payload.put("tags", List.of(Map.of("name", "csletter_delivery", "value", plan.deliveryId().toString())));

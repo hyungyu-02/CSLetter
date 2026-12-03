@@ -52,6 +52,7 @@ public class SecurityConfig {
                         "/actuator/health", "/api/auth/csrf", "/api/auth/magic-links", "/api/auth/magic-links/verify",
                         "/auth/index.html", "/auth/confirm.html", "/auth/auth.js", "/auth/auth.css",
                         "/subscription/index.html", "/subscription/subscription.js", "/subscription/subscription.css",
+                        "/archive/index.html", "/archive/letter.html", "/archive/archive.js", "/archive/letter.js", "/archive/archive.css",
                         "/email/unsubscribe.html", "/email/unsubscribe.js", "/api/email/unsubscribe",
                         "/api/email/unsubscribe/one-click/*", "/api/email/webhooks/resend").permitAll()
                 .anyRequest().authenticated())
