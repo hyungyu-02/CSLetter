@@ -22,13 +22,21 @@ spring:
     enabled: true
     clean-disabled: true
 management:
+  # 운영은 MANAGEMENT_SERVER_PORT(예: 8081)로 관리 포트를 분리합니다. 이 포트는 Traefik에 라우팅되지 않습니다.
+  # 분리하지 않으면 /actuator/prometheus는 SecurityConfig에서 거부됩니다.
   endpoints:
     web:
       exposure:
-        include: health,metrics
+        include: health,metrics,prometheus
   endpoint:
     health:
       show-details: never
+  metrics:
+    tags:
+      application: csletter
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
 server:
   port: ${SERVER_PORT:8080}
   forward-headers-strategy: none
@@ -42,6 +50,8 @@ server:
         secure: true
         same-site: lax
 csletter:
+  metrics:
+    refresh-millis: ${CSLETTER_METRICS_REFRESH_MS:60000}
   scheduler:
     generation:
       enabled: ${SCHEDULER_GENERATION_ENABLED:false}

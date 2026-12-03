@@ -78,6 +78,9 @@ class MvpIntegrationTest {
     @Test void ordinaryUsersCannotReadMetrics() throws Exception {
         mvc.perform(get("/actuator/metrics").with(user(owner))).andExpect(status().isForbidden());
         mvc.perform(get("/actuator/metrics/jvm.memory.used").with(user(owner))).andExpect(status().isForbidden());
+        // 관리 포트를 분리하지 않은 구성에서는 Prometheus 스크레이프도 막습니다.
+        mvc.perform(get("/actuator/prometheus")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/actuator/prometheus").with(user(owner))).andExpect(status().isForbidden());
     }
     @Test void subscriptionRequiresSeparateConsent() throws Exception {
         mvc.perform(post("/api/me/subscription").with(user(owner)).with(csrf()).contentType("application/json").content("{\"weekdays\":[\"MONDAY\"]}"))
