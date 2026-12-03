@@ -2160,7 +2160,7 @@
             "type": "prometheus",
             "uid": "${ds_prom}"
           },
-          "expr": "sum(rate(container_cpu_usage_seconds_total{name=\"csletter-prod-app-1\"}[5m]))",
+          "expr": "max(rate(container_cpu_usage_seconds_total{name=\"csletter-prod-app-1\",cpu=\"total\"}[5m]) or sum(rate(container_cpu_usage_seconds_total{name=\"csletter-prod-app-1\"}[5m])))",
           "legendFormat": "app CPU (cores)"
         },
         {
@@ -2223,7 +2223,7 @@
             "type": "prometheus",
             "uid": "${ds_prom}"
           },
-          "expr": "container_memory_working_set_bytes{name=\"csletter-prod-app-1\"}",
+          "expr": "max(container_memory_working_set_bytes{name=\"csletter-prod-app-1\"})",
           "legendFormat": "app (limit 768MiB)"
         },
         {
@@ -2232,7 +2232,7 @@
             "type": "prometheus",
             "uid": "${ds_prom}"
           },
-          "expr": "container_memory_working_set_bytes{name=\"csletter-prod-postgres-1\"}",
+          "expr": "max(container_memory_working_set_bytes{name=\"csletter-prod-postgres-1\"})",
           "legendFormat": "postgres"
         }
       ],
