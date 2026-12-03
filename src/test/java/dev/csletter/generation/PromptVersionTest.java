@@ -25,7 +25,7 @@ class PromptVersionTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"writer-v1,reviewer-v1","writer-v2,reviewer-v2","writer-v1,reviewer-v2","writer-v2,reviewer-v1"})
+    @CsvSource({"writer-v1,reviewer-v1","writer-v2,reviewer-v2","writer-v1,reviewer-v2","writer-v2,reviewer-v1","writer-v3,reviewer-v3","writer-v3,reviewer-v2"})
     void existingConfigurationSelectsBothRolesIndependently(String writerVersion,String reviewerVersion) throws Exception {
         var environment=new MockEnvironment().withProperty("csletter.generation.provider","fake")
                 .withProperty("csletter.generation.writer-prompt-version",writerVersion)

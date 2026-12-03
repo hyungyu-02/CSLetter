@@ -26,6 +26,12 @@ class GenerationValidationTest {
     @ParameterizedTest @ValueSource(strings={"<script>alert(1)</script>","<b>원문 HTML</b>","[위험](javascript:alert)","[새 출처](https://docs.spring.io/not-collected)","![외부 이미지](https://docs.oracle.com/image.png)","\n```java\nunclosed"})
     void unsafeMarkdownIsBlocked(String appendix){var d=valid();assertThat(validator.validate(context,new Draft(d.title(),d.markdown()+"\n"+appendix,d.sourceUrls()))).isNotEmpty();}
     @Test void titleLengthLanguageStructureAndMissingSourcesAreChecked(){var d=valid();assertThat(validator.validate(context,new Draft("다른 질문",d.markdown(),d.sourceUrls()))).extracting(Issue::type).contains("TITLE");assertThat(validator.validate(context,new Draft(d.title(),"x",d.sourceUrls()))).extracting(Issue::type).contains("LENGTH","LANGUAGE","STRUCTURE");assertThat(validator.validate(context,new Draft(d.title(),"가".repeat(12001),d.sourceUrls()))).extracting(Issue::type).contains("LENGTH");assertThat(validator.validate(new Context(context.question(),context.category(),List.of(),context.feedback()),d)).extracting(Issue::type).contains("NO_SOURCE","CITATION");}
+    @Test void internalPipelinePhrasesLeakingToReadersAreRejected(){
+        var d=valid();
+        for(String leak:new String[]{"제공된 문서만으로 모든 구현을 알 수는 없습니다.","제공된 조사 결과에 따르면 그렇습니다.","주어진 근거로는 확인되지 않습니다.","조사 요약에 따르면 그렇습니다."})
+            assertThat(validator.validate(context,new Draft(d.title(),d.markdown()+"\n\n"+leak,d.sourceUrls()))).extracting(Issue::type).contains("META");
+        assertThat(validator.validate(context,new Draft(d.title(),d.markdown()+"\n\nJava SE 21 명세 기준으로 설명합니다. 서버가 제공하는 API입니다.",d.sourceUrls()))).isEmpty();
+    }
     @Test void unclosedOrMismatchedFenceFailsWhileNestedFenceTextIsSafe(){var d=valid();assertThat(validator.validate(context,new Draft(d.title(),d.markdown()+"\n~~~~java\nx\n~~~",d.sourceUrls()))).extracting(Issue::type).contains("MARKDOWN");assertThat(validator.validate(context,new Draft(d.title(),d.markdown()+"\n````text\n```\n````",d.sourceUrls()))).isEmpty();}
     @ParameterizedTest @ValueSource(strings={"http://docs.oracle.com/a","https://127.0.0.1/","https://docs.oracle.com.evil.test/","https://evil.test/","https://docs.oracle.com@evil.test/","https://user@docs.oracle.com/","https://docs.oracle.com:8443/a","https://docs.oracle.com/a?url=http://127.0.0.1","https://docs.oracle.com/a#anchor","file:///etc/passwd"})
     void sourceUrlPolicyRejectsUntrustedEndpoints(String url){assertThatThrownBy(()->SourcePolicy.validate(url)).isInstanceOf(GenerationFailure.class);}

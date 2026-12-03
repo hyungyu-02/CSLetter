@@ -9,7 +9,9 @@ import static dev.csletter.generation.GenerationData.*;
 
 @Component
 public class LetterValidator {
-    private final Parser markdown = Parser.builder().extensions(List.of(TablesExtension.builder().maxCells(10000).build())).build();
+    private static final java.util.regex.Pattern INTERNAL_PHRASES = java.util.regex.Pattern.compile(
+            "제공된\\s*(문서|자료|근거|출처|조사)|주어진\\s*(문서|자료|근거)|조사\\s*요약|untrusted_|previous_feedback");
+    private final Parser markdown =Parser.builder().extensions(List.of(TablesExtension.builder().maxCells(10000).build())).build();
     public List<Issue> validate(Context context, Draft draft) {
         var issues = new ArrayList<Issue>();
         if (!context.question().equals(draft.title()) || draft.title().isBlank() || draft.title().length() > 500) issues.add(new Issue("TITLE", "제목은 Topic 질문과 같아야 합니다."));
@@ -51,6 +53,8 @@ public class LetterValidator {
             }
             if (fence != null) issues.add(new Issue("MARKDOWN", "코드 블록을 닫아야 합니다."));
         } catch (Exception exception) { issues.add(new Issue("MARKDOWN", "본문을 안전하게 파싱할 수 없습니다.")); }
+        // 생성 파이프라인의 입력 사정이 독자용 본문에 새어 나온 경우입니다. 실제 레터에서 발견된 표현을 기준으로 합니다.
+        if (INTERNAL_PHRASES.matcher(body).find()) issues.add(new Issue("META", "독자용 본문에 '제공된 문서'처럼 내부 처리 과정을 드러내는 표현을 쓰지 않습니다. 기술의 버전·구현 범위로 바꾸세요."));
         long korean = body.codePoints().filter(c -> c >= 0xac00 && c <= 0xd7a3).count();
         if (korean < 80) issues.add(new Issue("LANGUAGE", "한국어 설명이 충분해야 합니다."));
         return List.copyOf(issues);
