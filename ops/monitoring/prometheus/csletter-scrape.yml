@@ -1,0 +1,7 @@
+# ~/infra/monitoring/prometheus/prometheus.yml 의 scrape_configs 에 추가합니다.
+# Prometheus와 앱이 함께 붙어 있는 proxy 네트워크로 관리 포트(8081)를 직접 스크레이프합니다.
+  - job_name: "csletter"
+    metrics_path: "/actuator/prometheus"
+    static_configs:
+      - targets:
+          - "csletter-prod-app-1:8081"

@@ -14,7 +14,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf 
 WORKDIR /app
 USER 10001:10001
 EXPOSE 8080
-HEALTHCHECK --interval=30s --timeout=5s --start-period=90s --retries=3 CMD curl --fail --silent http://localhost:8080/actuator/health || exit 1
+HEALTHCHECK --interval=30s --timeout=5s --start-period=90s --retries=3 CMD curl --fail --silent http://localhost:${MANAGEMENT_SERVER_PORT:-8080}/actuator/health || exit 1
 ENTRYPOINT ["java", "-XX:MaxRAMPercentage=65.0", "-jar", "/app/csletter.jar"]
 
 # CI packages the exact JAR produced by the successful verify job.

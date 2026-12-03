@@ -14,6 +14,8 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.logout.LogoutFilter;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import org.springframework.security.web.util.matcher.AndRequestMatcher;
+import org.springframework.security.web.util.matcher.RequestMatcher;
 import org.springframework.http.HttpMethod;
 
 @Configuration
@@ -35,7 +37,16 @@ public class SecurityConfig {
         if (environment.matchesProfiles("prod") && (!properties.baseUrl().getScheme().equals("https") || !secureCookie)) {
             throw new IllegalArgumentException("Production requires HTTPS auth URL and Secure session cookies");
         }
+        // Prometheus 스크레이프는 공개 서버 포트가 아닌 분리된 관리 포트(내부 Docker 네트워크)로 들어온 요청만 허용합니다.
+        // 관리 포트를 분리하지 않으면 모든 요청이 공개 포트로 들어오므로 아래 denyAll이 적용됩니다.
+        RequestMatcher managementPort = request -> {
+            Integer server = environment.getProperty("local.server.port", Integer.class);
+            return server != null && server > 0 && request.getLocalPort() != server;
+        };
+        var prometheus = PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, "/actuator/prometheus");
         http.authorizeHttpRequests(authorize -> authorize
+                .requestMatchers(new AndRequestMatcher(prometheus, managementPort)).permitAll()
+                .requestMatchers("/actuator/prometheus", "/actuator/prometheus/**").denyAll()
                 .requestMatchers("/actuator/metrics", "/actuator/metrics/**").denyAll()
                 .requestMatchers("/", "/index.html", "/privacy.html", "/privacy.js", "/api/public/service-info", "/account.html", "/account.js",
                         "/actuator/health", "/api/auth/csrf", "/api/auth/magic-links", "/api/auth/magic-links/verify",

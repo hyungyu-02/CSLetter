@@ -1,0 +1,11 @@
+# Grafana 파일 프로비저닝: ~/infra/monitoring/grafana/dashboards/csletter/*.json 을 "CSLetter" 폴더에 올립니다.
+apiVersion: 1
+providers:
+  - name: csletter
+    folder: CSLetter
+    type: file
+    disableDeletion: true
+    allowUiUpdates: false
+    updateIntervalSeconds: 60
+    options:
+      path: /var/lib/grafana-dashboards/csletter

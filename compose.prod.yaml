@@ -28,6 +28,8 @@ services:
       DB_USERNAME: csletter
       DB_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
       SERVER_PORT: '8080'
+      # 관리 포트(health·prometheus)는 Traefik에 라우팅하지 않습니다. Prometheus가 proxy 네트워크에서 직접 스크레이프합니다.
+      MANAGEMENT_SERVER_PORT: '8081'
       AUTH_BASE_URL: https://csletter.hyungyu.dev
       AUTH_FROM: CSLetter <login@csletter.hyungyu.dev>
       LETTER_FROM: CSLetter <letter@csletter.hyungyu.dev>
@@ -42,6 +44,10 @@ services:
     mem_limit: 768m
     stop_grace_period: 30s
     labels:
+      # Alloy가 이 라벨로 컨테이너 로그를 Loki에 수집합니다.
+      logging: enabled
+      logging.service: csletter
+      logging.environment: prod
       traefik.enable: 'true'
       traefik.docker.network: ${TRAEFIK_NETWORK:?Set existing Traefik network}
       traefik.http.routers.csletter.rule: Host(`csletter.hyungyu.dev`)
