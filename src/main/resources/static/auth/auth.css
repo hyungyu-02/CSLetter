@@ -54,6 +54,8 @@ input::placeholder { color:#9195a3; }
 input[type=checkbox] { accent-color:var(--accent); width:19px; height:19px; flex-shrink:0; margin:2px 0 0; cursor:pointer; }
 .consent-item { display:flex; gap:10px; align-items:flex-start; margin:0; font-size:13px; color:#555b6b; line-height:1.7; cursor:pointer; }
 .consent-stack { display:grid; gap:18px; border-top:1px solid var(--line); padding-top:22px; }
+.consent-all { padding:14px 16px; margin-bottom:2px; background:var(--accent-soft); border-radius:12px; font-size:14px; color:var(--ink); }
+.consent-all small { display:block; font-size:12px; color:var(--muted); }
 .consent-details { margin:0; padding:13px 16px; background:var(--surface); border-radius:12px; font-size:12px; color:var(--muted); line-height:1.8; }
 .consent-details summary { cursor:pointer; color:#555b6b; font-weight:600; }
 .consent-details p { margin:12px 0 0; }
