@@ -60,6 +60,20 @@ async function run(button, action) {
   }
 }
 
+// 전체 동의는 편의 기능일 뿐이며, 서버에는 기존처럼 항목별 동의 값만 보냅니다.
+const consentAll = document.getElementById("consent-all");
+if (consentAll) {
+  const consents = ["privacy-consent", "overseas-consent", "age-confirmed"].map(id => document.getElementById(id));
+  const sync = () => {
+    const checked = consents.filter(box => box.checked).length;
+    consentAll.checked = checked === consents.length;
+    consentAll.indeterminate = checked > 0 && checked < consents.length;
+  };
+  consentAll.addEventListener("change", () => { for (const box of consents) box.checked = consentAll.checked; sync(); });
+  for (const box of consents) box.addEventListener("change", sync);
+  sync();
+}
+
 document.getElementById("request-form")?.addEventListener("submit", event => {
   event.preventDefault();
   const button = event.target.querySelector("button");
