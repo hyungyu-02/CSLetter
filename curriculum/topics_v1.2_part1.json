@@ -33,8 +33,8 @@
     "question": "프로세스와 스레드는 무엇을 공유하고 무엇을 독립적으로 가지나요?",
     "sortOrder": 4000,
     "sources": [
-      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Process.html",
-      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Thread.html"
+      "https://pages.cs.wisc.edu/~remzi/OSTEP/threads-intro.pdf",
+      "https://pages.cs.wisc.edu/~remzi/OSTEP/cpu-intro.pdf"
     ]
   },
   {
@@ -43,8 +43,8 @@
     "question": "애플리케이션은 시스템 콜을 통해 커널에 어떤 작업을 요청하나요?",
     "sortOrder": 5000,
     "sources": [
-      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Process.html",
-      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/nio/file/Files.html"
+      "https://man7.org/linux/man-pages/man2/syscalls.2.html",
+      "https://man7.org/linux/man-pages/man2/intro.2.html"
     ]
   },
   {
@@ -81,7 +81,7 @@
     "question": "Java의 객체지향 특징과 캡슐화는 유지보수에 어떻게 도움이 되나요?",
     "sortOrder": 9000,
     "sources": [
-      "https://docs.oracle.com/javase/specs/jvms/se21/html/jvms-2.html"
+      "https://docs.oracle.com/javase/tutorial/java/concepts/index.html"
     ]
   },
   {
@@ -90,7 +90,7 @@
     "question": "컨테이너와 가상머신은 격리 계층이 어떻게 다른가요?",
     "sortOrder": 10000,
     "sources": [
-      "https://docs.docker.com/get-started/docker-concepts/the-basics/what-is-a-container/"
+      "https://docs.docker.com/learn/content/what-is-a-container/"
     ]
   },
   {
@@ -108,7 +108,7 @@
     "question": "사용자 모드와 커널 모드는 왜 분리되어 있나요?",
     "sortOrder": 12000,
     "sources": [
-      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Process.html"
+      "https://pages.cs.wisc.edu/~remzi/OSTEP/cpu-mechanisms.pdf"
     ]
   },
   {
@@ -153,7 +153,7 @@
     "question": "인터페이스와 추상 클래스는 어떤 기준으로 선택하나요?",
     "sortOrder": 17000,
     "sources": [
-      "https://docs.oracle.com/javase/specs/jvms/se21/html/jvms-2.html"
+      "https://docs.oracle.com/javase/tutorial/java/IandI/abstract.html"
     ]
   },
   {
@@ -162,7 +162,7 @@
     "question": "Linux Namespace는 프로세스에 어떤 뷰를 제공하나요?",
     "sortOrder": 18000,
     "sources": [
-      "https://docs.docker.com/get-started/docker-concepts/the-basics/what-is-a-container/"
+      "https://man7.org/linux/man-pages/man7/namespaces.7.html"
     ]
   },
   {
@@ -190,7 +190,7 @@
     "question": "Context Switching은 어떤 상황에서 발생하고 비용은 무엇인가요?",
     "sortOrder": 21000,
     "sources": [
-      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Thread.html"
+      "https://pages.cs.wisc.edu/~remzi/OSTEP/cpu-mechanisms.pdf"
     ]
   },
   {
@@ -199,7 +199,9 @@
     "question": "fork·exec 모델은 서버의 프로세스 생성과 어떤 관계가 있나요?",
     "sortOrder": 22000,
     "sources": [
-      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Process.html"
+      "https://man7.org/linux/man-pages/man2/fork.2.html",
+      "https://man7.org/linux/man-pages/man2/execve.2.html",
+      "https://pages.cs.wisc.edu/~remzi/OSTEP/cpu-api.pdf"
     ]
   },
   {
@@ -208,7 +210,8 @@
     "question": "서브넷 마스크와 CIDR은 주소 범위를 어떻게 표현하나요?",
     "sortOrder": 23000,
     "sources": [
-      "https://docs.aws.amazon.com/vpc/latest/userguide/VPC_Subnets.html"
+      "https://www.rfc-editor.org/rfc/rfc4632.html",
+      "https://docs.aws.amazon.com/vpc/latest/userguide/configure-subnets.html"
     ]
   },
   {
@@ -271,7 +274,7 @@
     "question": "동시성과 병렬성은 어떻게 구분하나요?",
     "sortOrder": 30000,
     "sources": [
-      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Thread.html"
+      "https://pages.cs.wisc.edu/~remzi/OSTEP/threads-intro.pdf"
     ]
   },
   {
@@ -325,7 +328,7 @@
     "question": "Docker Engine과 Container Runtime은 각각 어떤 역할을 하나요?",
     "sortOrder": 36000,
     "sources": [
-      "https://docs.docker.com/engine/containers/"
+      "https://docs.docker.com/engine/"
     ]
   },
   {
@@ -343,7 +346,7 @@
     "question": "메모리 계층 구조는 왜 필요하며 캐시가 성능에 어떤 영향을 주나요?",
     "sortOrder": 38000,
     "sources": [
-      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/management/MemoryMXBean.html"
+      "https://docs.oracle.com/en/java/javase/21/docs/api/java.management/java/lang/management/MemoryMXBean.html"
     ]
   },
   {
@@ -352,7 +355,7 @@
     "question": "CPU 스케줄링에서 응답 시간과 처리량 사이에는 어떤 트레이드오프가 있나요?",
     "sortOrder": 39000,
     "sources": [
-      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/ThreadPoolExecutor.html"
+      "https://pages.cs.wisc.edu/~remzi/OSTEP/cpu-sched.pdf"
     ]
   },
   {
@@ -361,8 +364,7 @@
     "question": "파일 디스크립터는 무엇이며 서버에서 고갈되면 어떤 증상이 발생하나요?",
     "sortOrder": 40000,
     "sources": [
-      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/nio/file/Files.html",
-      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Process.html"
+      "https://man7.org/linux/man-pages/man2/getrlimit.2.html"
     ]
   },
   {
@@ -408,7 +410,8 @@
     "question": "Docker Image와 Container는 어떤 관계인가요?",
     "sortOrder": 45000,
     "sources": [
-      "https://docs.docker.com/get-started/docker-concepts/the-basics/what-is-an-image/"
+      "https://docs.docker.com/learn/content/what-is-a-container/",
+      "https://docs.docker.com/learn/content/how-image-layers-and-the-build-cache-work/"
     ]
   },
   {
@@ -426,8 +429,7 @@
     "question": "시간적 지역성과 공간적 지역성은 실제 프로그램에서 어떻게 나타나나요?",
     "sortOrder": 47000,
     "sources": [
-      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/ArrayList.html",
-      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/LinkedList.html"
+      "https://pages.cs.wisc.edu/~remzi/OSTEP/vm-tlbs.pdf"
     ]
   },
   {
@@ -436,7 +438,8 @@
     "question": "가상 메모리는 어떤 문제를 해결하고 페이지 폴트는 언제 발생하나요?",
     "sortOrder": 48000,
     "sources": [
-      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/nio/MappedByteBuffer.html"
+      "https://pages.cs.wisc.edu/~remzi/OSTEP/vm-intro.pdf",
+      "https://pages.cs.wisc.edu/~remzi/OSTEP/vm-beyondphys.pdf"
     ]
   },
   {
@@ -445,7 +448,8 @@
     "question": "파일 시스템의 경로와 Inode는 어떤 역할을 하나요?",
     "sortOrder": 49000,
     "sources": [
-      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/nio/file/Files.html"
+      "https://man7.org/linux/man-pages/man7/inode.7.html",
+      "https://pages.cs.wisc.edu/~remzi/OSTEP/file-implementation.pdf"
     ]
   },
   {
@@ -493,7 +497,8 @@
     "question": "Docker Image Layer는 어떻게 구성되고 재사용되나요?",
     "sortOrder": 54000,
     "sources": [
-      "https://docs.docker.com/get-started/docker-concepts/the-basics/what-is-an-image/"
+      "https://docs.docker.com/learn/content/how-image-layers-and-the-build-cache-work/",
+      "https://docs.docker.com/engine/storage/drivers/"
     ]
   },
   {
@@ -512,7 +517,7 @@
     "question": "캐시 미스가 발생하면 CPU 성능에 어떤 영향이 있나요?",
     "sortOrder": 56000,
     "sources": [
-      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/management/MemoryMXBean.html"
+      "https://docs.oracle.com/en/java/javase/21/docs/api/java.management/java/lang/management/MemoryMXBean.html"
     ]
   },
   {
@@ -521,7 +526,7 @@
     "question": "프로세스의 힙과 스택은 어떤 용도로 사용되나요?",
     "sortOrder": 57000,
     "sources": [
-      "https://docs.oracle.com/javase/specs/jvms/se21/html/jvms-2.html"
+      "https://pages.cs.wisc.edu/~remzi/OSTEP/vm-api.pdf"
     ]
   },
   {
@@ -566,7 +571,8 @@
     "question": "제네릭은 어떤 문제를 해결하고 타입 소거는 무엇인가요?",
     "sortOrder": 62000,
     "sources": [
-      "https://docs.oracle.com/javase/specs/jvms/se21/html/jvms-2.html"
+      "https://docs.oracle.com/javase/specs/jls/se21/html/jls-4.html",
+      "https://docs.oracle.com/javase/tutorial/java/generics/erasure.html"
     ]
   },
   {
@@ -602,7 +608,7 @@
     "question": "Race Condition은 어떤 상황에서 발생하나요?",
     "sortOrder": 66000,
     "sources": [
-      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Thread.html"
+      "https://pages.cs.wisc.edu/~remzi/OSTEP/threads-intro.pdf"
     ]
   },
   {
@@ -611,7 +617,7 @@
     "question": "프로세스에 신호를 보내는 것과 정상 종료는 어떤 차이가 있나요?",
     "sortOrder": 67000,
     "sources": [
-      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/ProcessHandle.html"
+      "https://man7.org/linux/man-pages/man7/signal.7.html"
     ]
   },
   {
@@ -647,7 +653,7 @@
     "question": "Checked Exception과 Unchecked Exception은 어떻게 구분하나요?",
     "sortOrder": 71000,
     "sources": [
-      "https://docs.oracle.com/javase/specs/jvms/se21/html/jvms-2.html"
+      "https://docs.oracle.com/javase/specs/jls/se21/html/jls-11.html"
     ]
   },
   {
@@ -860,7 +866,7 @@
     "question": "Socket은 파일 디스크립터와 어떤 관계를 가지나요?",
     "sortOrder": 94000,
     "sources": [
-      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/nio/channels/SocketChannel.html"
+      "https://man7.org/linux/man-pages/man7/socket.7.html"
     ]
   },
   {
@@ -905,7 +911,8 @@
     "question": "Docker Registry는 이미지 배포와 버전 관리에 어떤 역할을 하나요?",
     "sortOrder": 99000,
     "sources": [
-      "https://docs.docker.com/get-started/docker-concepts/the-basics/what-is-a-registry/"
+      "https://docs.docker.com/learn/content/share-your-image-on-docker-hub/",
+      "https://docs.docker.com/docker-hub/repos/"
     ]
   },
   {

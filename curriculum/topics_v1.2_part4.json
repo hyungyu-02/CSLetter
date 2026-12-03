@@ -79,7 +79,7 @@
     "question": "시스템 설계 면접에서 기능 요구사항과 비기능 요구사항을 어떻게 구분하나요?",
     "sortOrder": 309000,
     "sources": [
-      "https://docs.aws.amazon.com/wellarchitected/latest/framework/welcome.html"
+      "https://docs.aws.amazon.com/wellarchitected/latest/framework/framework.html"
     ]
   },
   {
@@ -97,7 +97,7 @@
     "question": "Monolith와 Microservices를 선택할 때 어떤 제약을 고려하나요?",
     "sortOrder": 311000,
     "sources": [
-      "https://docs.aws.amazon.com/wellarchitected/latest/framework/welcome.html"
+      "https://docs.aws.amazon.com/wellarchitected/latest/framework/framework.html"
     ]
   },
   {
@@ -232,7 +232,7 @@
     "question": "리전 간 서비스 운영에서 지연과 일관성을 어떻게 고려하나요?",
     "sortOrder": 325000,
     "sources": [
-      "https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/welcome.html"
+      "https://docs.aws.amazon.com/wellarchitected/latest/framework/reliability.html"
     ]
   },
   {
@@ -241,7 +241,7 @@
     "question": "가용성과 비용이 충돌할 때 어떤 기준으로 구성을 선택하나요?",
     "sortOrder": 326000,
     "sources": [
-      "https://docs.aws.amazon.com/wellarchitected/latest/framework/welcome.html"
+      "https://docs.aws.amazon.com/wellarchitected/latest/framework/framework.html"
     ]
   },
   {
@@ -250,7 +250,7 @@
     "question": "장애 대응 가능한 서비스의 Timeout·Retry·Circuit Breaker를 어떻게 조합하나요?",
     "sortOrder": 327000,
     "sources": [
-      "https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/welcome.html"
+      "https://docs.aws.amazon.com/wellarchitected/latest/framework/reliability.html"
     ]
   },
   {
@@ -259,7 +259,7 @@
     "question": "시스템 설계안을 설명할 때 병목·트레이드오프·운영 검증 계획을 어떻게 제시하나요?",
     "sortOrder": 328000,
     "sources": [
-      "https://docs.aws.amazon.com/wellarchitected/latest/framework/welcome.html",
+      "https://docs.aws.amazon.com/wellarchitected/latest/framework/framework.html",
       "https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/WhatIsCloudWatch.html"
     ]
   },
@@ -314,8 +314,7 @@
     "question": "Transactional Outbox는 DB 변경과 이벤트 발행의 간극을 어떻게 줄이나요?",
     "sortOrder": 334000,
     "sources": [
-      "https://www.postgresql.org/docs/17/wal-intro.html",
-      "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/welcome.html"
+      "https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/transactional-outbox.html"
     ]
   },
   {
@@ -351,7 +350,7 @@
     "question": "Incident Response에서 완화·복구·사후 분석은 어떻게 구분하나요?",
     "sortOrder": 338000,
     "sources": [
-      "https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/welcome.html"
+      "https://docs.aws.amazon.com/wellarchitected/latest/framework/reliability.html"
     ]
   },
   {
@@ -360,8 +359,8 @@
     "question": "Saga 패턴은 여러 서비스의 트랜잭션을 어떻게 조정하나요?",
     "sortOrder": 339000,
     "sources": [
-      "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/welcome.html",
-      "https://www.postgresql.org/docs/17/transaction-iso.html"
+      "https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/saga-orchestration.html",
+      "https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/saga-choreography.html"
     ]
   },
   {
@@ -389,7 +388,7 @@
     "question": "HPA는 어떤 메트릭을 바탕으로 Pod 수를 조절하나요?",
     "sortOrder": 342000,
     "sources": [
-      "https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/"
+      "https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/"
     ]
   },
   {
@@ -407,7 +406,7 @@
     "question": "장애 격리와 Graceful Degradation은 사용자 경험에 어떤 영향을 주나요?",
     "sortOrder": 344000,
     "sources": [
-      "https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/welcome.html"
+      "https://docs.aws.amazon.com/wellarchitected/latest/framework/reliability.html"
     ]
   },
   {
@@ -443,7 +442,7 @@
     "question": "RTO와 RPO는 복구 계획에 어떻게 반영하나요?",
     "sortOrder": 348000,
     "sources": [
-      "https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/welcome.html"
+      "https://docs.aws.amazon.com/wellarchitected/latest/framework/reliability.html"
     ]
   },
   {
@@ -461,7 +460,7 @@
     "question": "Cloud Cost를 평가할 때 컴퓨팅 외에 어떤 비용을 고려하나요?",
     "sortOrder": 350000,
     "sources": [
-      "https://docs.aws.amazon.com/wellarchitected/latest/framework/welcome.html"
+      "https://docs.aws.amazon.com/wellarchitected/latest/framework/framework.html"
     ]
   },
   {
@@ -507,7 +506,7 @@
     "question": "백업과 재해 복구 계획에서 RTO·RPO를 어떻게 정하나요?",
     "sortOrder": 355000,
     "sources": [
-      "https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/welcome.html"
+      "https://docs.aws.amazon.com/wellarchitected/latest/framework/reliability.html"
     ]
   },
   {
@@ -654,7 +653,8 @@
     "question": "systemd와 컨테이너 재시작 정책은 각각 무엇을 관리하나요?",
     "sortOrder": 371000,
     "sources": [
-      "https://docs.docker.com/engine/containers/"
+      "https://man7.org/linux/man-pages/man5/systemd.service.5.html",
+      "https://docs.docker.com/engine/containers/start-containers-automatically/"
     ]
   },
   {

@@ -5,7 +5,7 @@
     "question": "컨텍스트 전환과 CPU 캐시의 관계는 무엇인가요?",
     "sortOrder": 101000,
     "sources": [
-      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Thread.html"
+      "https://pages.cs.wisc.edu/~remzi/OSTEP/cpu-mechanisms.pdf"
     ]
   },
   {
@@ -89,7 +89,7 @@
     "question": "인터럽트와 예외는 어떻게 다르고 OS에 왜 필요한가요?",
     "sortOrder": 110000,
     "sources": [
-      "https://docs.oracle.com/javase/specs/jvms/se21/html/jvms-6.html"
+      "https://pages.cs.wisc.edu/~remzi/OSTEP/cpu-mechanisms.pdf"
     ]
   },
   {
@@ -107,7 +107,8 @@
     "question": "Select·Poll·Epoll의 이벤트 통지 방식은 어떤 문제를 해결하나요?",
     "sortOrder": 112000,
     "sources": [
-      "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/nio/channels/Selector.html"
+      "https://man7.org/linux/man-pages/man7/epoll.7.html",
+      "https://man7.org/linux/man-pages/man2/select.2.html"
     ]
   },
   {
@@ -144,7 +145,7 @@
     "question": "JIT 컴파일은 Java 성능을 어떻게 개선하나요?",
     "sortOrder": 116000,
     "sources": [
-      "https://docs.oracle.com/javase/specs/jvms/se21/html/jvms-2.html"
+      "https://docs.oracle.com/en/java/javase/21/vm/java-virtual-machine-technology-overview.html"
     ]
   },
   {
@@ -372,7 +373,7 @@
     "sortOrder": 141000,
     "sources": [
       "https://docs.spring.io/spring-framework/reference/testing.html",
-      "https://docs.docker.com/get-started/docker-concepts/the-basics/what-is-a-container/"
+      "https://docs.docker.com/learn/content/what-is-a-container/"
     ]
   },
   {
@@ -501,7 +502,7 @@
     "question": "OpenID Connect와 OAuth 2.0은 목적이 어떻게 다른가요?",
     "sortOrder": 155000,
     "sources": [
-      "https://www.rfc-editor.org/rfc/rfc6749.html"
+      "https://docs.spring.io/spring-security/reference/servlet/oauth2/login/index.html"
     ]
   },
   {
@@ -565,7 +566,7 @@
     "question": "Redis 장애 시 DB로 요청이 몰리는 문제를 어떻게 완화하나요?",
     "sortOrder": 162000,
     "sources": [
-      "https://redis.io/docs/latest/develop/reference/eviction/"
+      "https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/circuit-breaker.html"
     ]
   },
   {
@@ -637,7 +638,7 @@
     "question": "XSS 공격이 세션 및 사용자 데이터에 미치는 영향은 무엇인가요?",
     "sortOrder": 170000,
     "sources": [
-      "https://docs.spring.io/spring-security/reference/servlet/exploits/csrf.html"
+      "https://developer.mozilla.org/en-US/docs/Web/Security/Attacks/XSS"
     ]
   },
   {
@@ -664,7 +665,7 @@
     "question": "요청 추적 ID는 여러 계층의 로그를 연결하는 데 어떻게 활용하나요?",
     "sortOrder": 173000,
     "sources": [
-      "https://docs.spring.io/spring-framework/reference/web/webmvc.html"
+      "https://docs.aws.amazon.com/xray/latest/devguide/aws-xray.html"
     ]
   },
   {
@@ -709,7 +710,7 @@
     "question": "단일 서버와 분산 시스템에서 실패의 형태는 어떻게 다른가요?",
     "sortOrder": 178000,
     "sources": [
-      "https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/welcome.html"
+      "https://docs.aws.amazon.com/wellarchitected/latest/framework/reliability.html"
     ]
   },
   {
@@ -727,7 +728,7 @@
     "question": "CI와 CD는 각각 어떤 목표를 가지며 어디서 구분하나요?",
     "sortOrder": 180000,
     "sources": [
-      "https://docs.docker.com/build/ci/github-actions/"
+      "https://docs.aws.amazon.com/wellarchitected/latest/devops-guidance/devops-guidance.html"
     ]
   },
   {
@@ -763,7 +764,7 @@
     "question": "IaaS·PaaS·SaaS는 운영 책임을 어떻게 나누나요?",
     "sortOrder": 184000,
     "sources": [
-      "https://docs.aws.amazon.com/wellarchitected/latest/framework/welcome.html"
+      "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/types-of-cloud-computing.html"
     ]
   },
   {
@@ -818,7 +819,7 @@
     "question": "빌드 아티팩트의 불변성은 재현 가능한 배포에 왜 중요한가요?",
     "sortOrder": 190000,
     "sources": [
-      "https://docs.docker.com/get-started/docker-concepts/the-basics/what-is-a-registry/"
+      "https://docs.docker.com/learn/content/share-your-image-on-docker-hub/"
     ]
   },
   {
@@ -864,7 +865,8 @@
     "question": "Docker Image Tag와 Digest는 배포 버전 고정에서 어떤 차이가 있나요?",
     "sortOrder": 195000,
     "sources": [
-      "https://docs.docker.com/get-started/docker-concepts/the-basics/what-is-a-registry/"
+      "https://docs.docker.com/dhi/explore/security-concepts/digests/",
+      "https://docs.docker.com/reference/cli/docker/image/pull/"
     ]
   },
   {
@@ -882,7 +884,7 @@
     "question": "Distributed Trace는 서비스 간 요청 경로를 어떻게 추적하나요?",
     "sortOrder": 197000,
     "sources": [
-      "https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/WhatIsCloudWatch.html"
+      "https://docs.aws.amazon.com/xray/latest/devguide/aws-xray.html"
     ]
   },
   {
