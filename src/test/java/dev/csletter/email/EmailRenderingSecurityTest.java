@@ -19,7 +19,7 @@ class EmailRenderingSecurityTest {
         var env = new MockEnvironment(); var clock = Clock.fixed(Instant.parse("2026-10-11T00:00:00Z"), ZoneOffset.UTC);
         var auth = new AuthProperties(URI.create("https://csletter.example.com"), Duration.ofMinutes(10));
         var json = new ObjectMapper(); var tokens = new UnsubscribeTokens(properties(), env, clock);
-        var renderer = new LetterEmailRenderer(json, properties(), auth, tokens);
+        var renderer = new LetterEmailRenderer(json, properties(), auth, tokens, new SafeMarkdown());
         var plan = new DeliveryPlan(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), 1, "<img src=x onerror=alert(1)>",
                 "<script>alert(1)</script>\n\n[bad](javascript:alert(1)) [data](data:text/html,test) [relative](/secret) [good](https://example.com/docs)\n\n![tracking](https://example.com/pixel)\n\n```html\n<script>sample</script>\n```", DeliveryStatus.PENDING);
         var rendered = json.readTree(renderer.render(plan, "demo@example.com", clock.instant()));
@@ -36,7 +36,7 @@ class EmailRenderingSecurityTest {
         var auth = new AuthProperties(URI.create("https://csletter.example.com"), Duration.ofMinutes(10));
         var tokens = new UnsubscribeTokens(properties(), new MockEnvironment(), clock);
         var json = new ObjectMapper();
-        var renderer = new LetterEmailRenderer(json, properties(), auth, tokens);
+        var renderer = new LetterEmailRenderer(json, properties(), auth, tokens, new SafeMarkdown());
         UUID id = UUID.randomUUID();
         var plan = new DeliveryPlan(id, UUID.randomUUID(), UUID.randomUUID(), 1, "프로세스와 스레드",
                 "## 핵심 답변\n\n메모리 공간을 비교해요.\n\n| 구분 | 메모리 |\n| --- | --- |\n| 프로세스 | 독립 |\n| 스레드 | 공유 |\n\n> 공유 자원에 주의하세요.\n\n```java\nThread.startVirtualThread(() -> {});\n```\n\n[공식 자료](https://docs.oracle.com/en/java/)", DeliveryStatus.PENDING);
