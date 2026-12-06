@@ -1,0 +1,24 @@
+# ~/infra/monitoring/compose.yaml 에 붙일 내용입니다(services 아래 alertmanager 추가, prometheus에 볼륨 1줄 추가).
+# 포트는 외부에 열지 않습니다. Prometheus가 같은 default 네트워크에서 alertmanager:9093으로 보냅니다.
+services:
+  prometheus:
+    volumes:
+      # 기존 두 볼륨은 그대로 두고 아래 줄만 추가합니다.
+      - ./prometheus/rules:/etc/prometheus/rules:ro
+
+  alertmanager:
+    image: prom/alertmanager:v0.35.1
+    container_name: alertmanager
+    restart: unless-stopped
+    # 서버 사용자(uid 1000)로 실행해 secrets 파일을 600 권한으로 둘 수 있게 합니다.
+    user: "1000:1000"
+    command:
+      - "--config.file=/etc/alertmanager/alertmanager.yml"
+      - "--storage.path=/alertmanager"
+      # 단일 인스턴스라 클러스터 gossip을 끕니다.
+      - "--cluster.listen-address="
+    volumes:
+      - ./alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - ./alertmanager/templates:/etc/alertmanager/templates:ro
+      - ./alertmanager/secrets:/etc/alertmanager/secrets:ro
+      - ./alertmanager/data:/alertmanager

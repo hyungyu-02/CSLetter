@@ -1,0 +1,145 @@
+# CSLetter 운영 알림 규칙
+# 서버 위치: ~/infra/monitoring/prometheus/rules/csletter-alerts.yml (Prometheus 컨테이너의 /etc/prometheus/rules/)
+# 검증: ops/monitoring/check-alerting.sh (promtool check rules + promtool test rules)
+#
+# 시간 기준: 발송 스케줄은 평일 08:00 Asia/Seoul(UTC+9, 서머타임 없음)입니다.
+# PromQL 시간 함수는 UTC 기준이라 time()에 32400초(9시간)를 더해 KST로 계산합니다.
+# 모든 알림에는 service="csletter" 라벨을 붙여 Alertmanager에서 CSLetter 경로로만 보냅니다.
+groups:
+  - name: csletter
+    interval: 1m
+    rules:
+      # ---- KST 시계와 오늘 발송 대상(기록 규칙) ----
+      - record: csletter:kst_weekday
+        # 0=일, 1=월 ... 6=토
+        expr: day_of_week(vector(time() + 32400))
+      - record: csletter:kst_hour
+        expr: hour(vector(time() + 32400))
+      - record: csletter:kst_delivery_slot_timestamp_seconds
+        # 오늘(KST) 08:00의 epoch 초 = 오늘 KST 자정(UTC 기준 -9h) + 8h
+        expr: floor((vector(time()) + 32400) / 86400) * 86400 - 3600
+      - record: csletter:today_active_subscriptions
+        # 오늘(KST) 요일을 고른 활성 구독 수. 주말이거나 해당 요일 구독이 없으면 시계열이 없습니다.
+        expr: |
+          (sum(csletter_subscription_weekdays{application="csletter",weekday="MONDAY"}) and on() csletter:kst_weekday == 1)
+          or (sum(csletter_subscription_weekdays{application="csletter",weekday="TUESDAY"}) and on() csletter:kst_weekday == 2)
+          or (sum(csletter_subscription_weekdays{application="csletter",weekday="WEDNESDAY"}) and on() csletter:kst_weekday == 3)
+          or (sum(csletter_subscription_weekdays{application="csletter",weekday="THURSDAY"}) and on() csletter:kst_weekday == 4)
+          or (sum(csletter_subscription_weekdays{application="csletter",weekday="FRIDAY"}) and on() csletter:kst_weekday == 5)
+
+      # ---- 1. 앱 다운 ----
+      - alert: CSLetterDown
+        expr: up{job="csletter"} == 0 or absent(up{job="csletter"})
+        for: 5m
+        labels:
+          service: csletter
+          severity: critical
+        annotations:
+          summary: CSLetter 앱이 응답하지 않습니다
+          description: Prometheus가 5분 넘게 csletter 관리 포트(8081)를 스크레이프하지 못했습니다. docker ps와 앱 로그를 확인하세요.
+
+      # 지표 집계가 멈추면 아래 게이지 기반 알림이 조용히 멈추므로 함께 감시합니다.
+      - alert: CSLetterMetricsStale
+        expr: time() - max(csletter_metrics_refresh_timestamp_seconds{application="csletter"}) > 600
+        for: 5m
+        labels:
+          service: csletter
+          severity: warning
+        annotations:
+          summary: CSLetter 서비스 지표 갱신이 멈췄습니다
+          description: ServiceMetrics의 DB 집계가 10분 넘게 성공하지 못했습니다. DB 연결과 앱 로그(Service metrics refresh failed)를 확인하세요.
+
+      # ---- 2. 평일 발송 ----
+      - alert: CSLetterDeliveryNotStarted
+        # 평일 09:00(KST) 이후에도 마지막 DELIVERY 실행 시각이 오늘 08:00보다 이전
+        expr: |
+          max(csletter_automation_delivery_last_run{application="csletter"}) < on() csletter:kst_delivery_slot_timestamp_seconds
+          and on() csletter:kst_weekday >= 1 and on() csletter:kst_weekday <= 5
+          and on() csletter:kst_hour >= 9
+        for: 15m
+        labels:
+          service: csletter
+          severity: critical
+        annotations:
+          summary: 오늘 08:00 발송 작업이 시작되지 않았습니다
+          description: 평일 09:15(KST)가 지났는데 scheduled_job_runs에 오늘 DELIVERY 실행이 없습니다. SCHEDULER_DELIVERY_ENABLED와 앱 재시작 여부를 확인하세요.
+
+      - alert: CSLetterNoDeliverySucceeded
+        # 오늘 요일 활성 구독이 있는데 09:00~11:00(KST) 동안 최근 4시간 SENT 증가가 없음(4시간 전 = 08:00 이전)
+        expr: |
+          (
+            sum(csletter_deliveries{application="csletter",status="SENT"})
+            - sum(csletter_deliveries{application="csletter",status="SENT"} offset 4h)
+          ) <= 0
+          and on() csletter:today_active_subscriptions > 0
+          and on() csletter:kst_hour >= 9 and on() csletter:kst_hour < 11
+        for: 15m
+        labels:
+          service: csletter
+          severity: critical
+        annotations:
+          summary: 오늘 발송 성공 건수가 0입니다
+          description: 오늘 요일 활성 구독이 있는데 08:00 이후 SENT 발송이 한 건도 없습니다. 콘텐츠 런웨이, 생성 대기 토픽, 발송 대상 결과(SKIPPED/FAILED)를 확인하세요.
+
+      # ---- 3. 레터 생성 ----
+      - alert: CSLetterGenerationRetrying
+        # 생성을 막고 있는 맨 앞 토픽의 시도 수(진행 중 포함). 4번째 실패에서 DEFERRED(24h 대기)로 넘어갑니다.
+        expr: max(csletter_generation_head{application="csletter",field="attempts"}) >= 3
+        for: 30m
+        labels:
+          service: csletter
+          severity: warning
+        annotations:
+          summary: 레터 생성이 연속 실패하고 있습니다
+          description: 대기 중인 맨 앞 토픽의 생성 시도가 3회 이상입니다. Grafana의 누적 생성 실패 원인(stage, code)을 확인하세요.
+
+      - alert: CSLetterGenerationDeferred
+        expr: |
+          sum(csletter_generation_jobs{application="csletter",status="DEFERRED"}) > 0
+          or sum(csletter_topics{application="csletter",status="DEFERRED"}) > 0
+        for: 10m
+        labels:
+          service: csletter
+          severity: critical
+        annotations:
+          summary: DEFERRED 상태로 남은 토픽이 있습니다
+          description: 생성이 재시도 한도를 넘었거나 재시도할 수 없는 오류로 24시간 보류됐습니다. 이 토픽 뒤의 생성과 발송이 막힙니다.
+
+      # 발송할 레터가 바닥나기 전에 알려 주는 선행 지표
+      - alert: CSLetterContentRunwayEmpty
+        expr: |
+          min(csletter_content_runway{application="csletter",stat="min"}) <= 0
+          and on() sum(csletter_subscriptions{application="csletter",status="ACTIVE"}) > 0
+        for: 1h
+        labels:
+          service: csletter
+          severity: warning
+        annotations:
+          summary: 다음에 보낼 레터가 없는 구독자가 있습니다
+          description: 활성 구독자 중 아직 받지 않은 ACTIVE 레터가 0개인 사람이 있습니다. 다음 생성이 실패하면 그 구독자의 발송이 건너뛰어집니다.
+
+      # ---- 4. 자동화 오류 플래그 ----
+      - alert: CSLetterAutomationFailure
+        # AutomationService.lastFailure는 메모리 값이라 앱 재시작 전까지 1로 남습니다.
+        expr: max(csletter_automation_failure{application="csletter"}) == 1
+        for: 5m
+        labels:
+          service: csletter
+          severity: warning
+        annotations:
+          summary: 자동화 작업에서 오류가 기록됐습니다
+          description: 앱 기동 이후 생성·발송·복구 작업에서 예외가 발생했습니다. 로그에서 "Automation failure code="를 찾아 확인하세요. 이 플래그는 앱을 재시작해야 0으로 돌아갑니다.
+
+      # ---- 5. LLM 하루 호출 한도 ----
+      - alert: CSLetterLlmDailyLimitReached
+        # reserved는 진행 중인 시도의 예약분이라 일시적으로 한도에 닿을 수 있으므로 실제 사용량(used)만 봅니다.
+        expr: |
+          sum(csletter_llm_calls_today{application="csletter",kind="used"}) >= on() max(csletter_llm_daily_limit{application="csletter"})
+          and on() max(csletter_llm_calls_enabled{application="csletter"}) == 1
+        for: 5m
+        labels:
+          service: csletter
+          severity: warning
+        annotations:
+          summary: 오늘 LLM 호출 한도를 모두 썼습니다
+          description: 오늘(KST) LLM 호출 사용량이 OPENAI_DAILY_CALL_LIMIT에 도달했습니다. 남은 생성은 내일 00:00(KST) 이후로 미뤄집니다.
