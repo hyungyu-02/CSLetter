@@ -13,3 +13,7 @@ build/
 /AGENTS.md
 /docs/
 backups/
+
+# 알림 비밀값은 서버에만 둡니다(예시 파일만 커밋).
+ops/monitoring/alertmanager/secrets/*
+!ops/monitoring/alertmanager/secrets/*.example

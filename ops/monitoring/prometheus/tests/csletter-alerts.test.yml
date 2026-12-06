@@ -1,0 +1,262 @@
+# promtool test rules 단위 테스트
+# 실행: ops/monitoring/check-alerting.sh
+#
+# 테스트 시계는 epoch 0 = 1970-01-01 00:00 UTC = 목요일 09:00 KST에서 시작합니다.
+#   0m    = 목 09:00 KST      (오늘 발송 슬롯 = -3600 = 목 08:00 KST)
+#   1380m = 금 08:00 KST      (금 발송 슬롯 = 82800)
+#   1440m = 금 09:00 KST
+#   2880m = 토 09:00 KST
+rule_files:
+  - ../rules/csletter-alerts.yml
+
+evaluation_interval: 1m
+
+tests:
+  # 앱 다운: up == 0이 5분 지속
+  - interval: 1m
+    input_series:
+      - series: 'up{job="csletter",instance="csletter-prod-app-1:8081"}'
+        values: '1 1 0x15'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: CSLetterDown
+        exp_alerts: []
+      - eval_time: 8m
+        alertname: CSLetterDown
+        exp_alerts:
+          - exp_labels: {alertname: CSLetterDown, service: csletter, severity: critical, job: csletter, instance: "csletter-prod-app-1:8081"}
+            exp_annotations: &ann_CSLetterDown
+              summary: "CSLetter 앱이 응답하지 않습니다"
+              description: "Prometheus가 5분 넘게 csletter 관리 포트(8081)를 스크레이프하지 못했습니다. docker ps와 앱 로그를 확인하세요."
+
+  # 앱 다운: 스크레이프 대상 자체가 사라짐
+  - interval: 1m
+    input_series:
+      - series: 'up{job="prometheus"}'
+        values: '1x10'
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: CSLetterDown
+        exp_alerts:
+          - exp_labels: {alertname: CSLetterDown, service: csletter, severity: critical, job: csletter}
+            exp_annotations: *ann_CSLetterDown
+
+  # 지표 갱신 멈춤: 5분까지 매분 갱신되다가 300에서 멈춤 → 900초 이후 >600, 5분 지속
+  - interval: 1m
+    input_series:
+      - series: 'csletter_metrics_refresh_timestamp_seconds{application="csletter"}'
+        values: '0+60x5 300x30'
+    alert_rule_test:
+      - eval_time: 16m
+        alertname: CSLetterMetricsStale
+        exp_alerts: []
+      - eval_time: 23m
+        alertname: CSLetterMetricsStale
+        exp_alerts:
+          - exp_labels: {alertname: CSLetterMetricsStale, service: csletter, severity: warning}
+            exp_annotations: &ann_CSLetterMetricsStale
+              summary: "CSLetter 서비스 지표 갱신이 멈췄습니다"
+              description: "ServiceMetrics의 DB 집계가 10분 넘게 성공하지 못했습니다. DB 연결과 앱 로그(Service metrics refresh failed)를 확인하세요."
+
+  # 평일 발송: 목요일은 08:00에 실행됐고, 금요일에는 실행도 성공 발송도 없음
+  - interval: 1m
+    input_series:
+      - series: 'csletter_automation_delivery_last_run{application="csletter"}'
+        values: '-3600x3000'
+      - series: 'csletter_deliveries{application="csletter",status="SENT"}'
+        values: '40x3000'
+      - series: 'csletter_subscription_weekdays{application="csletter",weekday="THURSDAY"}'
+        values: '1x3000'
+      - series: 'csletter_subscription_weekdays{application="csletter",weekday="FRIDAY"}'
+        values: '2x3000'
+    alert_rule_test:
+      # 목 09:16: 오늘 08:00 실행이 있으므로 미시작 알림 없음
+      - eval_time: 16m
+        alertname: CSLetterDeliveryNotStarted
+        exp_alerts: []
+      # 금 08:30: 아직 판정 시각(09:00) 전
+      - eval_time: 1410m
+        alertname: CSLetterDeliveryNotStarted
+        exp_alerts: []
+      - eval_time: 1410m
+        alertname: CSLetterNoDeliverySucceeded
+        exp_alerts: []
+      # 금 09:16: 09:00부터 15분 지속 → 두 알림 모두 발생
+      - eval_time: 1456m
+        alertname: CSLetterDeliveryNotStarted
+        exp_alerts:
+          - exp_labels: {alertname: CSLetterDeliveryNotStarted, service: csletter, severity: critical}
+            exp_annotations: &ann_CSLetterDeliveryNotStarted
+              summary: "오늘 08:00 발송 작업이 시작되지 않았습니다"
+              description: "평일 09:15(KST)가 지났는데 scheduled_job_runs에 오늘 DELIVERY 실행이 없습니다. SCHEDULER_DELIVERY_ENABLED와 앱 재시작 여부를 확인하세요."
+      - eval_time: 1456m
+        alertname: CSLetterNoDeliverySucceeded
+        exp_alerts:
+          - exp_labels: {alertname: CSLetterNoDeliverySucceeded, service: csletter, severity: critical}
+            exp_annotations: &ann_CSLetterNoDeliverySucceeded
+              summary: "오늘 발송 성공 건수가 0입니다"
+              description: "오늘 요일 활성 구독이 있는데 08:00 이후 SENT 발송이 한 건도 없습니다. 콘텐츠 런웨이, 생성 대기 토픽, 발송 대상 결과(SKIPPED/FAILED)를 확인하세요."
+      # 금 11:16: 성공 0건 판정 창(09~11시)이 끝남
+      - eval_time: 1576m
+        alertname: CSLetterNoDeliverySucceeded
+        exp_alerts: []
+      # 토 09:16: 주말에는 두 알림 모두 없음
+      - eval_time: 2896m
+        alertname: CSLetterDeliveryNotStarted
+        exp_alerts: []
+      - eval_time: 2896m
+        alertname: CSLetterNoDeliverySucceeded
+        exp_alerts: []
+
+  # 평일 발송 정상: 금 08:00에 실행되고 08:01에 2건 성공
+  - interval: 1m
+    input_series:
+      - series: 'csletter_automation_delivery_last_run{application="csletter"}'
+        values: '-3600x1379 82800x1620'
+      - series: 'csletter_deliveries{application="csletter",status="SENT"}'
+        values: '40x1380 42x1620'
+      - series: 'csletter_subscription_weekdays{application="csletter",weekday="FRIDAY"}'
+        values: '2x3000'
+    alert_rule_test:
+      - eval_time: 1456m
+        alertname: CSLetterDeliveryNotStarted
+        exp_alerts: []
+      - eval_time: 1456m
+        alertname: CSLetterNoDeliverySucceeded
+        exp_alerts: []
+
+  # 오늘 요일 구독이 없으면 발송 0건이어도 알림 없음(금요일 구독 없음)
+  - interval: 1m
+    input_series:
+      - series: 'csletter_deliveries{application="csletter",status="SENT"}'
+        values: '40x3000'
+      - series: 'csletter_subscription_weekdays{application="csletter",weekday="MONDAY"}'
+        values: '3x3000'
+    alert_rule_test:
+      - eval_time: 1456m
+        alertname: CSLetterNoDeliverySucceeded
+        exp_alerts: []
+
+  # 생성 연속 실패와 DEFERRED
+  - interval: 1m
+    input_series:
+      - series: 'csletter_generation_head{application="csletter",field="attempts"}'
+        values: '1x10 2x10 3x40'
+      - series: 'csletter_generation_jobs{application="csletter",status="DEFERRED"}'
+        values: '0x5 1x30'
+    alert_rule_test:
+      - eval_time: 45m
+        alertname: CSLetterGenerationRetrying
+        exp_alerts: []
+      - eval_time: 53m
+        alertname: CSLetterGenerationRetrying
+        exp_alerts:
+          - exp_labels: {alertname: CSLetterGenerationRetrying, service: csletter, severity: warning}
+            exp_annotations: &ann_CSLetterGenerationRetrying
+              summary: "레터 생성이 연속 실패하고 있습니다"
+              description: "대기 중인 맨 앞 토픽의 생성 시도가 3회 이상입니다. Grafana의 누적 생성 실패 원인(stage, code)을 확인하세요."
+      - eval_time: 14m
+        alertname: CSLetterGenerationDeferred
+        exp_alerts: []
+      - eval_time: 16m
+        alertname: CSLetterGenerationDeferred
+        exp_alerts:
+          - exp_labels: {alertname: CSLetterGenerationDeferred, service: csletter, severity: critical}
+            exp_annotations: &ann_CSLetterGenerationDeferred
+              summary: "DEFERRED 상태로 남은 토픽이 있습니다"
+              description: "생성이 재시도 한도를 넘었거나 재시도할 수 없는 오류로 24시간 보류됐습니다. 이 토픽 뒤의 생성과 발송이 막힙니다."
+
+  # 토픽 상태만 DEFERRED로 남은 경우(작업은 다음 사이클로 READY)
+  - interval: 1m
+    input_series:
+      - series: 'csletter_generation_jobs{application="csletter",status="READY"}'
+        values: '1x20'
+      - series: 'csletter_topics{application="csletter",status="DEFERRED"}'
+        values: '1x20'
+    alert_rule_test:
+      - eval_time: 11m
+        alertname: CSLetterGenerationDeferred
+        exp_alerts:
+          - exp_labels: {alertname: CSLetterGenerationDeferred, service: csletter, severity: critical}
+            exp_annotations: *ann_CSLetterGenerationDeferred
+
+  # 콘텐츠 런웨이 0이 1시간 지속
+  - interval: 1m
+    input_series:
+      - series: 'csletter_content_runway{application="csletter",stat="min"}'
+        values: '5x10 0x80'
+      - series: 'csletter_subscriptions{application="csletter",status="ACTIVE"}'
+        values: '3x90'
+    alert_rule_test:
+      - eval_time: 65m
+        alertname: CSLetterContentRunwayEmpty
+        exp_alerts: []
+      - eval_time: 71m
+        alertname: CSLetterContentRunwayEmpty
+        exp_alerts:
+          - exp_labels: {alertname: CSLetterContentRunwayEmpty, service: csletter, severity: warning}
+            exp_annotations: &ann_CSLetterContentRunwayEmpty
+              summary: "다음에 보낼 레터가 없는 구독자가 있습니다"
+              description: "활성 구독자 중 아직 받지 않은 ACTIVE 레터가 0개인 사람이 있습니다. 다음 생성이 실패하면 그 구독자의 발송이 건너뛰어집니다."
+
+  # 자동화 오류 플래그
+  - interval: 1m
+    input_series:
+      - series: 'csletter_automation_failure{application="csletter"}'
+        values: '0x5 1x10'
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: CSLetterAutomationFailure
+        exp_alerts: []
+      - eval_time: 11m
+        alertname: CSLetterAutomationFailure
+        exp_alerts:
+          - exp_labels: {alertname: CSLetterAutomationFailure, service: csletter, severity: warning}
+            exp_annotations: &ann_CSLetterAutomationFailure
+              summary: "자동화 작업에서 오류가 기록됐습니다"
+              description: "앱 기동 이후 생성·발송·복구 작업에서 예외가 발생했습니다. 로그에서 \"Automation failure code=\"를 찾아 확인하세요. 이 플래그는 앱을 재시작해야 0으로 돌아갑니다."
+
+  # LLM 한도: used+reserved가 한도에 닿아도(6+2) 알림 없음, used가 한도에 닿으면 발생
+  - interval: 1m
+    input_series:
+      - series: 'csletter_llm_calls_today{application="csletter",kind="used"}'
+        values: '6x10 8x10'
+      - series: 'csletter_llm_calls_today{application="csletter",kind="reserved"}'
+        values: '2x10 0x10'
+      - series: 'csletter_llm_daily_limit{application="csletter"}'
+        values: '8x20'
+      - series: 'csletter_llm_calls_enabled{application="csletter"}'
+        values: '1x20'
+    alert_rule_test:
+      - eval_time: 9m
+        alertname: CSLetterLlmDailyLimitReached
+        exp_alerts: []
+      - eval_time: 16m
+        alertname: CSLetterLlmDailyLimitReached
+        exp_alerts:
+          - exp_labels: {alertname: CSLetterLlmDailyLimitReached, service: csletter, severity: warning}
+            exp_annotations: &ann_CSLetterLlmDailyLimitReached
+              summary: "오늘 LLM 호출 한도를 모두 썼습니다"
+              description: "오늘(KST) LLM 호출 사용량이 OPENAI_DAILY_CALL_LIMIT에 도달했습니다. 남은 생성은 내일 00:00(KST) 이후로 미뤄집니다."
+
+  # 기록 규칙: KST 시계 확인
+  - interval: 1m
+    input_series:
+      - series: 'up{job="prometheus"}'
+        values: '1x1500'
+    promql_expr_test:
+      - expr: csletter:kst_weekday
+        eval_time: 0m
+        exp_samples:
+          - labels: 'csletter:kst_weekday'
+            value: 4
+      - expr: csletter:kst_hour
+        eval_time: 0m
+        exp_samples:
+          - labels: 'csletter:kst_hour'
+            value: 9
+      - expr: csletter:kst_delivery_slot_timestamp_seconds
+        eval_time: 1440m
+        exp_samples:
+          - labels: 'csletter:kst_delivery_slot_timestamp_seconds'
+            value: 82800

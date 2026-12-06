@@ -1,0 +1,48 @@
+# Alertmanager 설정 (서버 위치: ~/infra/monitoring/alertmanager/alertmanager.yml)
+# 비밀값(Discord 웹훅 URL)은 이 파일에 넣지 않습니다. 서버의 secrets/discord_webhook_url 파일에서 읽습니다.
+# 검증: ops/monitoring/check-alerting.sh (amtool check-config)
+#
+# 반복 간격은 알림이 해결되지 않은 채 계속될 때 다시 보내는 주기입니다.
+#   앱 다운·지표 멈춤 1h / 발송 6h / 생성 12h / 자동화 플래그·LLM 한도·런웨이 24h
+global:
+  resolve_timeout: 5m
+
+route:
+  # 공용 스택이라 CSLetter가 아닌 알림은 어디로도 보내지 않습니다.
+  receiver: blackhole
+  group_by: [alertname]
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 12h
+  routes:
+    - matchers: ['service="csletter"']
+      receiver: discord
+      routes:
+        - matchers: ['alertname=~"CSLetterDown|CSLetterMetricsStale"']
+          repeat_interval: 1h
+        # 시간 창(09~11시, 그날 자정까지)이 끝나면 자동으로 해제되므로 "해결됨" 메시지를 보내지 않습니다.
+        - matchers: ['alertname=~"CSLetterDeliveryNotStarted|CSLetterNoDeliverySucceeded"']
+          receiver: discord-no-resolve
+          repeat_interval: 6h
+        - matchers: ['alertname=~"CSLetterGeneration.+"']
+          repeat_interval: 12h
+        - matchers: ['alertname=~"CSLetterAutomationFailure|CSLetterLlmDailyLimitReached|CSLetterContentRunwayEmpty"']
+          repeat_interval: 24h
+
+receivers:
+  - name: blackhole
+  - name: discord
+    discord_configs:
+      - webhook_url_file: /etc/alertmanager/secrets/discord_webhook_url
+        send_resolved: true
+        title: '{{ template "csletter.title" . }}'
+        message: '{{ template "csletter.message" . }}'
+  - name: discord-no-resolve
+    discord_configs:
+      - webhook_url_file: /etc/alertmanager/secrets/discord_webhook_url
+        send_resolved: false
+        title: '{{ template "csletter.title" . }}'
+        message: '{{ template "csletter.message" . }}'
+
+templates:
+  - /etc/alertmanager/templates/*.tmpl

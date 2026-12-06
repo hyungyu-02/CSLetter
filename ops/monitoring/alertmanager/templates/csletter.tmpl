@@ -1,0 +1,5 @@
+{{ define "csletter.title" }}{{ if eq .Status "firing" }}🔴 [{{ .CommonLabels.severity | toUpper }}]{{ else }}✅ [해결됨]{{ end }} {{ .CommonAnnotations.summary }}{{ end }}
+
+{{ define "csletter.message" }}{{ range .Alerts }}{{ .Annotations.description }}
+- 알림: `{{ .Labels.alertname }}` · 시작: {{ (tz "Asia/Seoul" .StartsAt).Format "2006-01-02 15:04 KST" }}{{ if eq .Status "resolved" }} · 해결: {{ (tz "Asia/Seoul" .EndsAt).Format "15:04 KST" }}{{ end }}
+{{ end }}{{ end }}
