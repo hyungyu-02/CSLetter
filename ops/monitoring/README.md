@@ -77,6 +77,16 @@ Prometheus가 1분마다 규칙을 평가하고, 발생한 알림을 Alertmanage
 - LLM 한도는 `reserved`(진행 중 시도의 예약분)를 빼고 실제 사용량만 봅니다. 예약분 때문에 일시적으로 한도에 닿는 경우가 있기 때문입니다.
 - `csletter_automation_failure`는 앱 메모리 값이라 한 번 오류가 나면 재시작 전까지 1로 남습니다. 그래서 반복 간격을 24시간으로 잡았습니다.
 
+### 레터 생성 알림 (앱에서 직접 전송)
+
+장애 알림과 별개로, 앱이 레터 생성·검증을 통과해 공개한 직후 그 레터의 **제목과 본문 전체**를 Discord로 보냅니다(`dev.csletter.notify`). 지표에는 제목·본문을 담을 수 없어 Alertmanager가 아니라 앱이 보냅니다.
+
+- 설정: `.env.production`의 `DISCORD_LETTER_WEBHOOK_URL`. 비워 두면 보내지 않습니다. 장애 알림 채널과 섞이지 않게 별도 채널(예: `#letters`)의 웹훅을 권장합니다.
+- 형식: 첫 메시지에 제목·토픽 번호·카테고리·생성 시도·본문 길이, 본문은 3900자 단위로 나눠 이어 보냅니다(Discord 임베드 설명 한도 4096자). 코드 블록이 나뉘면 닫고 다시 엽니다.
+- 안전: LLM이 쓴 본문에 `@everyone` 등이 있어도 아무도 호출하지 않도록 `allowed_mentions`를 비웁니다. 웹훅 URL은 로그에 남기지 않습니다.
+- 실패 처리: 알림은 부가 기능이라 실패해도 레터 생성·발송에 영향이 없습니다. 429는 한 번 재시도하고, 결과는 `csletter_notify_discord_messages_total{result="sent|failed"}`와 로그(`Discord letter notification ...`)에 남습니다.
+- 시각: 생성 스케줄이 평일 02:00(KST)이라 알림도 그 무렵 옵니다.
+
 ### 검증
 
 ```bash
