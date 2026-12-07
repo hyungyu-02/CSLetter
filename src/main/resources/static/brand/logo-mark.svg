@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="CSLetter">
+  <rect width="64" height="64" rx="18" fill="#5754df"/>
+  <path d="M38.5 23.5A13.5 13.5 0 1 0 38.5 42.5" fill="none" stroke="#fff" stroke-width="7.5" stroke-linecap="round"/>
+  <circle cx="48" cy="42.5" r="5" fill="#c1bfff"/>
+</svg>
