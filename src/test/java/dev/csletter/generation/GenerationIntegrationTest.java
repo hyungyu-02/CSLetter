@@ -56,6 +56,7 @@ class GenerationIntegrationTest {
     @Autowired MockMvc mvc;
     @MockitoBean(name="sourceRetriever") SourceRetriever source;
     @org.springframework.test.context.bean.override.mockito.MockitoSpyBean WebResearch research;
+    @MockitoBean dev.csletter.notify.LetterNotifier notifier;
     UUID a,b,user;
     static Instant NOW=Instant.parse("2026-10-11T23:00:00Z");
     @BeforeEach void resetDb(){
@@ -88,6 +89,31 @@ class GenerationIntegrationTest {
     @Test void duplicateCompletedRequestsNeverAddLetterOrRevision(){generation.generate(a);UUID id=letters.findByTopicId(a).orElseThrow().getId();generation.generate(a);generation.generate(a);assertThat(letters.count()).isEqualTo(1);assertThat(revisions.count()).isEqualTo(1);assertThat(letters.findByTopicId(a).orElseThrow().getId()).isEqualTo(id);assertThat(llm.calls).hasSize(2);}
     @Test void writerFailureRecordsStageWithoutLetter(){llm.handler=r->{throw new GenerationFailure("LLM_TEMPORARY_ERROR",true);};generation.generate(a);assertThat(state(a)).isEqualTo("WAITING");assertThat(job(a).get("failure_stage")).isEqualTo("WRITER");assertThat(job(a).get("failure_code")).isEqualTo("LLM_TEMPORARY_ERROR");assertThat(letters.count()).isZero();assertThat(jdbc.queryForObject("SELECT status FROM generation_calls",String.class)).isEqualTo("FAILED");}
     @Test void reviewerCallFailureRetriesNewWriter(){llm.handler=r->{if(r.role().equals("REVIEWER"))throw new GenerationFailure("LLM_TIMEOUT",true);return llm.original(r);};generation.generate(a);assertThat(job(a).get("failure_stage")).isEqualTo("REVIEWER");retryDue(a);llm.handler=llm::original;generation.generate(a);assertThat(state(a)).isEqualTo("SUCCEEDED");assertThat(llm.calls.stream().filter(r->r.role().equals("WRITER")).count()).isEqualTo(2);}
+    @Test void publishedLetterIsSentToNotifierWithFullContent(){
+        generation.generate(a);
+        var letter=letters.findByTopicId(a).orElseThrow();
+        var revision=revisions.findFirstByLetterIdOrderByRevisionDesc(letter.getId()).orElseThrow();
+        var sent=org.mockito.ArgumentCaptor.forClass(dev.csletter.notify.GeneratedLetter.class);
+        verify(notifier,times(1)).letterGenerated(sent.capture());
+        assertThat(sent.getValue().title()).isEqualTo("Deque 질문 A");
+        assertThat(sent.getValue().markdown()).isEqualTo(revision.getContentMarkdown());
+        assertThat(sent.getValue().category()).isEqualTo("Java·JVM");
+        assertThat(sent.getValue().sortOrder()).isEqualTo(1000);
+        assertThat(sent.getValue().cycle()).isEqualTo(1);assertThat(sent.getValue().attempt()).isEqualTo(1);
+        assertThat(sent.getValue().publishedAt()).isEqualTo(NOW);
+    }
+    @Test void rejectedAttemptIsNotNotifiedAndNotifierFailureDoesNotAffectPublish(){
+        llm.handler=r->r.role().equals("REVIEWER")?changed(r,t->{t.put("passed",false);t.set("issues",json.valueToTree(List.of(Map.of("type","FACTUAL_ERROR","description","예외 처리 설명 보완"))));}):llm.original(r);
+        generation.generate(a);
+        assertThat(job(a).get("failure_code")).isEqualTo("REVIEW_REJECTED");
+        verify(notifier,never()).letterGenerated(any());
+        doThrow(new IllegalStateException("discord down")).when(notifier).letterGenerated(any());
+        retryDue(a);llm.handler=llm::original;
+        generation.generate(a);
+        assertThat(state(a)).isEqualTo("SUCCEEDED");
+        assertThat(letters.findByTopicId(a)).isPresent();
+        verify(notifier,times(1)).letterGenerated(any());
+    }
     @Test void reviewerRejectionFeedsNextWriterAndRegenerates(){llm.handler=r->r.role().equals("REVIEWER")?changed(r,t->{t.put("passed",false);t.set("issues",json.valueToTree(List.of(Map.of("type","FACTUAL_ERROR","description","예외 처리 설명 보완"))));}):llm.original(r);generation.generate(a);assertThat(job(a).get("failure_stage")).isEqualTo("REVIEW");retryDue(a);llm.handler=llm::original;generation.generate(a);assertThat(state(a)).isEqualTo("SUCCEEDED");assertThat(llm.calls.get(2).input()).contains("예외 처리 설명 보완");}
     @Test void fourTotalFailuresDeferWithHistoryAndFutureRetry(){llm.handler=r->{throw new GenerationFailure("LLM_TIMEOUT",true);};regenerateToLimit(a);assertThat(state(a)).isEqualTo("DEFERRED");assertThat(topics.findById(a).orElseThrow().getStatus()).isEqualTo(TopicStatus.DEFERRED);assertThat(jdbc.queryForObject("SELECT count(*) FROM generation_attempts",Integer.class)).isEqualTo(4);assertThat(job(a).get("attempt_count")).isEqualTo(4);assertThat(((Timestamp)job(a).get("retry_at")).toInstant()).isEqualTo(clock.instant().plus(Duration.ofHours(24)));}
     @Test void backoffPreventsPrematureRegeneration(){llm.handler=r->{throw new GenerationFailure("LLM_TIMEOUT",true);};generation.generate(a);generation.generate(a);assertThat(llm.calls).hasSize(1);advance(Duration.ofSeconds(59));generation.generate(a);assertThat(llm.calls).hasSize(1);advance(Duration.ofSeconds(1));generation.generate(a);assertThat(llm.calls).hasSize(2);}

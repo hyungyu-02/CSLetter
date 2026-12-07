@@ -182,6 +182,12 @@ public class GenerationStore {
         result.put("sources",jdbc.queryForList("SELECT s.attempt_id,s.url,s.title,s.kind,s.fetched_at,s.content_sha256,s.failure_code FROM generation_sources s JOIN generation_attempts a ON s.attempt_id=a.id WHERE a.topic_id=? ORDER BY a.cycle,a.attempt,s.url",topicId));
         return result;
     }
+    public record PublishedAttempt(long sortOrder, int cycle, int attempt, Instant completedAt) {}
+    @Transactional(readOnly=true)
+    public PublishedAttempt publishedAttempt(Claim claim) {
+        return jdbc.queryForObject("SELECT t.sort_order,a.cycle,a.attempt,a.completed_at FROM generation_attempts a JOIN topics t ON t.id=a.topic_id WHERE a.id=? AND a.status='PASSED'",
+                (rs,n)->new PublishedAttempt(rs.getLong(1),rs.getInt(2),rs.getInt(3),at(rs.getTimestamp(4))),claim.attemptId());
+    }
     @Transactional(readOnly=true)
     public Map<String,Object> revision(UUID topicId) {
         var rows=jdbc.queryForList("SELECT r.id,r.letter_id,r.revision,r.title,r.content_markdown FROM letter_revisions r JOIN letters l ON r.letter_id=l.id WHERE l.topic_id=? ORDER BY r.revision DESC LIMIT 1",topicId);

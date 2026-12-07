@@ -1,12 +1,16 @@
 package dev.csletter.generation;
 
+import dev.csletter.notify.GeneratedLetter;
+import dev.csletter.notify.LetterNotifier;
 import java.util.*;
+import org.slf4j.*;
 import org.springframework.stereotype.Service;
 import static dev.csletter.generation.GenerationData.*;
 
 /** 한 호출은 한 시도입니다. 다음 호출/스케줄러가 retry_at 이후 재생성을 실행합니다. */
 @Service
 public class LetterGenerationService {
+    private static final Logger log = LoggerFactory.getLogger(LetterGenerationService.class);
     private final GenerationStore store;
     private final SourceRetriever sources;
     private final LetterWriter writer;
@@ -14,8 +18,9 @@ public class LetterGenerationService {
     private final LetterValidator validator;
     private final LlmProvider provider;
     private final WebResearch research;
-    public LetterGenerationService(GenerationStore store, SourceRetriever sources, LetterWriter writer, LetterReviewer reviewer, LetterValidator validator, LlmProvider provider, WebResearch research) {
-        this.store=store;this.sources=sources;this.writer=writer;this.reviewer=reviewer;this.validator=validator;this.provider=provider;this.research=research;
+    private final LetterNotifier notifier;
+    public LetterGenerationService(GenerationStore store, SourceRetriever sources, LetterWriter writer, LetterReviewer reviewer, LetterValidator validator, LlmProvider provider, WebResearch research, LetterNotifier notifier) {
+        this.store=store;this.sources=sources;this.writer=writer;this.reviewer=reviewer;this.validator=validator;this.provider=provider;this.research=research;this.notifier=notifier;
     }
     public Optional<Map<String,Object>> generateNext() {
         return store.nextTopic().map(this::generate);
@@ -24,7 +29,7 @@ public class LetterGenerationService {
         if (provider.name().equals("disabled")) throw new GenerationFailure("GENERATION_DISABLED",false);
         var optional=store.claim(topicId);
         if(optional.isEmpty()) return store.view(topicId);
-        Claim claim=optional.get(); String stage="SOURCE";
+        Claim claim=optional.get(); String stage="SOURCE"; Draft published=null;
         try {
             if(claim.refs().isEmpty()) throw new GenerationFailure("NO_SOURCE_REFERENCES",false);
             Context context;
@@ -58,11 +63,19 @@ public class LetterGenerationService {
             stage="RULE";
             var issues=validator.validate(context,draft);store.rules(claim,issues);
             if(!issues.isEmpty()) throw new GenerationFailure("RULE_REJECTED",true);
-            stage="DB_SAVE";store.publish(claim,draft);
+            stage="DB_SAVE";if(store.publish(claim,draft)) published=draft;
         } catch(GenerationFailure failure) {store.fail(claim,stage,failure);}
         catch(org.springframework.dao.DataAccessException failure){
             store.fail(claim,"DB_SAVE",new GenerationFailure("DB_SAVE_FAILED",true));
         } catch(Exception failure){store.fail(claim,stage,new GenerationFailure("UNEXPECTED_GENERATION_ERROR",true));}
+        if(published!=null) notifyPublished(claim,published);
         return store.view(topicId);
+    }
+    /** 공개(커밋) 이후에만 호출합니다. 알림 실패는 생성 결과에 영향을 주지 않습니다. */
+    private void notifyPublished(Claim claim, Draft draft) {
+        try {
+            var info=store.publishedAttempt(claim);
+            notifier.letterGenerated(new GeneratedLetter(info.sortOrder(),claim.category(),draft.title(),draft.markdown(),info.cycle(),info.attempt(),info.completedAt()));
+        } catch(Exception failure){log.warn("Letter notification skipped code={}",failure.getClass().getSimpleName());}
     }
 }

@@ -88,6 +88,9 @@ csletter:
     base-url: ${AUTH_BASE_URL}
     token-ttl: 10m
     from: ${AUTH_FROM:CSLetter <login@csletter.hyungyu.dev>}
+  notify:
+    # 비어 있으면 레터 생성 알림을 보내지 않습니다. 값은 .env.production에만 둡니다.
+    discord-letter-webhook-url: ${DISCORD_LETTER_WEBHOOK_URL:}
   public:
     operator: ${SERVICE_OPERATOR:개인 개발자 (로컬)}
     contact: ${SERVICE_CONTACT:local@example.invalid}
