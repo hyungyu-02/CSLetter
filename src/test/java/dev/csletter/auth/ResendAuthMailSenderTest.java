@@ -30,7 +30,8 @@ class ResendAuthMailSenderTest {
         assertThat(body.path("reply_to").asText()).isEqualTo("reply@example.com");assertThat(body.path("text").asText()).contains(link);
         var html=org.jsoup.Jsoup.parse(body.path("html").asText());
         assertThat(html.select("a[href]").eachAttr("href")).containsOnly(link);
-        assertThat(html.select("script,img,form")).isEmpty();
+        assertThat(html.select("script,form")).isEmpty();
+        assertThat(html.select("img").eachAttr("src")).containsExactly("https://csletter.hyungyu.dev/brand/logo-lockup@2x.png");
         assertThat(html.selectFirst("h1").text()).contains("이메일로 시작해요");
         assertThat(body.path("tags").get(0).path("name").asText()).isEqualTo("csletter_auth");
         var order=inOrder(store);
