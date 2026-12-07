@@ -20,8 +20,7 @@ p { overflow-wrap:anywhere; }
 .nav-shell { max-width:1160px; margin:auto; height:100%; padding:0 32px; display:flex; align-items:center; justify-content:space-between; }
 .brand { display:inline-flex; align-items:center; gap:9px; font-size:23px; color:var(--ink); font-weight:800; letter-spacing:-1px; }
 .brand:hover,.footer-brand:hover { text-decoration:none; }
-.brand-symbol { display:inline-flex; width:34px; height:34px; border-radius:11px; background:var(--accent); color:white; align-items:center; justify-content:center; font-size:29px; line-height:1; padding-bottom:5px; font-weight:800; }
-.brand-symbol span { color:#c1bfff; }
+.brand-symbol { display:block; width:34px; height:34px; flex:none; }
 .nav-links { display:flex; align-items:center; gap:30px; font-size:14px; font-weight:650; }
 .nav-links>a { color:#545967; }
 .nav-links .nav-start { background:var(--accent-soft); color:var(--accent); padding:10px 16px; border-radius:12px; }

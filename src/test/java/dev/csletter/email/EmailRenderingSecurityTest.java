@@ -24,7 +24,8 @@ class EmailRenderingSecurityTest {
                 "<script>alert(1)</script>\n\n[bad](javascript:alert(1)) [data](data:text/html,test) [relative](/secret) [good](https://example.com/docs)\n\n![tracking](https://example.com/pixel)\n\n```html\n<script>sample</script>\n```", DeliveryStatus.PENDING);
         var rendered = json.readTree(renderer.render(plan, "demo@example.com", clock.instant()));
         var html = Jsoup.parse(rendered.path("html").asText());
-        assertThat(html.select("script,img,iframe,form,input")).isEmpty();
+        assertThat(html.select("script,iframe,form,input")).isEmpty();
+        assertThat(html.select("img").eachAttr("src")).containsExactly("https://csletter.hyungyu.dev/brand/logo-lockup@2x.png");
         assertThat(html.selectFirst("h1").text()).isEqualTo(plan.title());
         assertThat(html.select("[onerror],[onclick]")).isEmpty();
         assertThat(html.select("a[href]").eachAttr("href").stream().allMatch(url -> url.startsWith("https://"))).isTrue();
