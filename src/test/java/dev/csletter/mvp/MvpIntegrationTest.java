@@ -75,6 +75,9 @@ class MvpIntegrationTest {
     @Test void publicEntryAndPrivacyAreAccessibleWithoutLogin() throws Exception {
         for(String path:List.of("/","/privacy.html","/api/public/service-info")) mvc.perform(get(path)).andExpect(status().isOk());
     }
+    @Test void brandAssetsAreAccessibleWithoutLogin() throws Exception {
+        for(String path:List.of("/favicon.ico","/brand/logo-mark.svg","/brand/apple-touch-icon.png","/brand/logo-lockup@2x.png")) mvc.perform(get(path)).andExpect(status().isOk());
+    }
     @Test void ordinaryUsersCannotReadMetrics() throws Exception {
         mvc.perform(get("/actuator/metrics").with(user(owner))).andExpect(status().isForbidden());
         mvc.perform(get("/actuator/metrics/jvm.memory.used").with(user(owner))).andExpect(status().isForbidden());

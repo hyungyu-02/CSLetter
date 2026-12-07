@@ -18,7 +18,8 @@ class AuthEmailRenderingTest {
     @Test void escapesLinkInBothButtonAndFallbackWithoutInjectingMarkup() {
         String hostile = link + "\"><img src=x onerror=alert(1)>";
         var html = Jsoup.parse(renderer.html(hostile));
-        assertThat(html.select("script,img,form,[onerror],[onclick]")).isEmpty();
+        assertThat(html.select("script,form,[onerror],[onclick]")).isEmpty();
+        assertThat(html.select("img").eachAttr("src")).containsExactly("https://csletter.hyungyu.dev/brand/logo-lockup@2x.png");
         assertThat(html.select("a[href]").eachAttr("href")).containsExactly(hostile, hostile);
         assertThat(html.select("a").last().text()).isEqualTo(hostile);
         assertThat(html.selectFirst("h1").text()).contains("이메일로 시작해요");

@@ -54,7 +54,8 @@ public class SecurityConfig {
                         "/subscription/index.html", "/subscription/subscription.js", "/subscription/subscription.css",
                         "/archive/index.html", "/archive/letter.html", "/archive/archive.js", "/archive/letter.js", "/archive/archive.css",
                         "/email/unsubscribe.html", "/email/unsubscribe.js", "/api/email/unsubscribe",
-                        "/api/email/unsubscribe/one-click/*", "/api/email/webhooks/resend").permitAll()
+                        "/api/email/unsubscribe/one-click/*", "/api/email/webhooks/resend",
+                        "/favicon.ico", "/brand/**").permitAll()
                 .anyRequest().authenticated())
             .csrf(csrf -> csrf.ignoringRequestMatchers(
                     PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/api/email/webhooks/resend"),
