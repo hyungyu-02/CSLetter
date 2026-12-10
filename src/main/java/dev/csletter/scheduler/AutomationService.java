@@ -32,6 +32,9 @@ public class AutomationService {
     }
     public void generation() { if(!llm.name().equals("disabled")) safely("GENERATION",()->jobs.begin("GENERATION").ifPresent(this::execute)); }
     public void delivery() { if(!mail.name().equals("disabled")) safely("DELIVERY",()->jobs.begin("DELIVERY").ifPresent(this::execute)); }
+    /** 크론이 오늘 슬롯을 만들지 못했으면(늦게 기동, 범위 밖 호출 등) 정각 후 LATE_GRACE 안에서만 대신 시작합니다. */
+    public void catchUpGeneration() { if(!llm.name().equals("disabled")) safely("CATCHUP_GENERATION",()->jobs.catchUp("GENERATION").ifPresent(this::execute)); }
+    public void catchUpDelivery() { if(!mail.name().equals("disabled")) safely("CATCHUP_DELIVERY",()->jobs.catchUp("DELIVERY").ifPresent(this::execute)); }
     public String lastFailure(){return lastFailure.get();}
     public void recover() {
         safely("RECOVERY_EVENTS",()->{
