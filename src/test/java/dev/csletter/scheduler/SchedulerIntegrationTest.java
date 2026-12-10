@@ -74,7 +74,29 @@ class SchedulerIntegrationTest {
     @Test void monday0200CreatesOnlyOneLetterAndRepeatedSlotDoesNotCreateNext(){topic(1000,true);topic(2000,true);automation.generation();automation.generation();assertThat(count("letters")).isEqualTo(1);assertThat(count("scheduled_job_runs")).isEqualTo(1);assertThat(llm.calls).hasSize(2);}
     @ParameterizedTest @ValueSource(strings={"2026-10-16T17:00:00Z","2026-10-17T17:00:00Z"}) void weekendsHaveNoNewGeneration(String time){topic(1000,true);at(Instant.parse(time));automation.generation();assertThat(count("scheduled_job_runs")).isZero();assertThat(llm.calls).isEmpty();}
     @Test void lateStartupNeverCreatesMissedSlots(){topic(1000,true);letter(2000);user(DayOfWeek.MONDAY);at(MON08.plusSeconds(3600));automation.generation();automation.delivery();automation.recover();assertThat(count("scheduled_job_runs")).isZero();assertThat(count("letter_deliveries")).isZero();}
-    @Test void notBeforeScheduleOrOutsideAdmissionMinute(){topic(1000,true);at(MON02.minusSeconds(1));automation.generation();at(MON02.plusSeconds(60));automation.generation();assertThat(count("scheduled_job_runs")).isZero();}
+    @Test void notOutsideAdmissionWindow(){topic(1000,true);at(MON02.minus(ScheduledJobStore.EARLY_TOLERANCE).minusSeconds(1));automation.generation();at(MON02.plus(ScheduledJobStore.LATE_GRACE));automation.generation();automation.catchUpGeneration();assertThat(count("scheduled_job_runs")).isZero();}
+    // 2026-12-10 사고 재현: 호스트 시계가 0.36초 뒤로 보정돼 08:00 크론이 07:59:59.640에 불렸습니다.
+    @Test void earlyCronTriggerReservesSlotAndDeliversOnceAtSlot(){
+        letter(1000);user(DayOfWeek.MONDAY);
+        at(MON08.minusMillis(360));automation.delivery();
+        assertThat(count("scheduled_job_runs")).isEqualTo(1);assertThat(mail.keys).isEmpty();
+        assertThat(jdbc.queryForObject("SELECT started_at FROM scheduled_job_runs",Timestamp.class).toInstant()).isEqualTo(MON08);
+        at(MON08.minusMillis(100));automation.recover();assertThat(mail.keys).isEmpty();
+        at(MON08.plusSeconds(10));automation.recover();automation.delivery();
+        assertThat(mail.keys).hasSize(1);assertThat(count("letter_deliveries")).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT result_code FROM scheduled_job_runs",String.class)).isEqualTo("TARGETS_ASSESSED");
+    }
+    @Test void earlyGenerationTriggerRunsAtSlot(){topic(1000,true);at(MON02.minusMillis(360));automation.generation();assertThat(llm.calls).isEmpty();at(MON02.plusSeconds(10));automation.recover();assertThat(count("letters")).isEqualTo(1);}
+    @Test void lateCronTriggerWithinGraceStillDelivers(){letter(1000);user(DayOfWeek.MONDAY);at(MON08.plus(Duration.ofMinutes(5)));automation.delivery();assertThat(mail.keys).hasSize(1);}
+    @Test void catchUpStartsMissedDeliveryOnceWithinGrace(){
+        letter(1000);letter(2000);user(DayOfWeek.MONDAY);
+        at(MON08.minusSeconds(30));automation.catchUpDelivery();assertThat(count("scheduled_job_runs")).isZero();
+        at(MON08.plusSeconds(30));automation.catchUpDelivery();automation.catchUpDelivery();automation.delivery();
+        assertThat(count("scheduled_job_runs")).isEqualTo(1);assertThat(mail.keys).hasSize(1);
+        assertThat(jdbc.queryForObject("SELECT slot_at FROM scheduled_job_runs",Timestamp.class).toInstant()).isEqualTo(MON08);
+    }
+    @Test void catchUpLeavesExistingRunToRecovery(){letter(1000);UUID u=user(DayOfWeek.MONDAY);mail.result=ProviderResult.failure(ProviderResult.Kind.RETRYABLE,"TEMPORARY");at(MON08);automation.delivery();mail.result=null;at(MON08.plusSeconds(40));automation.catchUpDelivery();assertThat(count("scheduled_job_runs")).isEqualTo(1);assertThat(mail.keys).hasSize(1);assertThat(count("letter_deliveries")).isEqualTo(1);}
+    @Test void catchUpStartsMissedGeneration(){topic(1000,true);at(MON02.plusSeconds(90));automation.catchUpGeneration();assertThat(count("letters")).isEqualTo(1);assertThat(count("scheduled_job_runs")).isEqualTo(1);}
     @Test void sourceLessGapStopsAutomaticGenerationInsteadOfSpendingOnLaterTopics(){UUID gap=topic(1000,false);topic(2000,true);automation.generation();assertThat(count("letters")).isZero();assertThat(count("topic_generation_jobs")).isZero();assertThat(llm.calls).isEmpty();assertThat(jdbc.queryForObject("SELECT result_code FROM scheduled_job_runs",String.class)).isEqualTo("MISSING_SOURCES");assertThat(topics.findById(gap).orElseThrow().getStatus()).isEqualTo(TopicStatus.PENDING);}
     @Test void earlierTopicBackoffPrevents0200FromStartingALaterTopic() {
         UUID first=topic(1000,true),later=topic(2000,true);
