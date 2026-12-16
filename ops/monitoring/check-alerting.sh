@@ -37,6 +37,7 @@ expect discord            service=csletter alertname=CSLetterDown
 expect discord-no-resolve service=csletter alertname=CSLetterNoDeliverySucceeded
 expect discord-no-resolve service=csletter alertname=CSLetterDeliveryNotStarted
 expect discord            service=csletter alertname=CSLetterGenerationDeferred
+expect discord            service=csletter alertname=CSLetterLlmBillingLimit
 expect blackhole          alertname=SomethingElse job=other-app
 
 echo "== amtool template render"

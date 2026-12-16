@@ -91,7 +91,9 @@ groups:
           severity: warning
         annotations:
           summary: 레터 생성이 연속 실패하고 있습니다
-          description: 대기 중인 맨 앞 토픽의 생성 시도가 3회 이상입니다. Grafana의 누적 생성 실패 원인(stage, code)을 확인하세요.
+          # 원인(단계/코드)은 csletter_generation_head_failure에서 읽어 문구에 넣습니다.
+          description: >-
+            대기 중인 맨 앞 토픽의 생성 시도가 3회 이상입니다.{{ with query `max by (stage, code) (csletter_generation_head_failure{application="csletter"})` }}{{ with index . 0 }} 마지막 실패: {{ .Labels.stage }} / {{ .Labels.code }}.{{ end }}{{ else }} 마지막 실패 기록이 없습니다.{{ end }}
 
       - alert: CSLetterGenerationDeferred
         expr: |
@@ -103,7 +105,22 @@ groups:
           severity: critical
         annotations:
           summary: DEFERRED 상태로 남은 토픽이 있습니다
-          description: 생성이 재시도 한도를 넘었거나 재시도할 수 없는 오류로 24시간 보류됐습니다. 이 토픽 뒤의 생성과 발송이 막힙니다.
+          description: >-
+            생성이 재시도 한도를 넘었거나 재시도할 수 없는 오류로 24시간 보류됐습니다. 이 토픽 뒤의 생성과 발송이 막힙니다.{{ with query `max by (stage, code) (csletter_generation_head_failure{application="csletter"})` }}{{ with index . 0 }} 마지막 실패: {{ .Labels.stage }} / {{ .Labels.code }}.{{ end }}{{ else }} 마지막 실패 기록이 없습니다.{{ end }}
+
+      # OpenAI 크레딧·지출 한도 소진(앱이 LLM_BILLING_LIMIT로 분류). 재시도로 풀리지 않아 사람이 충전해야 합니다.
+      - alert: CSLetterLlmBillingLimit
+        expr: max(csletter_generation_head_failure{application="csletter",code="LLM_BILLING_LIMIT"}) > 0
+        for: 1m
+        labels:
+          service: csletter
+          severity: critical
+        annotations:
+          summary: OpenAI 크레딧(결제 한도)이 소진됐습니다
+          description: >-
+            OpenAI가 크레딧 또는 지출 한도 소진으로 호출을 거절해 레터 생성이 24시간 보류됐습니다.
+            platform.openai.com의 Settings → Billing에서 충전하거나 한도를 올리세요.
+            충전 후에는 보류 시각이 지나면 자동으로 다시 시도하고, 성공하면 이 알림이 해제됩니다.
 
       # 발송할 레터가 바닥나기 전에 알려 주는 선행 지표
       - alert: CSLetterContentRunwayEmpty

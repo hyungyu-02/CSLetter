@@ -113,6 +113,14 @@ public class ServiceMetrics {
                     FROM generation_attempts a JOIN head h ON h.id = a.topic_id), 0)
                 UNION ALL SELECT 'retry_timestamp', COALESCE((SELECT EXTRACT(EPOCH FROM j.retry_at)
                     FROM topic_generation_jobs j JOIN head h ON h.id = j.topic_id), 0)""");
+        // 맨 앞 토픽 생성 작업의 마지막 실패 단계·코드. 알림 문구에 원인을 싣기 위한 지표로, 실패 기록이 없으면 시계열이 없습니다.
+        // stage·code는 앱이 정한 상수라 라벨 개수가 한정됩니다.
+        rows("csletter.generation.head.failure", "Last failure of the generation job that gates generation (1 while recorded)", List.of("job_status", "stage", "code"), """
+                SELECT j.status, j.failure_stage, j.failure_code, 1 FROM topic_generation_jobs j
+                JOIN (SELECT t.id FROM topics t
+                    WHERE t.status IN ('PENDING', 'DEFERRED') AND NOT EXISTS (SELECT 1 FROM letters l WHERE l.topic_id = t.id)
+                    ORDER BY t.sort_order, t.id LIMIT 1) h ON h.id = j.topic_id
+                WHERE j.failure_code IS NOT NULL""");
     }
 
     private void refreshLlm() {
