@@ -35,10 +35,13 @@ public class ServiceMetrics {
     private final MeterRegistry registry;
     private final AtomicLong lastRefresh = new AtomicLong();
     private final Counter refreshFailures;
+    private final boolean scheduledRefresh;
 
     public ServiceMetrics(JdbcTemplate jdbc, Clock clock, MeterRegistry registry,
                           @Value("${csletter.generation.daily-call-limit:24}") int dailyCallLimit,
-                          @Value("${csletter.generation.calls-enabled:false}") boolean callsEnabled) {
+                          @Value("${csletter.generation.calls-enabled:false}") boolean callsEnabled,
+                          @Value("${csletter.metrics.scheduled-refresh:true}") boolean scheduledRefresh) {
+        this.scheduledRefresh = scheduledRefresh;
         this.jdbc = jdbc;
         this.clock = clock;
         this.registry = registry;
@@ -52,7 +55,15 @@ public class ServiceMetrics {
                 .description("DB metrics refresh failures").register(registry);
     }
 
+    /**
+     * 주기 집계. 테스트 프로필에서는 끕니다(csletter.metrics.scheduled-refresh=false): 테스트 준비 단계의
+     * TRUNCATE와 집계 쿼리가 서로 다른 순서로 테이블 잠금을 잡아 교착이 나고, 그 결과 테스트가 간헐 실패했습니다.
+     */
     @Scheduled(fixedDelayString = "${csletter.metrics.refresh-millis:60000}")
+    void scheduledRefresh() {
+        if (scheduledRefresh) refresh();
+    }
+
     public void refresh() {
         try {
             refreshUsers();
