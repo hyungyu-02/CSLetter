@@ -24,6 +24,7 @@
 | `csletter_topics`, `csletter_letters` | `status` | 커리큘럼·레터 상태 |
 | `csletter_content_runway` | `stat=min\|max` | 활성 구독자가 아직 받지 않은 ACTIVE 레터 수 |
 | `csletter_generation_head` | `field` | 생성을 막고 있는 맨 앞 토픽의 `sort_order`, `cycle`, `attempts`, `first_attempt_timestamp`, `retry_timestamp` |
+| `csletter_generation_head_failure` | `job_status, stage, code` | 맨 앞 토픽 생성 작업의 마지막 실패 단계·코드(기록이 있을 때만 1). 생성 알림 문구에 원인을 싣는 데 씁니다 |
 | `csletter_generation_jobs` | `status` | 토픽 생성 작업 상태 |
 | `csletter_generation_attempts` | `status, stage, code` | 생성 시도 누적(실패 단계·코드별) |
 | `csletter_llm_calls_today` | `kind=used\|reserved` | 오늘(KST) LLM 호출 사용·예약 |
@@ -68,12 +69,14 @@ Prometheus가 1분마다 규칙을 평가하고, 발생한 알림을 Alertmanage
 | `CSLetterNoDeliverySucceeded` | 오늘 요일 활성 구독이 있는데 09:00~11:00(KST)에 최근 4시간 SENT 증가 0 | 15m | 6h | critical |
 | `CSLetterGenerationRetrying` | 맨 앞 대기 토픽의 생성 시도 ≥ 3 | 30m | 12h | warning |
 | `CSLetterGenerationDeferred` | DEFERRED 생성 작업 또는 DEFERRED 토픽 > 0 | 10m | 12h | critical |
+| `CSLetterLlmBillingLimit` | 맨 앞 토픽의 마지막 실패 코드가 `LLM_BILLING_LIMIT`(OpenAI 크레딧·지출 한도 소진) | 1m | 12h | critical |
 | `CSLetterContentRunwayEmpty` | 활성 구독이 있고 런웨이 최솟값 ≤ 0 | 1h | 24h | warning |
 | `CSLetterAutomationFailure` | `csletter_automation_failure == 1` | 5m | 24h | warning |
 | `CSLetterLlmDailyLimitReached` | 오늘 LLM `used` ≥ 하루 한도(호출 활성화 시) | 5m | 24h | warning |
 
 - 시간 조건은 `time() + 32400`(KST)으로 계산하는 기록 규칙 `csletter:kst_*`, `csletter:today_active_subscriptions`를 씁니다.
 - 발송 두 알림은 시간 창이 끝나면 저절로 해제되므로 "해결됨" 메시지를 보내지 않습니다(`discord-no-resolve`).
+- `CSLetterGenerationRetrying`, `CSLetterGenerationDeferred` 문구에는 `csletter_generation_head_failure`를 조회해 `마지막 실패: 단계 / 코드`를 덧붙입니다. 크레딧 소진이면 `CSLetterLlmBillingLimit`가 충전 방법과 함께 따로 옵니다.
 - LLM 한도는 `reserved`(진행 중 시도의 예약분)를 빼고 실제 사용량만 봅니다. 예약분 때문에 일시적으로 한도에 닿는 경우가 있기 때문입니다.
 - `csletter_automation_failure`는 앱 메모리 값이라 한 번 오류가 나면 재시작 전까지 1로 남습니다. 그래서 반복 간격을 24시간으로 잡았습니다.
 

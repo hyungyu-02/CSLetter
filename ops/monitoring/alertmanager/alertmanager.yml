@@ -24,7 +24,7 @@ route:
         - matchers: ['alertname=~"CSLetterDeliveryNotStarted|CSLetterNoDeliverySucceeded"']
           receiver: discord-no-resolve
           repeat_interval: 6h
-        - matchers: ['alertname=~"CSLetterGeneration.+"']
+        - matchers: ['alertname=~"CSLetterGeneration.+|CSLetterLlmBillingLimit"']
           repeat_interval: 12h
         - matchers: ['alertname=~"CSLetterAutomationFailure|CSLetterLlmDailyLimitReached|CSLetterContentRunwayEmpty"']
           repeat_interval: 24h

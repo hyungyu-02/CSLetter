@@ -49,8 +49,11 @@ class MetricsEndpointIntegrationTest {
         String email = "metrics-" + UUID.randomUUID() + "@example.com";
         jdbc.update("INSERT INTO users(id,email,created_at,email_verified_at) VALUES(?,?,?,?)",
                 UUID.randomUUID(), email, Timestamp.from(Instant.now()), Timestamp.from(Instant.now()));
+        UUID topic = UUID.randomUUID();
         jdbc.update("INSERT INTO topics(id,category,question,sort_order,status,created_at) VALUES(?,?,?,?,'PENDING',CURRENT_TIMESTAMP)",
-                UUID.randomUUID(), "운영체제·동시성", "메트릭 테스트 질문은 무엇인가요?", 987654L);
+                topic, "운영체제·동시성", "메트릭 테스트 질문은 무엇인가요?", 987654L);
+        // 맨 앞 토픽의 마지막 실패가 알림 문구용 지표로 나갑니다.
+        jdbc.update("INSERT INTO topic_generation_jobs(topic_id,status,attempt_count,failure_stage,failure_code) VALUES(?,'DEFERRED',1,'RESEARCHER','LLM_BILLING_LIMIT')", topic);
         metrics.refresh();
 
         var scrape = get(managementPort, "/actuator/prometheus");
@@ -59,6 +62,7 @@ class MetricsEndpointIntegrationTest {
                 .contains("csletter_topics{application=\"csletter\",status=\"PENDING\"}")
                 .contains("csletter_users{application=\"csletter\",state=\"verified\"}")
                 .contains("csletter_generation_head{application=\"csletter\",field=\"sort_order\"} 987654.0")
+                .contains("csletter_generation_head_failure{application=\"csletter\",code=\"LLM_BILLING_LIMIT\",job_status=\"DEFERRED\",stage=\"RESEARCHER\"} 1.0")
                 .contains("csletter_llm_daily_limit{application=\"csletter\"}")
                 .contains("csletter_metrics_refresh_timestamp_seconds")
                 .doesNotContain(email);

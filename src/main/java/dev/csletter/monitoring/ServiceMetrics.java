@@ -35,10 +35,13 @@ public class ServiceMetrics {
     private final MeterRegistry registry;
     private final AtomicLong lastRefresh = new AtomicLong();
     private final Counter refreshFailures;
+    private final boolean scheduledRefresh;
 
     public ServiceMetrics(JdbcTemplate jdbc, Clock clock, MeterRegistry registry,
                           @Value("${csletter.generation.daily-call-limit:24}") int dailyCallLimit,
-                          @Value("${csletter.generation.calls-enabled:false}") boolean callsEnabled) {
+                          @Value("${csletter.generation.calls-enabled:false}") boolean callsEnabled,
+                          @Value("${csletter.metrics.scheduled-refresh:true}") boolean scheduledRefresh) {
+        this.scheduledRefresh = scheduledRefresh;
         this.jdbc = jdbc;
         this.clock = clock;
         this.registry = registry;
@@ -52,7 +55,15 @@ public class ServiceMetrics {
                 .description("DB metrics refresh failures").register(registry);
     }
 
+    /**
+     * 주기 집계. 테스트 프로필에서는 끕니다(csletter.metrics.scheduled-refresh=false): 테스트 준비 단계의
+     * TRUNCATE와 집계 쿼리가 서로 다른 순서로 테이블 잠금을 잡아 교착이 나고, 그 결과 테스트가 간헐 실패했습니다.
+     */
     @Scheduled(fixedDelayString = "${csletter.metrics.refresh-millis:60000}")
+    void scheduledRefresh() {
+        if (scheduledRefresh) refresh();
+    }
+
     public void refresh() {
         try {
             refreshUsers();
@@ -113,6 +124,14 @@ public class ServiceMetrics {
                     FROM generation_attempts a JOIN head h ON h.id = a.topic_id), 0)
                 UNION ALL SELECT 'retry_timestamp', COALESCE((SELECT EXTRACT(EPOCH FROM j.retry_at)
                     FROM topic_generation_jobs j JOIN head h ON h.id = j.topic_id), 0)""");
+        // 맨 앞 토픽 생성 작업의 마지막 실패 단계·코드. 알림 문구에 원인을 싣기 위한 지표로, 실패 기록이 없으면 시계열이 없습니다.
+        // stage·code는 앱이 정한 상수라 라벨 개수가 한정됩니다.
+        rows("csletter.generation.head.failure", "Last failure of the generation job that gates generation (1 while recorded)", List.of("job_status", "stage", "code"), """
+                SELECT j.status, j.failure_stage, j.failure_code, 1 FROM topic_generation_jobs j
+                JOIN (SELECT t.id FROM topics t
+                    WHERE t.status IN ('PENDING', 'DEFERRED') AND NOT EXISTS (SELECT 1 FROM letters l WHERE l.topic_id = t.id)
+                    ORDER BY t.sort_order, t.id LIMIT 1) h ON h.id = j.topic_id
+                WHERE j.failure_code IS NOT NULL""");
     }
 
     private void refreshLlm() {

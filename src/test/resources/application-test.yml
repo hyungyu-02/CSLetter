@@ -1,6 +1,9 @@
 csletter:
   auth:
     base-url: http://localhost
+  metrics:
+    # 주기 집계가 테스트 준비 단계의 TRUNCATE와 교착을 일으켜 끕니다. 지표 테스트는 refresh()를 직접 부릅니다.
+    scheduled-refresh: false
 server:
   servlet:
     session:

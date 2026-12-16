@@ -154,7 +154,7 @@ tests:
           - exp_labels: {alertname: CSLetterGenerationRetrying, service: csletter, severity: warning}
             exp_annotations: &ann_CSLetterGenerationRetrying
               summary: "레터 생성이 연속 실패하고 있습니다"
-              description: "대기 중인 맨 앞 토픽의 생성 시도가 3회 이상입니다. Grafana의 누적 생성 실패 원인(stage, code)을 확인하세요."
+              description: "대기 중인 맨 앞 토픽의 생성 시도가 3회 이상입니다. 마지막 실패 기록이 없습니다."
       - eval_time: 14m
         alertname: CSLetterGenerationDeferred
         exp_alerts: []
@@ -164,7 +164,7 @@ tests:
           - exp_labels: {alertname: CSLetterGenerationDeferred, service: csletter, severity: critical}
             exp_annotations: &ann_CSLetterGenerationDeferred
               summary: "DEFERRED 상태로 남은 토픽이 있습니다"
-              description: "생성이 재시도 한도를 넘었거나 재시도할 수 없는 오류로 24시간 보류됐습니다. 이 토픽 뒤의 생성과 발송이 막힙니다."
+              description: "생성이 재시도 한도를 넘었거나 재시도할 수 없는 오류로 24시간 보류됐습니다. 이 토픽 뒤의 생성과 발송이 막힙니다. 마지막 실패 기록이 없습니다."
 
   # 토픽 상태만 DEFERRED로 남은 경우(작업은 다음 사이클로 READY)
   - interval: 1m
@@ -179,6 +179,68 @@ tests:
         exp_alerts:
           - exp_labels: {alertname: CSLetterGenerationDeferred, service: csletter, severity: critical}
             exp_annotations: *ann_CSLetterGenerationDeferred
+
+  # 실패 원인이 기록된 경우: 알림 문구에 단계/코드가 들어감(일반 재시도 실패)
+  - interval: 1m
+    input_series:
+      - series: 'csletter_generation_head{application="csletter",field="attempts"}'
+        values: '3x60'
+      - series: 'csletter_generation_head_failure{application="csletter",job_status="WAITING",stage="RESEARCHER",code="RESEARCH_UNTRUSTED_CITATION"}'
+        values: '1x60'
+    alert_rule_test:
+      - eval_time: 31m
+        alertname: CSLetterGenerationRetrying
+        exp_alerts:
+          - exp_labels: {alertname: CSLetterGenerationRetrying, service: csletter, severity: warning}
+            exp_annotations:
+              summary: "레터 생성이 연속 실패하고 있습니다"
+              description: "대기 중인 맨 앞 토픽의 생성 시도가 3회 이상입니다. 마지막 실패: RESEARCHER / RESEARCH_UNTRUSTED_CITATION."
+      - eval_time: 31m
+        alertname: CSLetterLlmBillingLimit
+        exp_alerts: []
+
+  # 크레딧 소진(2026-12-14 사고): 첫 실패에서 바로 DEFERRED, 결제 알림과 보류 알림 모두 원인을 보여 줌
+  - interval: 1m
+    input_series:
+      - series: 'csletter_generation_jobs{application="csletter",status="DEFERRED"}'
+        values: '1x30'
+      - series: 'csletter_generation_head_failure{application="csletter",job_status="DEFERRED",stage="RESEARCHER",code="LLM_BILLING_LIMIT"}'
+        values: '1x30'
+    alert_rule_test:
+      - eval_time: 0m
+        alertname: CSLetterLlmBillingLimit
+        exp_alerts: []
+      - eval_time: 2m
+        alertname: CSLetterLlmBillingLimit
+        exp_alerts:
+          - exp_labels: {alertname: CSLetterLlmBillingLimit, service: csletter, severity: critical}
+            exp_annotations:
+              summary: "OpenAI 크레딧(결제 한도)이 소진됐습니다"
+              description: "OpenAI가 크레딧 또는 지출 한도 소진으로 호출을 거절해 레터 생성이 24시간 보류됐습니다. platform.openai.com의 Settings → Billing에서 충전하거나 한도를 올리세요. 충전 후에는 보류 시각이 지나면 자동으로 다시 시도하고, 성공하면 이 알림이 해제됩니다."
+      - eval_time: 11m
+        alertname: CSLetterGenerationDeferred
+        exp_alerts:
+          - exp_labels: {alertname: CSLetterGenerationDeferred, service: csletter, severity: critical}
+            exp_annotations:
+              summary: "DEFERRED 상태로 남은 토픽이 있습니다"
+              description: "생성이 재시도 한도를 넘었거나 재시도할 수 없는 오류로 24시간 보류됐습니다. 이 토픽 뒤의 생성과 발송이 막힙니다. 마지막 실패: RESEARCHER / LLM_BILLING_LIMIT."
+
+  # 생성 성공으로 실패 기록이 사라지면 결제 알림 해제
+  - interval: 1m
+    input_series:
+      - series: 'csletter_generation_head_failure{application="csletter",job_status="DEFERRED",stage="RESEARCHER",code="LLM_BILLING_LIMIT"}'
+        values: '1x10 _x10'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: CSLetterLlmBillingLimit
+        exp_alerts:
+          - exp_labels: {alertname: CSLetterLlmBillingLimit, service: csletter, severity: critical}
+            exp_annotations:
+              summary: "OpenAI 크레딧(결제 한도)이 소진됐습니다"
+              description: "OpenAI가 크레딧 또는 지출 한도 소진으로 호출을 거절해 레터 생성이 24시간 보류됐습니다. platform.openai.com의 Settings → Billing에서 충전하거나 한도를 올리세요. 충전 후에는 보류 시각이 지나면 자동으로 다시 시도하고, 성공하면 이 알림이 해제됩니다."
+      - eval_time: 18m
+        alertname: CSLetterLlmBillingLimit
+        exp_alerts: []
 
   # 콘텐츠 런웨이 0이 1시간 지속
   - interval: 1m
