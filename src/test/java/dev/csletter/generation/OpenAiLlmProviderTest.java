@@ -37,10 +37,24 @@ class OpenAiLlmProviderTest {
     @Test void timeoutBeforeHeadersHasSpecificRetryableCode(){server.createContext("/responses",exchange->{exchange.getRequestBody().readAllBytes();try{Thread.sleep(1000);}catch(InterruptedException e){Thread.currentThread().interrupt();}exchange.close();});assertThatThrownBy(()->provider(Duration.ofMillis(200)).complete(request)).isInstanceOfSatisfying(GenerationFailure.class,f->{assertThat(f.getMessage()).isEqualTo("LLM_TIMEOUT");assertThat(f.retryable()).isTrue();});}
     @Test void timeoutBoundsSlowBodyAfterHeaders(){server.createContext("/responses",exchange->{exchange.getRequestBody().readAllBytes();exchange.sendResponseHeaders(200,0);try(var out=exchange.getResponseBody()){out.write('{');out.flush();try{Thread.sleep(1000);}catch(InterruptedException e){Thread.currentThread().interrupt();}out.write('}');}});long start=System.nanoTime();assertThatThrownBy(()->provider(Duration.ofMillis(200)).complete(request)).hasMessage("LLM_TIMEOUT");assertThat(Duration.ofNanos(System.nanoTime()-start)).isLessThan(Duration.ofMillis(900));}
     @Test void interruptedCallPreservesThreadFlag() throws Exception {server.createContext("/responses",exchange->{exchange.getRequestBody().readAllBytes();try{Thread.sleep(1000);}catch(InterruptedException e){Thread.currentThread().interrupt();}exchange.close();});try(var pool=Executors.newSingleThreadExecutor()){var result=pool.submit(()->{Thread.currentThread().interrupt();try{provider(Duration.ofSeconds(2)).complete(request);return false;}catch(GenerationFailure failure){boolean interrupted=Thread.currentThread().isInterrupted();Thread.interrupted();return failure.getMessage().equals("LLM_INTERRUPTED")&&interrupted;}});assertThat(result.get(3,TimeUnit.SECONDS)).isTrue();}}
-    @ParameterizedTest @ValueSource(strings={"insufficient_quota","project_spend_limit_exceeded","organization_spend_limit_exceeded"})
+    @ParameterizedTest @ValueSource(strings={"insufficient_quota","credit_balance_exhausted","billing_hard_limit_reached","project_spend_limit_exceeded","organization_spend_limit_exceeded"})
     void billingLimitIsNotTreatedAsTransientRateLimit(String code){
         respond(429,"{\"error\":{\"code\":\""+code+"\"}}",null);
         assertThatThrownBy(()->provider(Duration.ofSeconds(2)).complete(request)).isInstanceOfSatisfying(GenerationFailure.class,f->{assertThat(f.retryable()).isFalse();assertThat(f.getMessage()).isEqualTo("LLM_BILLING_LIMIT");});
+    }
+    // 2026-12-14~16 운영에서 받은 실제 응답 형태(크레딧 소진)
+    @Test void creditBalanceExhaustedResponseIsBillingLimit(){
+        respond(429,"{\"error\":{\"message\":\"You have no credits remaining.\",\"type\":\"insufficient_quota\",\"param\":null,\"code\":\"credit_balance_exhausted\"}}",null);
+        assertThatThrownBy(()->provider(Duration.ofSeconds(2)).complete(request)).isInstanceOfSatisfying(GenerationFailure.class,f->{assertThat(f.retryable()).isFalse();assertThat(f.getMessage()).isEqualTo("LLM_BILLING_LIMIT");});
+    }
+    // code가 새 값으로 바뀌어도 type이 insufficient_quota면 결제 한도로 봅니다.
+    @Test void unknownCodeWithInsufficientQuotaTypeIsBillingLimit(){
+        respond(429,"{\"error\":{\"type\":\"insufficient_quota\",\"code\":\"some_future_code\"}}",null);
+        assertThatThrownBy(()->provider(Duration.ofSeconds(2)).complete(request)).hasMessage("LLM_BILLING_LIMIT");
+    }
+    @Test void ordinaryRateLimitCodeStaysRetryable(){
+        respond(429,"{\"error\":{\"type\":\"requests\",\"code\":\"rate_limit_exceeded\"}}","30");
+        assertThatThrownBy(()->provider(Duration.ofSeconds(2)).complete(request)).isInstanceOfSatisfying(GenerationFailure.class,f->{assertThat(f.retryable()).isTrue();assertThat(f.getMessage()).isEqualTo("LLM_RATE_LIMIT");assertThat(f.retryAfter()).isEqualTo(Duration.ofSeconds(30));});
     }
     @Test void stopGuardRunsBeforeAnyHttpRequest(){
         respond(200,"{}",null);

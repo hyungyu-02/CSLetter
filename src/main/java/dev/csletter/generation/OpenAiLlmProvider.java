@@ -11,6 +11,10 @@ import java.util.concurrent.*;
 import java.util.function.Consumer;
 
 public class OpenAiLlmProvider implements LlmProvider {
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(OpenAiLlmProvider.class);
+    /** type이 빠진 응답에 대비한 code 목록. credit_balance_exhausted는 2026-12-14에 실제로 받은 값입니다. */
+    static final Set<String> BILLING_CODES = Set.of("insufficient_quota", "credit_balance_exhausted", "billing_hard_limit_reached",
+            "organization_spend_limit_exceeded", "project_spend_limit_exceeded");
     private final HttpClient client;
     private final URI endpoint;
     private final String apiKey;
@@ -62,10 +66,13 @@ public class OpenAiLlmProvider implements LlmProvider {
                 byte[] bytes = result.body();
                 int status = result.statusCode();
                 if (status == 429) {
-                    String code="";
-                    try { code=json.readTree(bytes).path("error").path("code").asText(); } catch(Exception ignored) { }
-                    if(Set.of("insufficient_quota","organization_spend_limit_exceeded","project_spend_limit_exceeded").contains(code))
-                        throw new GenerationFailure("LLM_BILLING_LIMIT",false);
+                    String code="", type="";
+                    try { var error=json.readTree(bytes).path("error"); code=error.path("code").asText(); type=error.path("type").asText(); } catch(Exception ignored) { }
+                    // OpenAI는 크레딧·지출 한도 소진도 429로 보냅니다. code는 바뀌어 왔으므로(예: credit_balance_exhausted)
+                    // 분류 기준인 type=insufficient_quota도 함께 봅니다. 재시도해도 풀리지 않으므로 재시도하지 않습니다.
+                    boolean billing = type.equals("insufficient_quota") || BILLING_CODES.contains(code);
+                    log.warn("OpenAI 429 role={} type={} code={} classified={}", request.role(), safe(type), safe(code), billing ? "LLM_BILLING_LIMIT" : "LLM_RATE_LIMIT");
+                    if(billing) throw new GenerationFailure("LLM_BILLING_LIMIT",false);
                     long seconds = 60;
                     try { seconds = Long.parseLong(result.headers().firstValue("Retry-After").orElse("60")); } catch (NumberFormatException ignored) { }
                     throw new GenerationFailure("LLM_RATE_LIMIT", true, Duration.ofSeconds(Math.max(1, Math.min(86400, seconds))));
@@ -113,5 +120,7 @@ public class OpenAiLlmProvider implements LlmProvider {
     }
     private Long number(com.fasterxml.jackson.databind.JsonNode node) { return node.isIntegralNumber() && node.canConvertToLong() && node.asLong() >= 0 ? node.asLong() : null; }
     private Integer index(com.fasterxml.jackson.databind.JsonNode node) { return node.isIntegralNumber() && node.canConvertToInt() && node.asInt() >= 0 ? node.asInt() : null; }
+    /** 로그용 오류 식별자: 영문·숫자·밑줄만 64자까지. */
+    private static String safe(String value) { String kept = value.replaceAll("[^A-Za-z0-9_.-]", ""); return kept.substring(0, Math.min(64, kept.length())); }
     private String safe(String value, int limit) { return value == null ? null : value.substring(0, Math.min(limit, value.length())).replaceAll("[\\r\\n]", ""); }
 }
