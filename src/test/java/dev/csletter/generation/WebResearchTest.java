@@ -39,6 +39,25 @@ class WebResearchTest {
     void untrustedCitationsAreRejected(String raw) {
         assertThatThrownBy(()->WebResearch.context(claim,response(1,"completed",List.of(new LlmProvider.Citation(raw,"Document"))),clock)).hasMessage("RESEARCH_UNTRUSTED_CITATION");
     }
+    // 2026-12-17: LinkedIn 추적 파라미터(trk)가 붙은 공식 문서 인용 하나 때문에 조사 전체가 실패했습니다.
+    @Test void untrustedCitationIsDroppedWhileTrustedOnesAreKept() {
+        var result = WebResearch.context(claim,response(1,"completed",List.of(
+                new LlmProvider.Citation("https://evil.test/a","Elsewhere"),
+                new LlmProvider.Citation("https://docs.spring.io/spring-ai/reference/api/vectordbs.html?trk=article-ssr-frontend-pulse_little-text-block&utm_source=openai","Vector DBs"),
+                new LlmProvider.Citation(url,"Linux threads"))),clock);
+        assertThat(result.sources()).extracting(Source::url)
+                .containsExactly("https://docs.spring.io/spring-ai/reference/api/vectordbs.html", url);
+    }
+    @Test void meaningfulQueryIsStillRejectedEvenWithTrackingParams() {
+        assertThatThrownBy(()->WebResearch.citationUrl("https://man7.org/a?trk=x&page=2")).hasMessage("RESEARCH_UNTRUSTED_CITATION");
+    }
+    @Test void primarySourcesForPrinciplesAreCitable() {
+        // SOLID(LSP) 원전: Liskov & Wing, CMU 기술 보고서
+        assertThat(WebResearch.citationUrl("https://www.cs.cmu.edu/afs/cs/project/venari/www/subtype-tr.html?utm_source=openai"))
+                .isEqualTo("https://www.cs.cmu.edu/afs/cs/project/venari/www/subtype-tr.html");
+        assertThat(WebResearch.citationUrl("https://blog.cleancoder.com/uncle-bob/2014/05/08/SingleReponsibilityPrinciple.html"))
+                .isEqualTo("https://blog.cleancoder.com/uncle-bob/2014/05/08/SingleReponsibilityPrinciple.html");
+    }
     @Test void trackingAndAnchorsAreRemovedButEncodedDocumentPathsArePreserved() {
         assertThat(WebResearch.citationUrl(url+"?utm_source=chatgpt.com#DESCRIPTION")).isEqualTo(url);
         assertThat(WebResearch.citationUrl("https://docs.oracle.com/a%2Fb.html#section")).isEqualTo("https://docs.oracle.com/a%2Fb.html");

@@ -33,8 +33,18 @@ class GenerationValidationTest {
         assertThat(validator.validate(context,new Draft(d.title(),d.markdown()+"\n\nJava SE 21 명세 기준으로 설명합니다. 서버가 제공하는 API입니다.",d.sourceUrls()))).isEmpty();
     }
     @Test void unclosedOrMismatchedFenceFailsWhileNestedFenceTextIsSafe(){var d=valid();assertThat(validator.validate(context,new Draft(d.title(),d.markdown()+"\n~~~~java\nx\n~~~",d.sourceUrls()))).extracting(Issue::type).contains("MARKDOWN");assertThat(validator.validate(context,new Draft(d.title(),d.markdown()+"\n````text\n```\n````",d.sourceUrls()))).isEmpty();}
-    @ParameterizedTest @ValueSource(strings={"http://docs.oracle.com/a","https://127.0.0.1/","https://docs.oracle.com.evil.test/","https://evil.test/","https://docs.oracle.com@evil.test/","https://user@docs.oracle.com/","https://docs.oracle.com:8443/a","https://docs.oracle.com/a?url=http://127.0.0.1","https://docs.oracle.com/a#anchor","file:///etc/passwd"})
+    @ParameterizedTest @ValueSource(strings={"http://docs.oracle.com/a","https://127.0.0.1/","https://docs.oracle.com.evil.test/","https://evil.test/","https://docs.oracle.com@evil.test/","https://user@docs.oracle.com/","https://docs.oracle.com:8443/a","https://docs.oracle.com/a?url=http://127.0.0.1","https://docs.oracle.com/a#anchor","file:///etc/passwd","https://evilcs.cmu.edu/a","https://cs.cmu.edu.evil.test/a","https://DOCS.ORACLE.COM/a","https://man7.org./a","https://user.github.io/a","https://en.wikipedia.org/wiki/SOLID"})
     void sourceUrlPolicyRejectsUntrustedEndpoints(String url){assertThatThrownBy(()->SourcePolicy.validate(url)).isInstanceOf(GenerationFailure.class);}
+    @ParameterizedTest @ValueSource(strings={"https://www.cs.cmu.edu/~wing/publications/LiskovWing94.pdf","https://docs.kernel.org/scheduler/sched-design-CFS.html",
+            "https://www.postgresql.org/docs/17/mvcc.html","https://docs.spring.io/spring-framework/reference/","https://raft.github.io/raft.pdf",
+            "https://lamport.azurewebsites.net/pubs/paxos-simple.pdf","https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html"})
+    void primaryAndAcademicSourcesIncludingSubdomainsPass(String url){assertThat(SourcePolicy.validate(url).toString()).isEqualTo(url);}
+    @Test void domainListIsSortedUniqueAndCoversCurriculumSeeds(){
+        assertThat(SourcePolicy.DOMAINS).isSorted().doesNotHaveDuplicates().hasSizeLessThanOrEqualTo(100);
+        for (String host : List.of("docs.oracle.com","openjdk.org","docs.spring.io","www.postgresql.org","docs.docker.com","kubernetes.io","docs.aws.amazon.com",
+                "developer.mozilla.org","www.rfc-editor.org","datatracker.ietf.org","redis.io","docs.kernel.org","www.kernel.org","man7.org","pubs.opengroup.org","pages.cs.wisc.edu"))
+            assertThat(SourcePolicy.allowedHost(host)).as(host).isTrue();
+    }
     @ParameterizedTest @ValueSource(strings={"0.0.0.0","10.1.2.3","127.0.0.1","169.254.169.254","172.16.0.1","192.168.0.1","100.64.0.1","198.18.0.1","224.0.0.1","::1","fc00::1","fe80::1","2001:db8::1","2002::1"})
     void dnsPolicyRejectsPrivateAndSpecialAddresses(String ip) throws Exception {assertThat(SourcePolicy.publicAddress(InetAddress.getByName(ip))).isFalse();}
     @Test void publicAddressesAndExactOfficialHttpsHostPass() throws Exception {assertThat(SourcePolicy.publicAddress(InetAddress.getByName("8.8.8.8"))).isTrue();assertThat(SourcePolicy.publicAddress(InetAddress.getByName("2606:4700::1111"))).isTrue();assertThat(SourcePolicy.validate(URL).getHost()).isEqualTo("docs.oracle.com");assertThatThrownBy(()->new SourcePolicy().resolve("localhost")).isInstanceOf(java.net.UnknownHostException.class);}

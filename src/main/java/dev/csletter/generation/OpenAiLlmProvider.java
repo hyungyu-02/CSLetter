@@ -44,7 +44,7 @@ public class OpenAiLlmProvider implements LlmProvider {
             Duration callTimeout = timeout;
             if (request.webSearch() != null) {
                 body.put("tools", List.of(Map.of("type", "web_search", "external_web_access", true,
-                        "filters", Map.of("allowed_domains", SourcePolicy.HOSTS.stream().sorted().toList()))));
+                        "filters", Map.of("allowed_domains", SourcePolicy.DOMAINS))));
                 body.put("tool_choice", "required");
                 body.put("max_tool_calls", request.webSearch().maxToolCalls());
                 body.put("include", List.of("web_search_call.action.sources"));
