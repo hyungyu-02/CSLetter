@@ -93,13 +93,13 @@ document.getElementById("confirm")?.addEventListener("click", event => run(event
   statusText.dataset.tone = response.ok ? "success" : "error";
   statusText.textContent = response.ok ? "이메일 인증과 로그인이 완료됐습니다."
     : response.status === 429 ? "요청 횟수를 초과했습니다. 잠시 후 다시 시도하세요."
-    : "사용할 수 없는 링크입니다. 만료·이미 사용·다른 브라우저인 경우 새 링크를 요청하세요.";
+    : "사용할 수 없는 링크입니다. 만료됐거나 이미 사용한 링크라면 새 링크를 요청하세요.";
   await showMe();
 }));
 
 document.getElementById("logout").addEventListener("click", event => run(event.currentTarget, async () => {
   const response = await post("/api/auth/logout");
-  if (response.ok) token = null; // 로그아웃하면 링크를 요청한 브라우저 바인딩도 사라집니다.
+  if (response.ok) token = null;
   statusText.dataset.tone = response.ok ? "success" : "error";
   statusText.textContent = response.ok ? "로그아웃했습니다." : "로그아웃에 실패했습니다. 다시 시도하세요.";
   await showMe();

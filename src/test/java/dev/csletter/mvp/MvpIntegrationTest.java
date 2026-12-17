@@ -62,8 +62,8 @@ class MvpIntegrationTest {
     UserPrincipal account(String email){var u=users.saveAndFlush(new User(email));jdbc.update("UPDATE users SET email_verified_at=? WHERE id=?",Timestamp.from(MONDAY.minusSeconds(1)),u.getId());return new UserPrincipal(u.getId(),email);}
     String authToken(String email){
         String hash=RecipientPolicy.hash(UUID.randomUUID()+"@test.invalid");
-        jdbc.update("INSERT INTO auth_tokens(token_hash,email,binding_hash,created_at,expires_at,privacy_version) VALUES(?,?,?,?,?,?)",
-                hash,email,"b".repeat(64),Timestamp.from(clock.instant()),Timestamp.from(clock.instant().plusSeconds(600)),PrivacyNotice.VERSION);
+        jdbc.update("INSERT INTO auth_tokens(token_hash,email,created_at,expires_at,privacy_version) VALUES(?,?,?,?,?)",
+                hash,email,Timestamp.from(clock.instant()),Timestamp.from(clock.instant().plusSeconds(600)),PrivacyNotice.VERSION);
         return hash;
     }
     UUID sent(){
@@ -109,7 +109,7 @@ class MvpIntegrationTest {
     @Test void withdrawalDeletesPersonalRelationshipsButKeepsContentAndOtherUser() throws Exception {
         UUID id=sent();var other=account("other@example.com");subscriptions.create(other.userId(),List.of(DayOfWeek.TUESDAY));
         UUID mail=authMail.begin(owner.email(),authToken(owner.email())).orElseThrow();authMail.finish(mail,"auth-msg");
-        jdbc.update("INSERT INTO auth_tokens(token_hash,email,binding_hash,created_at,expires_at) VALUES(?,?,?, ?, ?)","a".repeat(64),owner.email(),"b".repeat(64),Timestamp.from(MONDAY),Timestamp.from(MONDAY.plusSeconds(600)));
+        jdbc.update("INSERT INTO auth_tokens(token_hash,email,created_at,expires_at) VALUES(?,?,?,?)","a".repeat(64),owner.email(),Timestamp.from(MONDAY),Timestamp.from(MONDAY.plusSeconds(600)));
         UUID run=UUID.randomUUID();
         jdbc.update("INSERT INTO scheduled_job_runs(id,kind,slot_date,slot_at,status,started_at,resume_at) VALUES(?,'DELIVERY','2026-11-02',?,'RUNNING',?,?)",run,Timestamp.from(MONDAY),Timestamp.from(MONDAY),Timestamp.from(MONDAY));
         jdbc.update("INSERT INTO scheduled_delivery_targets(run_id,user_id,retry_at,delivery_id) VALUES(?,?,?,?)",run,owner.userId(),Timestamp.from(MONDAY),id);

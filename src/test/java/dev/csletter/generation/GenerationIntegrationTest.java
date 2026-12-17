@@ -177,7 +177,7 @@ class GenerationIntegrationTest {
         mvc.perform(get("/api/dev/generation/topics/"+id).with(user(principal))).andExpect(status().isOk()).andExpect(jsonPath("$.job.status").value("SUCCEEDED"));
         mvc.perform(get("/api/dev/generation/topics/"+id+"/revision").with(user(principal))).andExpect(status().isOk()).andExpect(jsonPath("$.revision").value(1));
     }
-    @Test void flywayVersionsValidateAndGenerationForeignKeysExist(){assertThat(jdbc.queryForList("SELECT version FROM flyway_schema_history WHERE success ORDER BY installed_rank",String.class)).containsExactly("1","2","3","4","5","6","7","8");assertThatThrownBy(()->jdbc.update("INSERT INTO topic_generation_jobs(topic_id) VALUES(?)",UUID.randomUUID())).isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);}
+    @Test void flywayVersionsValidateAndGenerationForeignKeysExist(){assertThat(jdbc.queryForList("SELECT version FROM flyway_schema_history WHERE success ORDER BY installed_rank",String.class)).containsExactly("1","2","3","4","5","6","7","8","9");assertThatThrownBy(()->jdbc.update("INSERT INTO topic_generation_jobs(topic_id) VALUES(?)",UUID.randomUUID())).isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);}
     @Test void webResearchBypassesHtmlDownloadAndPublishesWithStoredEvidence() {
         enableResearch();
         llm.handler=r->r.role().equals("RESEARCHER")?researchResponse():llm.original(r);
