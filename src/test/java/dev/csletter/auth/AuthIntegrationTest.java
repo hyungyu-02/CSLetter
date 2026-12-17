@@ -150,6 +150,14 @@ class AuthIntegrationTest {
         assertThat(jdbc.queryForObject("select count(*) from subscriptions", Integer.class)).isZero();
     }
 
+    @Test void linkRequestedInOneBrowserLogsInAnotherDevice() throws Exception {
+        var requester = new Browser(); var phone = new Browser();
+        String token = request(requester, "student@example.com");
+        phone.verify(token).andExpect(status().isOk());
+        phone.me().andExpect(status().isOk()).andExpect(jsonPath("$.email").value("student@example.com"));
+        requester.me().andExpect(status().isUnauthorized());
+    }
+
     @Test void loginReusesExistingUserAndVerifiesLegacyAccount() throws Exception {
         UUID existing = users.saveAndFlush(new User("student@example.com")).getId();
         var browser = new Browser();
@@ -209,9 +217,7 @@ class AuthIntegrationTest {
     }
 
     private OneTimeTokenAuthenticationToken consumeRequest(String raw) {
-        var token = new OneTimeTokenAuthenticationToken(raw);
-        token.setDetails(jdbc.queryForObject("select binding_hash from auth_tokens where token_hash = ?", String.class, TokenSecrets.hash(raw)));
-        return token;
+        return new OneTimeTokenAuthenticationToken(raw);
     }
 
     private <T> List<T> concurrently(Callable<T> action) throws Exception {
@@ -260,14 +266,6 @@ class AuthIntegrationTest {
         browser.verify("invalid").andExpect(status().isUnauthorized()).andExpect(jsonPath("$.code").value("INVALID_MAGIC_LINK"));
         browser.verify(TokenSecrets.random()).andExpect(status().isUnauthorized()).andExpect(jsonPath("$.code").value("INVALID_MAGIC_LINK"));
         assertThat(users.count()).isZero();
-    }
-
-    @Test void wrongBrowserCannotUseLinkOrConsumeIt() throws Exception {
-        var owner = new Browser(); var other = new Browser();
-        String raw = request(owner, "student@example.com");
-        other.verify(raw).andExpect(status().isUnauthorized());
-        owner.verify(raw).andExpect(status().isOk());
-        other.me().andExpect(status().isUnauthorized());
     }
 
     @Test void getConfirmationDoesNotConsumeToken() throws Exception {

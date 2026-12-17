@@ -6,6 +6,7 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.*;
 import org.springframework.core.env.Environment;
+import org.springframework.security.authentication.ott.GenerateOneTimeTokenRequest;
 import org.springframework.security.authentication.ott.OneTimeTokenAuthenticationToken;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -75,12 +76,8 @@ public class SecurityConfig {
                 .tokenGeneratingUrl("/api/auth/magic-links")
                 .loginProcessingUrl("/api/auth/magic-links/verify")
                 .showDefaultSubmitPage(false)
-                .generateRequestResolver(request -> new BoundTokenRequest(new User(request.getParameter("email")).getEmail(), AuthBinding.createHash(request)))
-                .authenticationConverter(request -> {
-                    var token = new OneTimeTokenAuthenticationToken(request.getParameter("token") == null ? "" : request.getParameter("token"));
-                    token.setDetails(AuthBinding.existingHash(request));
-                    return token;
-                })
+                .generateRequestResolver(request -> new GenerateOneTimeTokenRequest(new User(request.getParameter("email")).getEmail()))
+                .authenticationConverter(request -> new OneTimeTokenAuthenticationToken(request.getParameter("token") == null ? "" : request.getParameter("token")))
                 .tokenGenerationSuccessHandler(mail)
                 .successHandler((request, response, authentication) -> AuthResponses.write(response, 200, "AUTHENTICATED"))
                 .failureHandler((request, response, exception) -> AuthResponses.write(response, 401, "INVALID_MAGIC_LINK")))

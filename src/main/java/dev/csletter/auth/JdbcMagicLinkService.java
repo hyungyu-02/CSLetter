@@ -22,16 +22,15 @@ public class JdbcMagicLinkService implements OneTimeTokenService {
     @Override
     @Transactional
     public OneTimeToken generate(GenerateOneTimeTokenRequest request) {
-        if (!(request instanceof BoundTokenRequest bound)) throw new IllegalArgumentException("Browser binding required");
         String email = new User(request.getUsername()).getEmail();
         jdbc.queryForList("SELECT pg_advisory_xact_lock(hashtextextended(?,0))",email);
         String raw = TokenSecrets.random();
         Instant now = clock.instant();
         Instant expires = now.plus(properties.tokenTtl());
         jdbc.update("""
-            insert into auth_tokens (token_hash, email, binding_hash, created_at, expires_at, privacy_version)
-            values (?, ?, ?, ?, ?, ?)
-            """, TokenSecrets.hash(raw), email, bound.bindingHash(), Timestamp.from(now), Timestamp.from(expires), PrivacyNotice.VERSION);
+            insert into auth_tokens (token_hash, email, created_at, expires_at, privacy_version)
+            values (?, ?, ?, ?, ?)
+            """, TokenSecrets.hash(raw), email, Timestamp.from(now), Timestamp.from(expires), PrivacyNotice.VERSION);
         return new DefaultOneTimeToken(raw, email, expires);
     }
 
@@ -39,7 +38,7 @@ public class JdbcMagicLinkService implements OneTimeTokenService {
     @Transactional
     public OneTimeToken consume(OneTimeTokenAuthenticationToken request) {
         String raw = request.getTokenValue();
-        if (raw == null || !raw.matches("[A-Za-z0-9_-]{43}") || !(request.getDetails() instanceof String bindingHash)) return null;
+        if (raw == null || !raw.matches("[A-Za-z0-9_-]{43}")) return null;
         var owners=jdbc.queryForList("SELECT email FROM auth_tokens WHERE token_hash=?",String.class,TokenSecrets.hash(raw));
         if(owners.isEmpty()) return null;
         jdbc.queryForList("SELECT pg_advisory_xact_lock(hashtextextended(?,0))",owners.getFirst());
@@ -47,9 +46,9 @@ public class JdbcMagicLinkService implements OneTimeTokenService {
         Instant now = clock.instant();
         var emails = jdbc.queryForList("""
             update auth_tokens set consumed_at = ?
-            where token_hash = ? and binding_hash = ? and consumed_at is null and expires_at > ? and privacy_version = ?
+            where token_hash = ? and consumed_at is null and expires_at > ? and privacy_version = ?
             returning email
-            """, String.class, Timestamp.from(now), TokenSecrets.hash(raw), bindingHash, Timestamp.from(now), PrivacyNotice.VERSION);
+            """, String.class, Timestamp.from(now), TokenSecrets.hash(raw), Timestamp.from(now), PrivacyNotice.VERSION);
         if (emails.isEmpty()) return null;
         String email = emails.getFirst();
         // 다른 토큰을 동시에 소비해도 UNIQUE(email)과 upsert로 계정 하나만 만듭니다.
