@@ -3,6 +3,7 @@ package dev.csletter.auth;
 import dev.csletter.user.User;
 import java.sql.Timestamp;
 import java.time.*;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.authentication.ott.*;
@@ -58,6 +59,16 @@ public class JdbcMagicLinkService implements OneTimeTokenService {
             """, UUID.randomUUID(), email, Timestamp.from(now), Timestamp.from(now));
         jdbc.update("UPDATE users SET privacy_version=?,privacy_consented_at=? WHERE email=?",PrivacyNotice.VERSION,Timestamp.from(now),email);
         return new DefaultOneTimeToken(raw, email, now);
+    }
+
+    /** 링크를 소비하지 않고, 아직 쓸 수 있는 링크라면 로그인될 이메일을 돌려줍니다. */
+    public Optional<String> preview(String raw) {
+        if (raw == null || !raw.matches("[A-Za-z0-9_-]{43}")) return Optional.empty();
+        return jdbc.queryForList("""
+            select email from auth_tokens
+            where token_hash = ? and consumed_at is null and expires_at > ? and privacy_version = ?
+            """, String.class, TokenSecrets.hash(raw), Timestamp.from(clock.instant()), PrivacyNotice.VERSION)
+                .stream().findFirst();
     }
 
     @Transactional

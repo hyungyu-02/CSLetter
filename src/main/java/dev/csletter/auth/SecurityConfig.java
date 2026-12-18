@@ -50,7 +50,7 @@ public class SecurityConfig {
                 .requestMatchers("/actuator/prometheus", "/actuator/prometheus/**").denyAll()
                 .requestMatchers("/actuator/metrics", "/actuator/metrics/**").denyAll()
                 .requestMatchers("/", "/index.html", "/privacy.html", "/privacy.js", "/api/public/service-info", "/account.html", "/account.js",
-                        "/actuator/health", "/api/auth/csrf", "/api/auth/magic-links", "/api/auth/magic-links/verify",
+                        "/actuator/health", "/api/auth/csrf", "/api/auth/magic-links", "/api/auth/magic-links/verify", "/api/auth/magic-links/preview",
                         "/auth/index.html", "/auth/confirm.html", "/auth/auth.js", "/auth/auth.css",
                         "/subscription/index.html", "/subscription/subscription.js", "/subscription/subscription.css",
                         "/archive/index.html", "/archive/letter.html", "/archive/archive.js", "/archive/letter.js", "/archive/archive.css",

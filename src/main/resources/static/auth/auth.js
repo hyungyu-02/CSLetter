@@ -39,7 +39,35 @@ async function showMe() {
   const confirm = document.getElementById("confirm");
   if (confirm) { confirm.hidden = response.ok; confirm.disabled = busy || !token; }
   document.getElementById("subscription-link").hidden = !response.ok;
-  document.getElementById("me").textContent = me ? `${me.email}로 로그인했습니다.` : "";
+  renderMe(me);
+  const target = document.getElementById("target-email");
+  if (target && response.ok) target.hidden = true;
+}
+
+function renderMe(me) {
+  const box = document.getElementById("me");
+  box.replaceChildren();
+  if (!me) return;
+  const email = document.createElement("strong");
+  email.textContent = me.email;
+  box.append(email, "로 로그인했어요.");
+}
+
+// 확인 화면에서 버튼을 누르기 전에 어떤 이메일로 로그인되는지 서버에서 확인해 보여 줍니다.
+async function previewTarget() {
+  const target = document.getElementById("target-email");
+  if (!target || !token) return;
+  const response = await post("/api/auth/magic-links/preview", { token });
+  if (!token || authenticated) return;
+  if (response.ok) {
+    document.getElementById("target-email-value").textContent = (await response.json()).email;
+    target.hidden = false;
+  } else if (response.status === 404 && !busy) {
+    token = null;
+    document.getElementById("confirm").disabled = true;
+    statusText.textContent = "사용할 수 없는 링크입니다. 만료됐거나 이미 사용한 링크라면 새 링크를 요청하세요.";
+    statusText.dataset.tone = "error";
+  }
 }
 
 async function run(button, action) {
@@ -109,6 +137,7 @@ if (document.body.dataset.page === "confirm" && !token) {
   statusText.textContent = "로그인 링크가 없어요. 이메일에서 링크를 열거나 새 링크를 요청해 주세요.";
   statusText.dataset.tone = "error";
 }
+previewTarget().catch(() => {}); // 실패해도 로그인 버튼은 그대로 쓸 수 있어요.
 const initialMeRequest = meRequest + 1;
 showMe().catch(() => {
   if (initialMeRequest !== meRequest) return;

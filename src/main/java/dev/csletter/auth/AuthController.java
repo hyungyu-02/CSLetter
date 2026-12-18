@@ -10,7 +10,8 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 public class AuthController {
     private final UserRepository users;
-    public AuthController(UserRepository users) { this.users = users; }
+    private final JdbcMagicLinkService tokens;
+    public AuthController(UserRepository users, JdbcMagicLinkService tokens) { this.users = users; this.tokens = tokens; }
 
     @GetMapping("/api/auth/csrf")
     public CsrfResponse csrf(CsrfToken token) { return new CsrfResponse(token.getHeaderName(), token.getParameterName(), token.getToken()); }
@@ -22,6 +23,16 @@ public class AuthController {
                 .orElseGet(() -> ResponseEntity.status(HttpStatus.UNAUTHORIZED).build());
     }
 
+    /** 확인 화면에서 "어떤 이메일로 로그인되는지" 보여 주기 위한 조회입니다. 토큰은 소비하지 않습니다. */
+    @PostMapping("/api/auth/magic-links/preview")
+    public ResponseEntity<?> preview(@RequestParam(required = false) String token) {
+        return tokens.preview(token)
+                .<ResponseEntity<?>>map(email -> ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(new PreviewResponse(email)))
+                .orElseGet(() -> ResponseEntity.status(HttpStatus.NOT_FOUND).cacheControl(CacheControl.noStore())
+                        .body(java.util.Map.of("code", "INVALID_MAGIC_LINK")));
+    }
+
+    public record PreviewResponse(String email) {}
     public record CsrfResponse(String headerName, String parameterName, String token) {}
     public record MeResponse(UUID id, String email, boolean emailVerified) {}
 }
