@@ -56,6 +56,12 @@
      <br/>
      아래 버튼을 눌러 로그인을 완료해 주세요.
     </p>
+    <div class="email-card" hidden="" id="target-email">
+     <span class="email-card-label">
+      로그인할 이메일
+     </span>
+     <strong id="target-email-value"></strong>
+    </div>
     <div class="info-box">
      링크는
      <strong>
@@ -68,11 +74,14 @@
     </button>
     <p aria-live="polite" id="status" role="status"></p>
     <p id="me"></p>
-    <p hidden="" id="subscription-link">
+    <div class="logged-in-actions" hidden="" id="subscription-link">
      <a class="primary-link full-width" href="/subscription/index.html">
       내 학습 요일 설정하기 →
      </a>
-    </p>
+     <a class="primary-link secondary-button full-width" href="/archive/index.html">
+      지난 레터 보러 가기 →
+     </a>
+    </div>
     <button class="text-button full-width" hidden="" id="logout" type="button">
      로그아웃
     </button>

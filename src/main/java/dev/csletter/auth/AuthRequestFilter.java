@@ -16,10 +16,11 @@ final class AuthRequestFilter extends OncePerRequestFilter {
         String path = request.getRequestURI().substring(request.getContextPath().length());
         boolean generate = path.equals("/api/auth/magic-links") && request.getMethod().equals("POST");
         boolean verify = path.equals("/api/auth/magic-links/verify") && request.getMethod().equals("POST");
+        boolean preview = path.equals("/api/auth/magic-links/preview") && request.getMethod().equals("POST");
         boolean csrf = path.equals("/api/auth/csrf") && request.getMethod().equals("GET");
-        if (!(generate || verify || csrf)) { chain.doFilter(request, response); return; }
-        String scope = generate ? "generate-ip" : verify ? "verify-ip" : "csrf-ip";
-        int maximum = generate ? 10 : verify ? 20 : 60;
+        if (!(generate || verify || preview || csrf)) { chain.doFilter(request, response); return; }
+        String scope = generate ? "generate-ip" : verify ? "verify-ip" : preview ? "preview-ip" : "csrf-ip";
+        int maximum = generate ? 10 : verify ? 20 : preview ? 20 : 60;
         if (!limits.allow(scope, request.getRemoteAddr(), maximum)) {
             response.setHeader("Retry-After", "900");
             AuthResponses.write(response, 429, "AUTH_RATE_LIMITED");

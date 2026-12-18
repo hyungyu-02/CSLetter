@@ -131,6 +131,9 @@ class AuthIntegrationTest {
         ResultActions verify(String token) throws Exception {
             return mvc.perform(post("/api/auth/magic-links/verify").session(session).header(header, csrf).param("token", token));
         }
+        ResultActions preview(String token) throws Exception {
+            return mvc.perform(post("/api/auth/magic-links/preview").session(session).header(header, csrf).param("token", token));
+        }
         ResultActions me() throws Exception { return mvc.perform(get("/api/me").session(session)); }
     }
 
@@ -332,6 +335,31 @@ class AuthIntegrationTest {
         mvc.perform(post("/api/auth/magic-links").session(browser.session).header(browser.header, browser.csrf)
                 .header("X-Forwarded-For", "198.51.100.12").param("email", "last@example.com")).andExpect(status().isTooManyRequests());
         assertThat(mail.messages).hasSize(10);
+    }
+
+    @Test void previewShowsTargetEmailWithoutConsumingToken() throws Exception {
+        var browser = new Browser(); String raw = request(browser, "Student@Example.COM");
+        browser.preview(raw).andExpect(status().isOk()).andExpect(jsonPath("$.email").value("student@example.com"));
+        browser.preview(raw).andExpect(status().isOk());
+        assertThat(users.findByEmail("student@example.com")).isEmpty();
+        browser.verify(raw).andExpect(status().isOk());
+        browser.refreshCsrf();
+        browser.preview(raw).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("INVALID_MAGIC_LINK"));
+    }
+
+    @Test void previewRejectsExpiredUnknownAndCsrfLessRequests() throws Exception {
+        var browser = new Browser(); String raw = request(browser, "student@example.com");
+        mvc.perform(post("/api/auth/magic-links/preview").session(browser.session).param("token", raw)).andExpect(status().isForbidden());
+        browser.preview("invalid").andExpect(status().isNotFound());
+        browser.preview(TokenSecrets.random()).andExpect(status().isNotFound());
+        clock.now.set(START.plus(Duration.ofMinutes(11)));
+        browser.preview(raw).andExpect(status().isNotFound());
+    }
+
+    @Test void previewAttemptsAreLimitedPerIp() throws Exception {
+        var browser = new Browser();
+        for (int i = 0; i < 20; i++) browser.preview("invalid").andExpect(status().isNotFound());
+        browser.preview("invalid").andExpect(status().isTooManyRequests());
     }
 
     @Test void verificationAttemptsAreLimitedEvenWhenAuthenticationFails() throws Exception {
