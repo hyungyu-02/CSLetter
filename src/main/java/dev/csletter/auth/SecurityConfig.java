@@ -2,6 +2,7 @@ package dev.csletter.auth;
 
 import dev.csletter.user.*;
 import java.time.Clock;
+import java.time.Duration;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.*;
@@ -22,6 +23,8 @@ import org.springframework.http.HttpMethod;
 @Configuration
 @EnableConfigurationProperties(AuthProperties.class)
 public class SecurityConfig {
+    static final Duration LOGIN_SESSION = Duration.ofDays(30);
+
     @Bean Clock authClock() { return Clock.systemUTC(); }
 
     @Bean
@@ -49,7 +52,7 @@ public class SecurityConfig {
                 .requestMatchers(new AndRequestMatcher(prometheus, managementPort)).permitAll()
                 .requestMatchers("/actuator/prometheus", "/actuator/prometheus/**").denyAll()
                 .requestMatchers("/actuator/metrics", "/actuator/metrics/**").denyAll()
-                .requestMatchers("/", "/index.html", "/privacy.html", "/privacy.js", "/api/public/service-info", "/account.html", "/account.js",
+                .requestMatchers("/", "/index.html", "/sample.html", "/privacy.html", "/privacy.js", "/api/public/service-info", "/account.html", "/account.js",
                         "/actuator/health", "/api/auth/csrf", "/api/auth/magic-links", "/api/auth/magic-links/verify", "/api/auth/magic-links/preview",
                         "/auth/index.html", "/auth/confirm.html", "/auth/auth.js", "/auth/auth.css",
                         "/subscription/index.html", "/subscription/subscription.js", "/subscription/subscription.css",
@@ -79,7 +82,11 @@ public class SecurityConfig {
                 .generateRequestResolver(request -> new GenerateOneTimeTokenRequest(new User(request.getParameter("email")).getEmail()))
                 .authenticationConverter(request -> new OneTimeTokenAuthenticationToken(request.getParameter("token") == null ? "" : request.getParameter("token")))
                 .tokenGenerationSuccessHandler(mail)
-                .successHandler((request, response, authentication) -> AuthResponses.write(response, 200, "AUTHENTICATED"))
+                .successHandler((request, response, authentication) -> {
+                    // 로그인한 세션만 오래 유지합니다. 익명 세션(CSRF용)은 기본 30분이라 메모리에 쌓이지 않습니다.
+                    request.getSession().setMaxInactiveInterval((int) LOGIN_SESSION.toSeconds());
+                    AuthResponses.write(response, 200, "AUTHENTICATED");
+                })
                 .failureHandler((request, response, exception) -> AuthResponses.write(response, 401, "INVALID_MAGIC_LINK")))
             .logout(logout -> logout.logoutUrl("/api/auth/logout").deleteCookies("CSLETTER_SESSION")
                 .logoutSuccessHandler((request, response, authentication) -> response.setStatus(204)))
