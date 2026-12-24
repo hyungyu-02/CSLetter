@@ -46,6 +46,8 @@ server:
       tracking-modes: cookie
       cookie:
         name: CSLETTER_SESSION
+        # 브라우저를 닫아도 로그인이 유지됩니다. 서버 쪽 유지 시간은 SecurityConfig가 로그인한 세션에만 늘립니다.
+        max-age: 30d
         http-only: true
         secure: true
         same-site: lax

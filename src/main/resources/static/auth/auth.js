@@ -108,7 +108,7 @@ document.getElementById("request-form")?.addEventListener("submit", event => {
   run(button, async () => {
     const response = await post("/api/auth/magic-links", { email: document.getElementById("email").value, privacyConsent: String(document.getElementById("privacy-consent").checked), overseasConsent: String(document.getElementById("overseas-consent").checked), ageConfirmed: String(document.getElementById("age-confirmed").checked) });
     statusText.dataset.tone = response.status === 202 ? "success" : "error";
-    statusText.textContent = response.status === 202 ? "요청을 접수했습니다. 이메일의 링크를 이 브라우저에서 열어주세요."
+    statusText.textContent = response.status === 202 ? "요청을 접수했습니다. 10분 안에 이메일의 링크를 열어 주세요."
       : response.status === 429 ? "요청 횟수를 초과했습니다. 15분 후 다시 시도하세요."
       : response.status === 400 ? "이메일 형식과 필수 동의를 확인하세요." : "메일을 준비할 수 없습니다. 잠시 후 다시 시도하세요.";
   });

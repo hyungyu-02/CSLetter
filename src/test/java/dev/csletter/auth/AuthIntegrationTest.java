@@ -437,6 +437,14 @@ class AuthIntegrationTest {
                 .andExpect(header().string("X-Frame-Options", "DENY"));
     }
 
+    @Test void onlyLoggedInSessionsLastThirtyDays() throws Exception {
+        var browser = new Browser();
+        assertThat(browser.session.getMaxInactiveInterval()).isLessThanOrEqualTo(1800);
+        String raw = request(browser, "student@example.com");
+        var session = browser.verify(raw).andExpect(status().isOk()).andReturn().getRequest().getSession(false);
+        assertThat(session.getMaxInactiveInterval()).isEqualTo((int) SecurityConfig.LOGIN_SESSION.toSeconds());
+    }
+
     @Test void fullHttpFlowVerifiesCookieFlagsLoginSessionAndLogout() throws Exception {
         CookieManager cookies = new CookieManager(null, CookiePolicy.ACCEPT_ORIGINAL_SERVER);
         HttpClient client = HttpClient.newBuilder().cookieHandler(cookies).build();
@@ -447,6 +455,7 @@ class AuthIntegrationTest {
         assertThat(cookie.contains("HttpOnly")).isTrue();
         assertThat(cookie.contains("SameSite=Lax")).isTrue();
         assertThat(cookie.startsWith("CSLETTER_SESSION=")).isTrue();
+        assertThat(cookie).contains("Max-Age=" + SecurityConfig.LOGIN_SESSION.toSeconds());
         var csrf = json.readTree(csrfResponse.body());
         assertThat(httpPost(client, base, "/api/auth/magic-links", "email=student%40example.com&privacyConsent=true&overseasConsent=true&ageConfirmed=true", csrf).statusCode()).isEqualTo(202);
         assertThat(httpPost(client, base, "/api/auth/magic-links/verify", "token=" + mail.last().token(), csrf).statusCode()).isEqualTo(200);

@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="ko">
+ <head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1" name="viewport"/>
+  <meta content="#5754df" name="theme-color"/>
+  <link href="/favicon.ico" rel="icon" sizes="32x32"/>
+  <link href="/brand/logo-mark.svg" rel="icon" type="image/svg+xml"/>
+  <link href="/brand/apple-touch-icon.png" rel="apple-touch-icon"/>
+  <meta content="CSLetter가 아침마다 보내는 레터 한 편을 그대로 읽어보세요. 핵심 답변부터 동작 원리, 실무 적용, 꼬리 질문까지 담았어요." name="description"/>
+  <link href="https://csletter.hyungyu.dev/sample.html" rel="canonical"/>
+  <meta content="website" property="og:type"/>
+  <meta content="CSLetter" property="og:site_name"/>
+  <meta content="ko_KR" property="og:locale"/>
+  <meta content="[샘플 레터] 프로세스와 스레드는 무엇을 공유하고 무엇을 독립적으로 가지나요?" property="og:title"/>
+  <meta content="CSLetter가 아침마다 보내는 레터 한 편을 그대로 읽어보세요. 핵심 답변부터 동작 원리, 실무 적용, 꼬리 질문까지 담았어요." property="og:description"/>
+  <meta content="https://csletter.hyungyu.dev/sample.html" property="og:url"/>
+  <meta content="https://csletter.hyungyu.dev/brand/og-image.png" property="og:image"/>
+  <meta content="1200" property="og:image:width"/>
+  <meta content="630" property="og:image:height"/>
+  <meta content="CSLetter — 평일 아침 8시, CS 질문 하나" property="og:image:alt"/>
+  <meta content="summary_large_image" name="twitter:card"/>
+  <title>
+   샘플 레터 · CSLetter
+  </title>
+  <link href="/auth/auth.css" rel="stylesheet"/>
+  <link href="/archive/archive.css" rel="stylesheet"/>
+ </head>
+ <body class="flow-page">
+  <a class="skip-link" href="#content">
+   본문으로 바로가기
+  </a>
+  <header class="site-header">
+   <nav aria-label="주 메뉴" class="nav-shell">
+    <a aria-label="CSLetter 홈" class="brand" href="/">
+     <img alt="" class="brand-symbol" height="34" src="/brand/logo-mark.svg" width="34"/>
+     CSLetter
+    </a>
+    <div class="nav-links">
+     <a href="/archive/index.html">
+      지난 레터
+     </a>
+     <a href="/subscription/index.html">
+      내 구독
+     </a>
+     <a class="nav-start" href="/auth/index.html">
+      시작하기
+      <span aria-hidden="true">
+       ↗
+      </span>
+     </a>
+    </div>
+   </nav>
+  </header>
+  <main class="reader-layout" id="content">
+   <a class="back-link" href="/">
+    ← CSLetter 소개
+   </a>
+   <article class="panel reader">
+    <p class="eyebrow">
+     샘플 레터 · 운영체제·동시성
+    </p>
+    <h1>
+     프로세스와 스레드는 무엇을 공유하고 무엇을 독립적으로 가지나요?
+    </h1>
+    <p class="reader-date">
+     구독하면 이런 레터가 평일 아침 8시에 메일로 도착해요. AI가 공식 자료를 바탕으로 쓰고 자동 검증한 글이라 오류가 있을 수 있어요.
+    </p>
+    <div class="letter-body">
+<p>비교 기준은 <strong>주소 공간·자원을 공유하는 범위</strong>와 <strong>실행 상태를 독립적으로 관리하는 단위</strong>입니다. 프로세스는 기본적으로 별도의 가상 주소 공간을 가지지만, 같은 프로세스의 스레드들은 코드·전역 데이터·힙과 프로세스 자원을 공유합니다. 반면 각 스레드는 프로그램 카운터, 레지스터 상태, 호출 스택을 따로 가집니다. 다만 프로세스 사이에도 공유되는 자원이 있을 수 있고, 스레드별 스택도 다른 스레드로부터 격리된 주소 공간은 아닙니다.</p>
+<h2>1. 공유하는 메모리와 독립적인 실행 상태</h2>
+<p>프로세스는 주소 공간과 자원을 담는 단위이고, 스레드는 그 안에서 실행되는 흐름으로 이해하면 구분하기 쉽습니다.</p>
+<table>
+<thead>
+<tr>
+<th>비교 대상</th>
+<th>서로 다른 프로세스</th>
+<th>같은 프로세스의 스레드</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>가상 주소 공간</td>
+<td>기본적으로 별도</td>
+<td>공유</td>
+</tr>
+<tr>
+<td>코드·전역 데이터·힙</td>
+<td>각자의 주소 공간에 속함</td>
+<td>같은 메모리에 접근</td>
+</tr>
+<tr>
+<td>호출 스택</td>
+<td>각 프로세스에 속한 스레드마다 존재</td>
+<td>스레드마다 별도</td>
+</tr>
+<tr>
+<td>프로그램 카운터·레지스터 상태</td>
+<td>각 프로세스의 실행 흐름별로 관리</td>
+<td>스레드마다 별도</td>
+</tr>
+</tbody>
+</table>
+<p>프로그램 카운터는 <strong>어디까지 실행했는지</strong>, 레지스터 상태는 <strong>실행 중 어떤 값을 사용하고 있었는지</strong>, 스택은 <strong>어떤 함수를 호출했고 어디로 돌아갈지</strong>를 나타내는 실행 상태입니다. 같은 함수를 실행하는 두 스레드라도 서로 다른 위치에서 다른 인자를 처리할 수 있으므로, 이러한 상태는 각각 필요합니다.</p>
+<p>스레드 전환 시에는 이전 스레드의 레지스터 상태를 저장하고 다음 스레드의 상태를 복원합니다. 같은 프로세스의 주소 공간을 계속 사용하더라도 실행 상태까지 같은 것은 아니기 때문입니다. 이 구분은 <a target="_blank" rel="noopener noreferrer" href="https://pages.cs.wisc.edu/~remzi/OSTEP/threads-intro.pdf">OSTEP의 스레드 소개</a>에서 설명합니다.</p>
+<p><strong>“프로세스마다 스택이 하나 있다”는 표현은 멀티스레드 프로세스에는 맞지 않습니다.</strong> 하나의 프로세스 안에도 스레드 수에 따라 여러 호출 스택이 존재합니다.</p>
+<h2>2. 메모리 외의 자원은 어떻게 나뉘나요?</h2>
+<p>구체적인 자원 구분은 운영체제와 스레드 모델의 범위를 명시해야 합니다. <a target="_blank" rel="noopener noreferrer" href="https://man7.org/linux/man-pages/man7/pthreads.7.html">Linux의 <code>pthreads(7)</code> 문서</a>가 설명하는 POSIX 스레드에서는 다음과 같이 나뉩니다.</p>
+<table>
+<thead>
+<tr>
+<th>같은 프로세스의 스레드들이 공유</th>
+<th>스레드마다 개별적으로 관리</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>프로세스 ID(PID)</td>
+<td>스레드 ID(<code>pthread_t</code>)</td>
+</tr>
+<tr>
+<td>열린 파일 디스크립터</td>
+<td><code>errno</code></td>
+</tr>
+<tr>
+<td>현재 작업 디렉터리, 루트 디렉터리</td>
+<td>프로그램 카운터·레지스터·스택</td>
+</tr>
+<tr>
+<td>시그널 처리 방식</td>
+<td>시그널 마스크</td>
+</tr>
+</tbody>
+</table>
+<p>시그널은 특히 구별해야 합니다. <strong>어떤 시그널을 처리 함수로 처리할지, 무시할지 등의 처리 방식은 공유</strong>하지만, <strong>어떤 시그널을 차단할지 정하는 마스크는 스레드별</strong>입니다. 따라서 “시그널 관련 설정은 모두 공유한다”고 요약하면 부정확합니다.</p>
+<p>또한 공유 자원은 특정 스레드만의 소유물처럼 취급하면 안 됩니다. 예를 들어 작업 디렉터리는 프로세스 공통 속성이므로, 한 스레드의 변경을 그 스레드에만 적용되는 설정으로 생각해서는 안 됩니다.</p>
+<h2>3. 백엔드에서의 활용과 선택 기준</h2>
+<p>가령 여러 요청 처리 스레드가 <strong>힙에 있는 하나의 요청 수 카운터</strong>를 증가시키는 서버를 가정해 보겠습니다. 모든 스레드가 같은 카운터를 볼 수 있다는 점은 편리하지만, 공유한다는 사실만으로 갱신이 안전해지지는 않습니다.</p>
+<p>카운터 증가가 읽기 → 계산 → 쓰기로 나뉘어 실행된다면 다음 순서가 가능합니다.</p>
+<ol>
+<li>스레드 A가 값 <code>10</code>을 읽습니다.</li>
+<li>스레드 B도 값 <code>10</code>을 읽습니다.</li>
+<li>A가 <code>11</code>을 씁니다.</li>
+<li>B도 <code>11</code>을 씁니다.</li>
+</ol>
+<p>요청은 두 번 처리했지만 값은 한 번만 증가합니다. <strong>레지스터와 스택이 독립적이어도, 최종적으로 쓰는 힙의 위치가 같기 때문에</strong> 갱신이 유실되는 것입니다. 이런 공유 데이터 경쟁은 OSTEP에서 다루는 핵심 문제입니다.</p>
+<p>이 서버가 정확한 집계를 요구한다면, 공유 카운터를 선택하면서 갱신이 서로 끼어들지 않도록 동기화하는 책임도 함께 받아들여야 합니다. 반대로 요청 처리기를 별도 프로세스로 나누고 각자의 사유 메모리에 카운터를 두면, 한 프로세스의 변경이 다른 프로세스의 카운터에 자동으로 반영되지 않습니다. 전체 요청 수가 필요하다면 별도의 집계 방식을 설계해야 합니다.</p>
+<p>따라서 <strong>같은 메모리의 데이터를 직접 함께 다루려면 스레드 공유 모델이 적합하지만 동시 갱신을 조정해야 하고, 사유 메모리를 분리하려면 프로세스 모델이 맞지만 필요한 데이터 공유·집계를 따로 설계해야 합니다.</strong> 프로세스로 나눈다는 선택만으로 전체 시스템의 동시성 문제가 사라지는 것은 아닙니다.</p>
+<h2>4. 꼬리 질문과 답변</h2>
+<h3>Q1. 스레드마다 스택이 별도라면 다른 스레드는 접근할 수 없나요?</h3>
+<p>그렇지 않습니다. 각 스택은 호출 상태를 별도로 관리하기 위한 영역이지만, 모두 같은 프로세스의 주소 공간에 있습니다. 따라서 <strong>스택의 개별 할당과 주소 공간의 접근 격리는 다릅니다.</strong> 스레드별 스택이라는 이유만으로 다른 스레드가 접근할 수 없는 보호 영역이라고 설명하면 안 됩니다.</p>
+<h3>Q2. <code>fork()</code>로 만든 부모·자식 프로세스는 모든 것이 별개인가요?</h3>
+<p>아닙니다. <a target="_blank" rel="noopener noreferrer" href="https://man7.org/linux/man-pages/man2/fork.2.html">Linux의 <code>fork(2)</code> 문서</a>에 따르면 부모와 자식은 별도 메모리 공간을 가지므로 일반적인 사유 메모리 변경은 상대에게 반영되지 않습니다. 하지만 자식이 복사받은 파일 디스크립터들은 부모의 대응 디스크립터와 <strong>같은 커널의 열린 파일 설명(open file description)</strong>을 참조합니다. 그 결과 파일 오프셋과 파일 상태 플래그를 공유합니다. 디스크립터 집합이 별도라는 것과 그 디스크립터가 가리키는 자원까지 별개라는 것은 다른 이야기입니다.</p>
+<p>또한 Linux의 <code>fork()</code>는 쓰기 시 복사(copy-on-write) 페이지를 사용합니다. 따라서 별도 가상 주소 공간을 만든다고 해서 생성 즉시 모든 물리 메모리를 복사한다고 이해해서는 안 됩니다. <strong>논리적인 주소 공간 분리와 물리 메모리의 복제 방식도 구분해야 합니다.</strong></p>
+<h2>추가 학습 자료</h2>
+<ul>
+<li><a target="_blank" rel="noopener noreferrer" href="https://pages.cs.wisc.edu/~remzi/OSTEP/threads-intro.pdf">OSTEP — Concurrency: An Introduction</a>: 공유 주소 공간, 스레드별 실행 상태, 공유 데이터 경쟁을 설명합니다.</li>
+<li><a target="_blank" rel="noopener noreferrer" href="https://man7.org/linux/man-pages/man7/pthreads.7.html">Linux <code>pthreads(7)</code></a>: 프로세스 공통 속성과 스레드별 속성을 구분합니다.</li>
+<li><a target="_blank" rel="noopener noreferrer" href="https://man7.org/linux/man-pages/man2/fork.2.html">Linux <code>fork(2)</code></a>: 부모·자식의 메모리 분리, 파일 자원 공유, Linux의 쓰기 시 복사를 설명합니다.</li>
+</ul>
+
+    </div>
+   </article>
+   <a class="primary-link full-width" href="/auth/index.html" id="start">
+    이메일로 시작하기 →
+   </a>
+  </main>
+  <footer class="site-footer">
+   <div>
+    <a class="footer-brand" href="/">
+     CSLetter
+     <span>
+      작은 질문이 만드는 단단한 기본기.
+     </span>
+    </a>
+    <div class="footer-links">
+     <a href="/privacy.html">
+      개인정보 처리방침 · 문의
+     </a>
+     <a href="/account.html">
+      회원 탈퇴
+     </a>
+    </div>
+   </div>
+   <p>
+    © CSLetter · 하나씩, 나의 속도로.
+   </p>
+  </footer>
+ </body>
+</html>

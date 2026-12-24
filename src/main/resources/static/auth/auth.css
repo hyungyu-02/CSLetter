@@ -111,7 +111,7 @@ button[aria-busy=true]::before { content:""; width:14px; height:14px; border:2px
 .hero h1 { font-size:clamp(40px,4.6vw,58px); line-height:1.28; margin-bottom:24px; letter-spacing:-.065em; }
 .hero h1 em { color:var(--accent); font-style:normal; }
 .hero .lead { max-width:380px; margin-bottom:30px; }
-.hero .primary-link { min-height:58px; padding:16px 26px; }
+.hero .primary-link { min-height:58px; padding:16px 26px; margin:0 8px 10px 0; }
 .hero-note { margin-top:16px; font-size:12px; color:var(--muted); }
 .hero-art { position:relative; padding:36px 15px 38px 28px; }
 .art-backdrop { position:absolute; inset:0 -12px 0 0; border-radius:48px; background:linear-gradient(145deg,#f3f1ff,#f6f8ff 65%,#eef4fa); transform:rotate(-3deg); }

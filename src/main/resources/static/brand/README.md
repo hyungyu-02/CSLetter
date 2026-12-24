@@ -20,6 +20,7 @@
 | `favicon-16.png`, `favicon-32.png` | 16, 32 | `<link rel="icon">` |
 | `apple-touch-icon.png` | 180 | iOS 홈 화면 |
 | `logo-mark-192.png`, `logo-mark-512.png` | 192, 512 | 웹 앱 매니페스트, OG·프로필 이미지 |
+| `og-image.png` | 1200×630 | 링크 미리보기(카카오톡, 슬랙 등) |
 | `logo-lockup@2x.png`, `@3x.png` | 268×72, 402×108 | 메일 헤더 (`width="134" height="36"`로 표시) |
 
 `logo-lockup.svg`의 글자는 시스템 폰트(-apple-system 등)로 그립니다. 환경마다 모양이 조금 다를 수 있으니 메일·외부 공유에는 PNG를 쓰세요. PNG는 macOS의 Chrome 헤드리스로 SVG를 렌더링해 만들었습니다.
