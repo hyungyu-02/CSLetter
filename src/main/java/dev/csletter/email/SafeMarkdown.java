@@ -21,7 +21,7 @@ public class SafeMarkdown {
 
     public SafeMarkdown() {
         var extensions = List.of(TablesExtension.builder().maxCells(10000).build());
-        markdown = Parser.builder().extensions(extensions).build();
+        markdown = Parser.builder().extensions(extensions).postProcessor(new KoreanBold()).build();
         html = HtmlRenderer.builder().extensions(extensions).escapeHtml(true).sanitizeUrls(true).build();
     }
 
