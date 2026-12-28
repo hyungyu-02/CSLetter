@@ -32,6 +32,13 @@ dependencies {
     implementation 'org.flywaydb:flyway-database-postgresql'
     runtimeOnly 'org.postgresql:postgresql'
 
+    constraints {
+        // 보안 업데이트: Spring Boot가 더 높은 버전을 쓰게 되면 지웁니다.
+        implementation 'org.apache.tomcat.embed:tomcat-embed-core:10.1.63'
+        implementation 'org.apache.tomcat.embed:tomcat-embed-el:10.1.63'
+        implementation 'org.apache.tomcat.embed:tomcat-embed-websocket:10.1.63'
+    }
+
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
     testImplementation 'org.springframework.boot:spring-boot-testcontainers'
     testImplementation 'org.springframework.security:spring-security-test'
