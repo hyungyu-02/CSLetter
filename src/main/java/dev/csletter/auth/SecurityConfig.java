@@ -1,5 +1,7 @@
 package dev.csletter.auth;
 
+import dev.csletter.admin.AdminAccess;
+import dev.csletter.settings.RuntimeSettings;
 import dev.csletter.user.*;
 import java.time.Clock;
 import java.time.Duration;
@@ -10,6 +12,7 @@ import org.springframework.core.env.Environment;
 import org.springframework.security.authentication.ott.GenerateOneTimeTokenRequest;
 import org.springframework.security.authentication.ott.OneTimeTokenAuthenticationToken;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.web.SecurityFilterChain;
@@ -38,7 +41,8 @@ public class SecurityConfig {
     SecurityFilterChain security(HttpSecurity http, JdbcMagicLinkService tokens, MagicLinkDeliveryHandler mail,
                                  RateLimitService limits, AuthProperties properties, Environment environment,
                                  @Value("${server.servlet.session.cookie.secure}") boolean secureCookie, UserRepository users,
-                                 @Value("${csletter.auth.global-limit:300}") int globalLimit) throws Exception {
+                                 @Value("${csletter.auth.global-limit:300}") int globalLimit,
+                                 AdminAccess admins, RuntimeSettings settings) throws Exception {
         if (environment.matchesProfiles("prod") && (!properties.baseUrl().getScheme().equals("https") || !secureCookie)) {
             throw new IllegalArgumentException("Production requires HTTPS auth URL and Secure session cookies");
         }
@@ -61,7 +65,10 @@ public class SecurityConfig {
                         "/archive/index.html", "/archive/letter.html", "/archive/archive.js", "/archive/letter.js", "/archive/archive.css",
                         "/email/unsubscribe.html", "/email/unsubscribe.js", "/api/email/unsubscribe",
                         "/api/email/unsubscribe/one-click/*", "/api/email/webhooks/resend",
+                        "/admin", "/admin/index.html", "/admin/admin.js", "/admin/charts.js", "/admin/admin.css",
                         "/favicon.ico", "/brand/**").permitAll()
+                // 화면 파일에는 데이터가 없습니다. 데이터와 조작은 모두 이 경로에서 관리자만 허용합니다.
+                .requestMatchers("/api/admin/**").access(admins)
                 .anyRequest().authenticated())
             .csrf(csrf -> csrf.ignoringRequestMatchers(
                     PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/api/email/webhooks/resend"),
@@ -75,7 +82,9 @@ public class SecurityConfig {
                 .referrerPolicy(referrer -> referrer.policy(ReferrerPolicyHeaderWriter.ReferrerPolicy.NO_REFERRER)))
             .exceptionHandling(errors -> errors
                 .authenticationEntryPoint((request, response, exception) -> AuthResponses.write(response, 401, "UNAUTHENTICATED"))
-                .accessDeniedHandler((request, response, exception) -> AuthResponses.write(response, 403, "FORBIDDEN")))
+                .accessDeniedHandler((request, response, exception) -> AuthResponses.write(response, 403,
+                        request.getRequestURI().startsWith(request.getContextPath() + "/api/admin/")
+                                && admins.needsLogin(SecurityContextHolder.getContext().getAuthentication(), request) ? "ADMIN_LOGIN_REQUIRED" : "FORBIDDEN")))
             .oneTimeTokenLogin(ott -> ott
                 .tokenService(tokens)
                 .tokenGeneratingUrl("/api/auth/magic-links")
@@ -87,12 +96,13 @@ public class SecurityConfig {
                 .successHandler((request, response, authentication) -> {
                     // 로그인한 세션만 오래 유지합니다. 익명 세션(CSRF용)은 기본 30분이라 메모리에 쌓이지 않습니다.
                     request.getSession().setMaxInactiveInterval((int) LOGIN_SESSION.toSeconds());
+                    admins.loggedIn(request);
                     AuthResponses.write(response, 200, "AUTHENTICATED");
                 })
                 .failureHandler((request, response, exception) -> AuthResponses.write(response, 401, "INVALID_MAGIC_LINK")))
             .logout(logout -> logout.logoutUrl("/api/auth/logout").deleteCookies("CSLETTER_SESSION")
                 .logoutSuccessHandler((request, response, authentication) -> response.setStatus(204)))
-            .addFilterBefore(new AuthRequestFilter(limits, globalLimit), LogoutFilter.class)
+            .addFilterBefore(new AuthRequestFilter(limits, () -> settings.number(RuntimeSettings.Key.AUTH_GLOBAL_LIMIT, globalLimit)), LogoutFilter.class)
             .addFilterAfter(new ExistingAccountFilter(users), org.springframework.security.web.authentication.AnonymousAuthenticationFilter.class);
         return http.build();
     }

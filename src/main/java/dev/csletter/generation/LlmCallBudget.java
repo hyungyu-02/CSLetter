@@ -1,5 +1,6 @@
 package dev.csletter.generation;
 
+import dev.csletter.settings.RuntimeSettings;
 import java.sql.Date;
 import java.time.*;
 import java.util.UUID;
@@ -16,18 +17,19 @@ public class LlmCallBudget {
     private final Clock clock;
     private final boolean enabled;
     private final int dailyLimit;
+    private final RuntimeSettings settings;
     public LlmCallBudget(JdbcTemplate jdbc, Clock clock,
                          @Value("${csletter.generation.calls-enabled:false}") boolean enabled,
-                         @Value("${csletter.generation.daily-call-limit:24}") int dailyLimit) {
+                         @Value("${csletter.generation.daily-call-limit:24}") int dailyLimit, RuntimeSettings settings) {
         if(dailyLimit<1 || dailyLimit>1000) throw new IllegalArgumentException("Daily LLM call limit must be 1..1000");
-        this.jdbc=jdbc; this.clock=clock; this.enabled=enabled; this.dailyLimit=dailyLimit;
+        this.jdbc=jdbc; this.clock=clock; this.enabled=enabled; this.dailyLimit=dailyLimit; this.settings=settings;
     }
 
     /** GenerationStore의 시도 확보 트랜잭션에 참여합니다. 거절은 시도 횟수를 소비하지 않습니다. */
     @Transactional
     public boolean allocate(UUID attempt, int calls) {
         if (calls < 1 || calls > 3) throw new IllegalArgumentException("Attempt budget must be 1..3 calls");
-        if (!enabled) return false;
+        if (!enabled()) return false;
         reclaimExpired();
         LocalDate date = today();
         if (!hold(date, calls)) return false;
@@ -38,7 +40,7 @@ public class LlmCallBudget {
     /** HTTP 바로 전에 예약 1회를 실제 사용량으로 옮깁니다. 별도 트랜잭션이므로 실패해도 환불하지 않습니다. */
     @Transactional(propagation=Propagation.REQUIRES_NEW)
     public void consume(UUID attempt) {
-        if (!enabled) throw new GenerationFailure("LLM_CALLS_STOPPED",false);
+        if (!enabled()) throw new GenerationFailure("LLM_CALLS_STOPPED",false);
         if (attempt == null) throw new GenerationFailure("LLM_ATTEMPT_BUDGET_REQUIRED",false);
         var rows = jdbc.queryForList("SELECT b.usage_date,b.remaining_calls,a.status,a.started_at FROM llm_attempt_budgets b JOIN generation_attempts a ON a.id=b.attempt_id WHERE b.attempt_id=? FOR UPDATE OF b",attempt);
         if (rows.isEmpty() || ((Number)rows.getFirst().get("remaining_calls")).intValue() < 1)
@@ -72,22 +74,24 @@ public class LlmCallBudget {
         }
     }
 
-    public String blockedCode() { return enabled ? "LLM_DAILY_LIMIT" : "LLM_CALLS_STOPPED"; }
-    public Instant retryAt() { return enabled ? today().plusDays(1).atStartOfDay(SEOUL).toInstant() : clock.instant().plusSeconds(60); }
+    public boolean enabled() { return enabled && !settings.paused(RuntimeSettings.Key.LLM_CALLS_PAUSED); }
+    public int limit() { return settings.number(RuntimeSettings.Key.LLM_DAILY_CALL_LIMIT,dailyLimit); }
+    public String blockedCode() { return enabled() ? "LLM_DAILY_LIMIT" : "LLM_CALLS_STOPPED"; }
+    public Instant retryAt() { return enabled() ? today().plusDays(1).atStartOfDay(SEOUL).toInstant() : clock.instant().plusSeconds(60); }
 
     // 단독 호출 경로도 진행 중인 시도의 예약 예산을 침범하지 않습니다.
     @Transactional(propagation=Propagation.REQUIRES_NEW)
     public void reserve() {
-        if(!enabled) throw new GenerationFailure("LLM_CALLS_STOPPED",false);
+        if(!enabled()) throw new GenerationFailure("LLM_CALLS_STOPPED",false);
         reclaimExpired();
         LocalDate date=today();
         jdbc.update("INSERT INTO llm_daily_usage(usage_date,call_count,reserved_calls) VALUES(?,0,0) ON CONFLICT DO NOTHING",Date.valueOf(date));
-        int updated=jdbc.update("UPDATE llm_daily_usage SET call_count=call_count+1 WHERE usage_date=? AND call_count+reserved_calls<?",Date.valueOf(date),dailyLimit);
+        int updated=jdbc.update("UPDATE llm_daily_usage SET call_count=call_count+1 WHERE usage_date=? AND call_count+reserved_calls<?",Date.valueOf(date),limit());
         if(updated==0) throw dailyLimit();
     }
     private boolean hold(LocalDate date,int calls) {
         jdbc.update("INSERT INTO llm_daily_usage(usage_date,call_count,reserved_calls) VALUES(?,0,0) ON CONFLICT DO NOTHING",Date.valueOf(date));
-        return jdbc.update("UPDATE llm_daily_usage SET reserved_calls=reserved_calls+? WHERE usage_date=? AND call_count+reserved_calls+?<=?",calls,Date.valueOf(date),calls,dailyLimit)==1;
+        return jdbc.update("UPDATE llm_daily_usage SET reserved_calls=reserved_calls+? WHERE usage_date=? AND call_count+reserved_calls+?<=?",calls,Date.valueOf(date),calls,limit())==1;
     }
     private void unhold(LocalDate date,int calls) {
         jdbc.update("UPDATE llm_daily_usage SET reserved_calls=reserved_calls-? WHERE usage_date=?",calls,Date.valueOf(date));

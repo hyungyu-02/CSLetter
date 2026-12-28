@@ -37,6 +37,12 @@ public class LetterDispatchService {
     public DispatchStore.DispatchInfo retry(UUID deliveryId) {
         return provider.name().equals("disabled") ? store.info(deliveryId) : dispatch(deliveryId, false);
     }
+    /** 관리자 재발송. 자동 재시도가 끝난 발송도 다시 시도합니다. */
+    public DispatchStore.DispatchInfo resend(UUID deliveryId) {
+        if (provider.name().equals("disabled")) throw new EmailProblem(503, "PROVIDER_DISABLED");
+        store.restartManually(deliveryId);
+        return dispatch(deliveryId, false);
+    }
     /** 아직 Provider 요청을 시작하지 않은 예약 Delivery는 최신 구독 슬롯을 다시 검사합니다. */
     public DispatchStore.DispatchInfo recover(UUID deliveryId) {
         boolean unstarted = jdbc.queryForObject("SELECT NOT EXISTS(SELECT 1 FROM delivery_dispatches WHERE delivery_id=? AND first_attempt_at IS NOT NULL)", Boolean.class, deliveryId);

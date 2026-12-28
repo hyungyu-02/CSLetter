@@ -23,6 +23,7 @@ public class PrivacyMaintenance {
         jdbc.update("DELETE FROM auth_mail_requests WHERE created_at<?",Timestamp.from(now.minus(Duration.ofDays(30))));
         jdbc.update("DELETE FROM recipient_suppressions WHERE expires_at<=?",Timestamp.from(now));
         jdbc.update("DELETE FROM email_provider_events WHERE event_at<?",Timestamp.from(now.minus(Duration.ofDays(30))));
+        jdbc.update("DELETE FROM admin_audit_log WHERE created_at<?",Timestamp.from(now.minus(Duration.ofDays(365))));
         jdbc.update("""
             UPDATE delivery_dispatches SET payload='{}'::jsonb WHERE first_attempt_at<? AND payload<>'{}'::jsonb
             AND delivery_id IN (SELECT id FROM letter_deliveries WHERE status='SENT')

@@ -45,6 +45,7 @@ public class AccountDeletionService {
         jdbc.update("DELETE FROM email_suppressions WHERE user_id=?",userId);
         jdbc.update("DELETE FROM auth_mail_requests WHERE recipient_hash=?",hash);
         jdbc.update("DELETE FROM auth_tokens WHERE email=?",email);
+        jdbc.update("UPDATE admin_audit_log SET target_id=NULL WHERE target_id=?",userId);
         jdbc.update("DELETE FROM users WHERE id=?",userId);
         // recipient_suppressions의 90일 지문 외에 계정/수신/인증 데이터는 남기지 않습니다.
     }

@@ -4,6 +4,7 @@ import dev.csletter.delivery.*;
 import dev.csletter.auth.AuthMailStore;
 import dev.csletter.email.LetterMailProvider;
 import dev.csletter.generation.*;
+import dev.csletter.settings.RuntimeSettings;
 import java.time.*;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicReference;
@@ -25,8 +26,10 @@ public class AutomationService {
     private final LetterMailProvider mail;
     private final JdbcTemplate jdbc;
     private final Clock clock;
+    private final RuntimeSettings settings;
     private final AtomicReference<String> lastFailure=new AtomicReference<>("NONE");
-    public AutomationService(ScheduledJobStore jobs,LetterGenerationService generation,LetterDispatchService delivery,LlmProvider llm,LetterMailProvider mail,JdbcTemplate jdbc,Clock clock,DispatchStore dispatches,AuthMailStore authMail) {
+    public AutomationService(ScheduledJobStore jobs,LetterGenerationService generation,LetterDispatchService delivery,LlmProvider llm,LetterMailProvider mail,JdbcTemplate jdbc,Clock clock,DispatchStore dispatches,AuthMailStore authMail,RuntimeSettings settings) {
+        this.settings=settings;
         this.jobs=jobs;this.generation=generation;this.delivery=delivery;this.llm=llm;this.mail=mail;this.jdbc=jdbc;this.clock=clock;
         this.dispatches=dispatches;this.authMail=authMail;
     }
@@ -35,6 +38,14 @@ public class AutomationService {
     /** 크론이 오늘 슬롯을 만들지 못했으면(늦게 기동, 범위 밖 호출 등) 정각 후 LATE_GRACE 안에서만 대신 시작합니다. */
     public void catchUpGeneration() { if(!llm.name().equals("disabled")) safely("CATCHUP_GENERATION",()->jobs.catchUp("GENERATION").ifPresent(this::execute)); }
     public void catchUpDelivery() { if(!mail.name().equals("disabled")) safely("CATCHUP_DELIVERY",()->jobs.catchUp("DELIVERY").ifPresent(this::execute)); }
+    /** 관리자가 놓친 오늘 작업을 시작합니다. 슬롯은 바로 만들고 외부 호출은 executor에서 실행합니다. */
+    public void startToday(String kind,java.util.concurrent.Executor executor) {
+        if((kind.equals("GENERATION")?llm.name():mail.name()).equals("disabled")) throw new IllegalStateException("PROVIDER_DISABLED");
+        jobs.startToday(kind).ifPresent(run->executor.execute(()->execute(run)));
+    }
+    private boolean paused(String kind) {
+        return settings.paused(kind.equals("GENERATION")?RuntimeSettings.Key.GENERATION_PAUSED:RuntimeSettings.Key.DELIVERY_PAUSED);
+    }
     public String lastFailure(){return lastFailure.get();}
     public void recover() {
         safely("RECOVERY_EVENTS",()->{
@@ -59,7 +70,7 @@ public class AutomationService {
             for(var message:messages) safely("RECOVERY_AUTH_EVENT",()->authMail.event(message,null));
         });
         safely("RECOVERY_DELIVERY",()->{
-            if(mail.name().equals("disabled")) return;
+            if(mail.name().equals("disabled") || paused("DELIVERY")) return;
             Instant now=clock.instant();
             String recipientScope=jobs.localRecipientRestriction();
             var ids=jdbc.queryForList("""
@@ -83,7 +94,7 @@ public class AutomationService {
         });
         safely("RECOVERY_RUNS",()->{for(var id:jobs.resumable()) safely("RECOVERY_RUN",()->jobs.claim(id).ifPresent(this::execute));});
         safely("RECOVERY_GENERATION",()->{
-            if(llm.name().equals("disabled")) return;
+            if(llm.name().equals("disabled") || paused("GENERATION")) return;
             jobs.recoverableGenerationTopic().ifPresent(generation::generate);
         });
     }
@@ -91,6 +102,7 @@ public class AutomationService {
         try {
             if(run.kind().equals("GENERATION")) {
                 if(llm.name().equals("disabled")){jobs.release(run,"PROVIDER_DISABLED");return;}
+                if(paused("GENERATION")){jobs.release(run,"PAUSED");return;}
                 if(!jobs.refresh(run)) return;
                 if(!jobs.generationMayRun(run.topic())) {jobs.release(run,"WAITING_FOR_EARLIER_TOPIC");return;}
                 var result=generation.generate(run.topic());
@@ -107,6 +119,8 @@ public class AutomationService {
             for(var batch=jobs.targets(run);!batch.isEmpty();batch=jobs.targets(run)) {
                 for(var user:batch) {
                     if(!run.slot().atZone(SEOUL).toLocalDate().equals(clock.instant().atZone(SEOUL).toLocalDate())) {jobs.finishDelivery(run);return;}
+                    // 보내는 중에 일시정지해도 다음 회원부터 멈춥니다. 같은 날 재개하면 남은 회원에게 이어서 보냅니다.
+                    if(paused("DELIVERY")) {jobs.release(run,"PAUSED");return;}
                     if(!jobs.refresh(run)) return;
                     try {
                         var result=delivery.sendDue(user,run.slot());

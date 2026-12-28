@@ -4,12 +4,13 @@ import dev.csletter.user.User;
 import jakarta.servlet.*;
 import jakarta.servlet.http.*;
 import java.io.IOException;
+import java.util.function.IntSupplier;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 final class AuthRequestFilter extends OncePerRequestFilter {
     private final RateLimitService limits;
-    private final int globalMaximum;
-    AuthRequestFilter(RateLimitService limits, int globalMaximum) { this.limits = limits; this.globalMaximum = globalMaximum; }
+    private final IntSupplier globalMaximum;
+    AuthRequestFilter(RateLimitService limits, IntSupplier globalMaximum) { this.limits = limits; this.globalMaximum = globalMaximum; }
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
@@ -41,7 +42,7 @@ final class AuthRequestFilter extends OncePerRequestFilter {
                 AuthResponses.write(response, 429, "AUTH_RATE_LIMITED");
                 return;
             }
-            if(!limits.allow("generate-global","all",globalMaximum)) {
+            if(!limits.allow("generate-global","all",globalMaximum.getAsInt())) {
                 response.setHeader("Retry-After","900"); AuthResponses.write(response,429,"AUTH_RATE_LIMITED"); return;
             }
         }
