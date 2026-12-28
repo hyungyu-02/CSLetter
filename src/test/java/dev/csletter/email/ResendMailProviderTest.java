@@ -63,10 +63,17 @@ class ResendMailProviderTest {
         assertThat(provider.lookup("message-1").outcome()).isEqualTo("DELIVERED");
         assertThat(received.get()).containsEntry("method", "GET").containsEntry("path", "/emails/message-1");
     }
-    @ParameterizedTest @ValueSource(ints = {400, 401, 403, 404, 422})
-    void validationAndConfigurationErrorsArePermanent(int code) {
+    @ParameterizedTest @ValueSource(ints = {400, 404, 422})
+    void validationErrorsArePermanent(int code) {
         status.set(code); body.set("{\"name\":\"validation_error\",\"message\":\"not logged\"}");
         assertThat(provider.send("{}", "test").kind()).isEqualTo(ProviderResult.Kind.PERMANENT);
+    }
+    @ParameterizedTest @ValueSource(ints = {401, 403})
+    void apiKeyAndDomainErrorsAreRetryable(int code) {
+        status.set(code); body.set("{\"name\":\"invalid_api_key\",\"message\":\"not logged\"}");
+        var result = provider.send("{}", "test");
+        assertThat(result.kind()).isEqualTo(ProviderResult.Kind.RETRYABLE);
+        assertThat(result.code()).isEqualTo("PROVIDER_ACCESS_DENIED");
     }
     @ParameterizedTest @ValueSource(ints = {408, 500, 503})
     void serverErrorsAreUncertainAndRetryOnlyWithSameKey(int code) {

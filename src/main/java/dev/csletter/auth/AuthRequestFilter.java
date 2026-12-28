@@ -8,7 +8,8 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 final class AuthRequestFilter extends OncePerRequestFilter {
     private final RateLimitService limits;
-    AuthRequestFilter(RateLimitService limits) { this.limits = limits; }
+    private final int globalMaximum;
+    AuthRequestFilter(RateLimitService limits, int globalMaximum) { this.limits = limits; this.globalMaximum = globalMaximum; }
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
@@ -20,7 +21,8 @@ final class AuthRequestFilter extends OncePerRequestFilter {
         boolean csrf = path.equals("/api/auth/csrf") && request.getMethod().equals("GET");
         if (!(generate || verify || preview || csrf)) { chain.doFilter(request, response); return; }
         String scope = generate ? "generate-ip" : verify ? "verify-ip" : preview ? "preview-ip" : "csrf-ip";
-        int maximum = generate ? 10 : verify ? 20 : preview ? 20 : 60;
+        // 학교·회사처럼 IP를 함께 쓰는 곳을 고려한 15분 기준입니다. 가입 한 번에 verify·preview 1회, csrf 4회쯤 쓰므로 함께 맞춥니다.
+        int maximum = generate ? 50 : verify ? 100 : preview ? 100 : 300;
         if (!limits.allow(scope, request.getRemoteAddr(), maximum)) {
             response.setHeader("Retry-After", "900");
             AuthResponses.write(response, 429, "AUTH_RATE_LIMITED");
@@ -39,7 +41,7 @@ final class AuthRequestFilter extends OncePerRequestFilter {
                 AuthResponses.write(response, 429, "AUTH_RATE_LIMITED");
                 return;
             }
-            if(!limits.allow("generate-global","all",30)) {
+            if(!limits.allow("generate-global","all",globalMaximum)) {
                 response.setHeader("Retry-After","900"); AuthResponses.write(response,429,"AUTH_RATE_LIMITED"); return;
             }
         }

@@ -32,6 +32,7 @@
 | `csletter_llm_calls` | `role, status` | LLM 호출 누적 |
 | `csletter_llm_tokens` | `role, model, type` | 토큰 누적(input, cached_input, output) |
 | `csletter_deliveries` | `status` | 레터 발송 상태 |
+| `csletter_auth_global_requests`, `csletter_auth_global_limit` | - | 현재 15분 구간의 전체 로그인 메일 요청 수와 상한(`AUTH_GLOBAL_LIMIT`) |
 | `csletter_dispatch_outcomes` | `outcome, failure` | 프로바이더 발송 결과 누적 |
 | `csletter_email_events` | `type` | Resend 웹훅 이벤트 누적 |
 | `csletter_email_suppressions` | `reason` | 수신 억제 사용자 |
@@ -67,6 +68,8 @@ Prometheus가 1분마다 규칙을 평가하고, 발생한 알림을 Alertmanage
 | `CSLetterMetricsStale` | 마지막 DB 지표 집계가 600초 넘게 지남 | 5m | 1h | warning |
 | `CSLetterDeliveryNotStarted` | 평일 09:00(KST) 이후 마지막 DELIVERY 실행이 오늘 08:00 이전 | 15m | 6h | critical |
 | `CSLetterNoDeliverySucceeded` | 오늘 요일 활성 구독이 있는데 09:00~11:00(KST)에 최근 4시간 SENT 증가 0 | 15m | 6h | critical |
+| `CSLetterDeliveryHeld` | 재시도를 마치고 멈춘 발송(`EXHAUSTED`·`REVIEW`·`PERMANENT`)이 최근 1시간에 늘어남 | 없음 | 6h | warning |
+| `CSLetterSignupLimitNear` | 15분 로그인 메일 요청 ≥ 전체 상한의 70% | 1m | 12h | warning |
 | `CSLetterGenerationRetrying` | 맨 앞 대기 토픽의 생성 시도 ≥ 3 | 30m | 12h | warning |
 | `CSLetterGenerationDeferred` | DEFERRED 생성 작업 또는 DEFERRED 토픽 > 0 | 10m | 12h | critical |
 | `CSLetterLlmBillingLimit` | 맨 앞 토픽의 마지막 실패 코드가 `LLM_BILLING_LIMIT`(OpenAI 크레딧·지출 한도 소진) | 1m | 12h | critical |
@@ -75,7 +78,7 @@ Prometheus가 1분마다 규칙을 평가하고, 발생한 알림을 Alertmanage
 | `CSLetterLlmDailyLimitReached` | 오늘 LLM `used` ≥ 하루 한도(호출 활성화 시) | 5m | 24h | warning |
 
 - 시간 조건은 `time() + 32400`(KST)으로 계산하는 기록 규칙 `csletter:kst_*`, `csletter:today_active_subscriptions`를 씁니다.
-- 발송 두 알림은 시간 창이 끝나면 저절로 해제되므로 "해결됨" 메시지를 보내지 않습니다(`discord-no-resolve`).
+- 발송 두 알림과 `CSLetterDeliveryHeld`는 시간이 지나면 저절로 해제되므로 "해결됨" 메시지를 보내지 않습니다(`discord-no-resolve`).
 - `CSLetterGenerationRetrying`, `CSLetterGenerationDeferred` 문구에는 `csletter_generation_head_failure`를 조회해 `마지막 실패: 단계 / 코드`를 덧붙입니다. 크레딧 소진이면 `CSLetterLlmBillingLimit`가 충전 방법과 함께 따로 옵니다.
 - LLM 한도는 `reserved`(진행 중 시도의 예약분)를 빼고 실제 사용량만 봅니다. 예약분 때문에 일시적으로 한도에 닿는 경우가 있기 때문입니다.
 - `csletter_automation_failure`는 앱 메모리 값이라 한 번 오류가 나면 재시작 전까지 1로 남습니다. 그래서 반복 간격을 24시간으로 잡았습니다.

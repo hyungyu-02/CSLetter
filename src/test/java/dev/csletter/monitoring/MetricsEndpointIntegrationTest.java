@@ -54,6 +54,7 @@ class MetricsEndpointIntegrationTest {
                 topic, "운영체제·동시성", "메트릭 테스트 질문은 무엇인가요?", 987654L);
         // 맨 앞 토픽의 마지막 실패가 알림 문구용 지표로 나갑니다.
         jdbc.update("INSERT INTO topic_generation_jobs(topic_id,status,attempt_count,failure_stage,failure_code) VALUES(?,'DEFERRED',1,'RESEARCHER','LLM_BILLING_LIMIT')", topic);
+        jdbc.update("INSERT INTO auth_rate_limits(bucket_key,window_started_at,request_count) VALUES(encode(sha256(convert_to('generate-global:all','UTF8')),'hex'),now(),7)");
         metrics.refresh();
 
         var scrape = get(managementPort, "/actuator/prometheus");
@@ -64,6 +65,8 @@ class MetricsEndpointIntegrationTest {
                 .contains("csletter_generation_head{application=\"csletter\",field=\"sort_order\"} 987654.0")
                 .contains("csletter_generation_head_failure{application=\"csletter\",code=\"LLM_BILLING_LIMIT\",job_status=\"DEFERRED\",stage=\"RESEARCHER\"} 1.0")
                 .contains("csletter_llm_daily_limit{application=\"csletter\"}")
+                .contains("csletter_auth_global_limit{application=\"csletter\"} 300.0")
+                .contains("csletter_auth_global_requests{application=\"csletter\"} 7.0")
                 .contains("csletter_metrics_refresh_timestamp_seconds")
                 .doesNotContain(email);
         assertThat(get(managementPort, "/actuator/health").statusCode()).isEqualTo(200);

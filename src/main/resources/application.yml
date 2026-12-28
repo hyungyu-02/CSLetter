@@ -89,6 +89,8 @@ csletter:
   auth:
     base-url: ${AUTH_BASE_URL}
     token-ttl: 10m
+    # 서비스 전체의 15분당 로그인 메일 상한. 이메일·IP 제한을 피한 대량 요청에 대한 마지막 안전장치입니다.
+    global-limit: ${AUTH_GLOBAL_LIMIT:300}
     from: ${AUTH_FROM:CSLetter <login@csletter.hyungyu.dev>}
   notify:
     # 비어 있으면 레터 생성 알림을 보내지 않습니다. 값은 .env.production에만 둡니다.

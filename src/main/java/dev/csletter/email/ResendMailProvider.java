@@ -59,6 +59,8 @@ public class ResendMailProvider implements LetterMailProvider {
             if (lookup) return ProviderResult.failure(ProviderResult.Kind.UNKNOWN, "LOOKUP_INCONCLUSIVE");
             if (status == 409 && error.equals("concurrent_idempotent_requests")) return ProviderResult.failure(ProviderResult.Kind.UNKNOWN, "PROVIDER_IN_PROGRESS");
             if (status == 408 || status >= 500) return ProviderResult.failure(ProviderResult.Kind.UNKNOWN, "PROVIDER_UNAVAILABLE");
+            // API 키·발신 도메인 문제입니다. 발송되지 않은 것이 확실하고 운영자가 고치면 풀리므로 다시 시도합니다.
+            if (status == 401 || status == 403) return ProviderResult.failure(ProviderResult.Kind.RETRYABLE, "PROVIDER_ACCESS_DENIED");
             return ProviderResult.failure(ProviderResult.Kind.PERMANENT, status == 409 ? "PAYLOAD_CONFLICT" : "PROVIDER_REJECTED");
         } catch (InterruptedException exception) {
             Thread.currentThread().interrupt();

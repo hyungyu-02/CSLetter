@@ -78,6 +78,7 @@ public class DispatchStore {
             release(id, "UNKNOWN", now);
             row = dispatch(id).getFirst();
         }
+        if (scheduled && restartOnNewSlot(delivery, row, subscription.get().getLastDeliverySlot(), now)) row = dispatch(id).getFirst();
         String failure = (String) row.get("failure_kind");
         if (Set.of("PERMANENT", "EXHAUSTED", "REVIEW").contains(failure == null ? "" : failure)) return Optional.empty();
         Instant first = instant(row.get("first_attempt_at"));
@@ -114,6 +115,24 @@ public class DispatchStore {
                     Timestamp.from(clock.instant().plus(wait)), provider.name());
         }
         return info(delivery.getId());
+    }
+    /**
+     * 지난 발송일에 끝내 보내지 못한 레터를 다음 발송일에 같은 본문으로 다시 시작합니다.
+     * 멱등 키가 살아 있는 23시간 안이면 키를 유지하고, 지났으면 새 키를 씁니다. 하루 종일 결과를 모른 채 끝난 요청이
+     * 실제로는 접수됐다면 드물게 두 번 갈 수 있지만, 구독이 영영 멈추는 것보다 낫다고 판단했습니다.
+     * 주소·요청이 거절된 PERMANENT와 Provider가 바뀐 REVIEW는 다시 보내도 같으므로 시작하지 않습니다.
+     */
+    private boolean restartOnNewSlot(LetterDelivery delivery, Map<String, Object> row, Instant slot, Instant now) {
+        Instant first = instant(row.get("first_attempt_at"));
+        if (delivery.getStatus() != DeliveryStatus.FAILED || !provider.supportsIdempotency()
+                || first == null || !first.isBefore(slot) || "PERMANENT".equals(row.get("failure_kind"))) return false;
+        boolean keyExpired = !now.isBefore(first.plus(Duration.ofHours(23)));
+        if (!keyExpired && !"EXHAUSTED".equals(row.get("failure_kind"))) return false; // 진행 중인 재시도를 그대로 이어갑니다.
+        delivery.restart();
+        if (keyExpired) jdbc.update("UPDATE delivery_dispatches SET idempotency_key=?,first_attempt_at=NULL,failure_kind=NULL,retry_at=NULL WHERE delivery_id=?",
+                "csletter/" + delivery.getId() + "/" + slot.getEpochSecond(), delivery.getId());
+        else jdbc.update("UPDATE delivery_dispatches SET failure_kind=NULL,retry_at=NULL WHERE delivery_id=?", delivery.getId());
+        return true;
     }
     private void block(UUID id, String kind) {
         jdbc.update("UPDATE delivery_dispatches SET failure_kind=?,retry_at=NULL WHERE delivery_id=?", kind, id);

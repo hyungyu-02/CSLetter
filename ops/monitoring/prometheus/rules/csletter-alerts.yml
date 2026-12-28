@@ -81,6 +81,34 @@ groups:
           summary: 오늘 발송 성공 건수가 0입니다
           description: 오늘 요일 활성 구독이 있는데 08:00 이후 SENT 발송이 한 건도 없습니다. 콘텐츠 런웨이, 생성 대기 토픽, 발송 대상 결과(SKIPPED/FAILED)를 확인하세요.
 
+      - alert: CSLetterDeliveryHeld
+        # 당일 재시도로도 못 보내고 멈춘 발송이 최근 1시간에 늘었는지 봅니다. 1시간 전에도 지표가 있었을 때만 비교합니다.
+        expr: |
+          (
+            (sum(csletter_dispatch_outcomes{application="csletter",failure=~"EXHAUSTED|REVIEW|PERMANENT"}) or vector(0))
+            - (sum(csletter_dispatch_outcomes{application="csletter",failure=~"EXHAUSTED|REVIEW|PERMANENT"} offset 1h) or vector(0))
+          ) > 0
+          and on() max(csletter_metrics_refresh_timestamp_seconds{application="csletter"} offset 1h)
+        labels:
+          service: csletter
+          severity: warning
+        annotations:
+          summary: 오늘 보내지 못한 레터가 있습니다
+          description: >-
+            최근 1시간에 {{ $value }}건이 당일 재시도를 마치고 멈췄습니다. EXHAUSTED·REVIEW는 다음 발송일에 같은 레터를 자동으로 다시 보냅니다. Resend 상태, API 키, 발신 도메인을 확인하세요.
+            PERMANENT는 자동으로 풀리지 않으니 Resend 대시보드에서 거절된 수신 주소와 요청을 확인하세요.
+
+      - alert: CSLetterSignupLimitNear
+        expr: |
+          max(csletter_auth_global_requests{application="csletter"}) >= on() 0.7 * max(csletter_auth_global_limit{application="csletter"})
+        for: 1m
+        labels:
+          service: csletter
+          severity: warning
+        annotations:
+          summary: 로그인 메일 요청이 전체 상한에 가까워졌습니다
+          description: 최근 15분 요청이 상한의 70%를 넘었습니다. 상한에 닿으면 모든 사용자의 가입·로그인이 막힙니다. 정상 유입이면 AUTH_GLOBAL_LIMIT를 올리고, 공격이면 접속 IP를 확인하세요.
+
       # ---- 3. 레터 생성 ----
       - alert: CSLetterGenerationRetrying
         # 생성을 막고 있는 맨 앞 토픽의 시도 수(진행 중 포함). 4번째 실패에서 DEFERRED(24h 대기)로 넘어갑니다.

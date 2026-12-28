@@ -40,6 +40,7 @@ public class ServiceMetrics {
     public ServiceMetrics(JdbcTemplate jdbc, Clock clock, MeterRegistry registry,
                           @Value("${csletter.generation.daily-call-limit:24}") int dailyCallLimit,
                           @Value("${csletter.generation.calls-enabled:false}") boolean callsEnabled,
+                          @Value("${csletter.auth.global-limit:300}") int authGlobalLimit,
                           @Value("${csletter.metrics.scheduled-refresh:true}") boolean scheduledRefresh) {
         this.scheduledRefresh = scheduledRefresh;
         this.jdbc = jdbc;
@@ -47,6 +48,8 @@ public class ServiceMetrics {
         this.registry = registry;
         Gauge.builder("csletter.llm.daily.limit", () -> dailyCallLimit)
                 .description("Configured daily LLM call limit").register(registry);
+        Gauge.builder("csletter.auth.global.limit", () -> authGlobalLimit)
+                .description("Configured service-wide magic-link requests per 15 minutes").register(registry);
         Gauge.builder("csletter.llm.calls.enabled", () -> callsEnabled ? 1 : 0)
                 .description("1 when paid LLM calls are enabled").register(registry);
         Gauge.builder("csletter.metrics.refresh.timestamp", lastRefresh, AtomicLong::get)
@@ -159,6 +162,11 @@ public class ServiceMetrics {
                 "SELECT reason, count(*) FROM email_suppressions GROUP BY reason");
         rows("csletter.auth.mail.requests", "Magic-link mail requests (cumulative)", List.of(),
                 "SELECT count(*) FROM auth_mail_requests");
+        // RateLimitService가 저장하는 지문(SHA-256)과 같은 계산입니다.
+        rows("csletter.auth.global.requests", "Service-wide magic-link requests in the current 15-minute window", List.of(), """
+                SELECT COALESCE(max(request_count), 0) FROM auth_rate_limits
+                WHERE bucket_key = encode(sha256(convert_to('generate-global:all', 'UTF8')), 'hex') AND window_started_at > ?""",
+                java.sql.Timestamp.from(clock.instant().minus(java.time.Duration.ofMinutes(15))));
     }
 
     /** 마지막 열은 값, 앞 열은 순서대로 태그입니다. 사라진 조합은 다음 갱신에서 제거됩니다. */
