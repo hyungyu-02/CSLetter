@@ -64,6 +64,21 @@ public class ScheduledJobStore {
         return open(kind, slot.get());
     }
 
+    /**
+     * 관리자가 놓친 오늘 작업을 시작합니다. LATE_GRACE가 지났어도 같은 날이면 허용합니다.
+     * 시작할 수 없으면 이유 코드를 예외로 알립니다. 이미 만든 실행은 다시 만들지 않습니다.
+     */
+    public Optional<Run> startToday(String kind) {
+        Instant now = clock.instant();
+        LocalDate date = now.atZone(SEOUL).toLocalDate();
+        if (date.getDayOfWeek().getValue() > 5) throw new IllegalStateException("NOT_A_WEEKDAY");
+        Instant slot = date.atTime(kind.equals("GENERATION") ? 2 : 8, 0).atZone(SEOUL).toInstant();
+        if (now.isBefore(slot)) throw new IllegalStateException("BEFORE_SLOT");
+        if (jdbc.queryForObject("SELECT count(*) FROM scheduled_job_runs WHERE kind=? AND slot_date=?", Long.class, kind, date) > 0)
+            throw new IllegalStateException("ALREADY_STARTED");
+        return open(kind, slot);
+    }
+
     /** now가 [슬롯 - EARLY_TOLERANCE, 슬롯 + LATE_GRACE) 안에 드는 평일 슬롯. */
     static Optional<Instant> admissibleSlot(String kind, Instant now) {
         int hour = kind.equals("GENERATION") ? 2 : 8;

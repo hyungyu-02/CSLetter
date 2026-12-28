@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="ko">
+ <head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1" name="viewport"/>
+  <meta content="#5754df" name="theme-color"/>
+  <meta content="noindex" name="robots"/>
+  <link href="/favicon.ico" rel="icon" sizes="32x32"/>
+  <link href="/brand/logo-mark.svg" rel="icon" type="image/svg+xml"/>
+  <title>관리자 · CSLetter</title>
+  <link href="/auth/auth.css" rel="stylesheet"/>
+  <link href="/archive/archive.css" rel="stylesheet"/>
+  <link href="/admin/admin.css" rel="stylesheet"/>
+  <script defer src="/admin/charts.js"></script>
+  <script defer src="/admin/admin.js"></script>
+ </head>
+ <body class="admin">
+  <a class="skip-link" href="#content" id="skip">본문으로 바로가기</a>
+  <header class="admin-header">
+   <a aria-label="CSLetter 홈" class="brand" href="/"><img alt="" class="brand-symbol" height="28" src="/brand/logo-mark.svg" width="28"/>CSLetter</a>
+   <nav aria-label="관리자 메뉴" class="admin-nav" hidden id="nav">
+    <a href="#overview">개요</a>
+    <a href="#stats">통계</a>
+    <a href="#members">회원</a>
+    <a href="#topics">주제·레터</a>
+    <a href="#deliveries">발송</a>
+    <a href="#jobs">예약 작업</a>
+    <a href="#settings">설정</a>
+    <a href="#audit">조작 기록</a>
+   </nav>
+  </header>
+  <main id="content" tabindex="-1"></main>
+  <p aria-live="polite" class="toast" hidden id="toast" role="status"></p>
+  <dialog aria-labelledby="dialog-title" id="dialog"><form id="dialog-form" method="dialog"></form></dialog>
+  <noscript><p>관리자 화면을 쓰려면 JavaScript를 켜 주세요.</p></noscript>
+ </body>
+</html>

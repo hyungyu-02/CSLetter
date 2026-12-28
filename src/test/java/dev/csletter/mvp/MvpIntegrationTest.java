@@ -52,7 +52,7 @@ class MvpIntegrationTest {
     @Autowired SubscriptionService subscriptions; @Autowired TopicRepository topics; @Autowired CurriculumService curriculum;
     @Autowired LetterDispatchService dispatch; @Autowired DispatchStore dispatches;
     @Autowired AccountDeletionService accounts; @Autowired RecipientPolicy recipients; @Autowired AuthMailStore authMail;
-    @Autowired LlmCallBudget budget; @Autowired TestClock clock; @Autowired PrivacyMaintenance maintenance;
+    @Autowired LlmCallBudget budget; @Autowired dev.csletter.settings.RuntimeSettings settings; @Autowired TestClock clock; @Autowired PrivacyMaintenance maintenance;
     @Autowired CurriculumImporter importer; @Autowired ObjectMapper json;
     UserPrincipal owner;
     @BeforeEach void reset(){
@@ -223,7 +223,7 @@ class MvpIntegrationTest {
             for(int i=0;i<6;i++)tasks.add(pool.submit(()->{try{budget.reserve();return true;}catch(GenerationFailure e){return false;}}));
             int accepted=0;for(var f:tasks)if(f.get())accepted++;assertThat(accepted).isEqualTo(2);
         }
-        assertThatThrownBy(()->new LlmCallBudget(jdbc,clock,true,2).reserve()).hasMessage("LLM_DAILY_LIMIT");
+        assertThatThrownBy(()->new LlmCallBudget(jdbc,clock,true,2,settings).reserve()).hasMessage("LLM_DAILY_LIMIT");
     }
     @Test void limitResetsAtKstMidnightNotUtcMidnight(){
         clock.now.set(Instant.parse("2026-11-02T14:59:59Z"));budget.reserve();budget.reserve();
@@ -232,7 +232,7 @@ class MvpIntegrationTest {
         assertThat(jdbc.queryForObject("SELECT count(*) FROM llm_daily_usage",Integer.class)).isEqualTo(2);
     }
     @Test void stopSettingPreventsEvenReservingQuota(){
-        assertThatThrownBy(()->new LlmCallBudget(jdbc,clock,false,2).reserve()).hasMessage("LLM_CALLS_STOPPED");
+        assertThatThrownBy(()->new LlmCallBudget(jdbc,clock,false,2,settings).reserve()).hasMessage("LLM_CALLS_STOPPED");
         assertThat(jdbc.queryForObject("SELECT count(*) FROM llm_daily_usage",Integer.class)).isZero();
     }
     CurriculumImporter.Entry entry(UUID id,long order,String url){return new CurriculumImporter.Entry(id,"자료구조","질문",order,List.of(url));}

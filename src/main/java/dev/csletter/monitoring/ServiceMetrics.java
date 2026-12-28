@@ -1,5 +1,7 @@
 package dev.csletter.monitoring;
 
+import dev.csletter.settings.RuntimeSettings;
+import dev.csletter.generation.LlmCallBudget;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.MeterRegistry;
@@ -38,19 +40,18 @@ public class ServiceMetrics {
     private final boolean scheduledRefresh;
 
     public ServiceMetrics(JdbcTemplate jdbc, Clock clock, MeterRegistry registry,
-                          @Value("${csletter.generation.daily-call-limit:24}") int dailyCallLimit,
-                          @Value("${csletter.generation.calls-enabled:false}") boolean callsEnabled,
+                          LlmCallBudget budget, RuntimeSettings settings,
                           @Value("${csletter.auth.global-limit:300}") int authGlobalLimit,
                           @Value("${csletter.metrics.scheduled-refresh:true}") boolean scheduledRefresh) {
         this.scheduledRefresh = scheduledRefresh;
         this.jdbc = jdbc;
         this.clock = clock;
         this.registry = registry;
-        Gauge.builder("csletter.llm.daily.limit", () -> dailyCallLimit)
+        Gauge.builder("csletter.llm.daily.limit", budget::limit)
                 .description("Configured daily LLM call limit").register(registry);
-        Gauge.builder("csletter.auth.global.limit", () -> authGlobalLimit)
+        Gauge.builder("csletter.auth.global.limit", () -> settings.number(RuntimeSettings.Key.AUTH_GLOBAL_LIMIT, authGlobalLimit))
                 .description("Configured service-wide magic-link requests per 15 minutes").register(registry);
-        Gauge.builder("csletter.llm.calls.enabled", () -> callsEnabled ? 1 : 0)
+        Gauge.builder("csletter.llm.calls.enabled", () -> budget.enabled() ? 1 : 0)
                 .description("1 when paid LLM calls are enabled").register(registry);
         Gauge.builder("csletter.metrics.refresh.timestamp", lastRefresh, AtomicLong::get)
                 .baseUnit("seconds").description("Last successful DB metrics refresh (epoch seconds)").register(registry);

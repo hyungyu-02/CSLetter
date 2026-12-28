@@ -46,9 +46,7 @@ public class DispatchStore {
         var delivery = locked(id);
         var user = delivery.getUser();
         var subscription = subscriptions.findByUserId(user.getId());
-        if (user.getEmailVerifiedAt() == null || subscription.isEmpty() || subscription.get().getStatus() != SubscriptionStatus.ACTIVE
-                || delivery.getLetter().getStatus() != LetterStatus.ACTIVE || delivery.getStatus() == DeliveryStatus.SENT || recipients.blocked(user.getEmail())
-                || jdbc.queryForObject("SELECT count(*) FROM email_suppressions WHERE user_id=?", Integer.class, user.getId()) > 0) return Optional.empty();
+        if (delivery.getStatus() == DeliveryStatus.SENT || !receivable(delivery)) return Optional.empty();
         if (scheduled && (subscription.get().getLastDeliverySlot() == null || !subscription.get().isDueAt(subscription.get().getLastDeliverySlot()))) return Optional.empty();
         Instant now = clock.instant();
         var rows = dispatch(id);
@@ -94,6 +92,37 @@ public class DispatchStore {
                 Timestamp.from(now), Timestamp.from(now), lease, id);
         return Optional.of(new Attempt(id, lease, (String) row.get("idempotency_key"),
                 jdbc.queryForObject("SELECT payload::text FROM delivery_dispatches WHERE delivery_id=?", String.class, id)));
+    }
+    private boolean receivable(LetterDelivery delivery) {
+        var user = delivery.getUser();
+        return user.getEmailVerifiedAt() != null
+                && subscriptions.findByUserId(user.getId()).filter(s -> s.getStatus() == SubscriptionStatus.ACTIVE).isPresent()
+                && delivery.getLetter().getStatus() == LetterStatus.ACTIVE && !recipients.blocked(user.getEmail())
+                && jdbc.queryForObject("SELECT count(*) FROM email_suppressions WHERE user_id=?", Integer.class, user.getId()) == 0;
+    }
+    /**
+     * 관리자가 멈춘 발송을 다시 시작합니다. 자동 복구가 건드리지 않는 PERMANENT·EXHAUSTED·REVIEW도 풀어 줍니다.
+     * 결과를 모르는 요청은 23시간 안이면 멱등 키를 유지해 중복을 막습니다. 확실히 거절된 PERMANENT는 새 키를 씁니다.
+     */
+    public void restartManually(UUID id) {
+        var delivery = locked(id);
+        if (delivery.getStatus() == DeliveryStatus.SENT) throw new EmailProblem(409, "ALREADY_SENT");
+        if (delivery.getStatus() == DeliveryStatus.PROCESSING) throw new EmailProblem(409, "DELIVERY_IN_PROGRESS");
+        if (!receivable(delivery)) throw new EmailProblem(409, "RECIPIENT_NOT_RECEIVABLE");
+        var rows = dispatch(id);
+        if (rows.isEmpty()) return;
+        var row = rows.getFirst();
+        if (!provider.name().equals(row.get("provider"))) throw new EmailProblem(409, "PROVIDER_CHANGED");
+        if (delivery.getStatus() == DeliveryStatus.FAILED) delivery.restart();
+        if ("RENDER_INVALID".equals(delivery.getFailureCode())) {
+            jdbc.update("DELETE FROM delivery_dispatches WHERE delivery_id=?", id); // 본문이 없으므로 다시 만듭니다.
+            return;
+        }
+        Instant first = instant(row.get("first_attempt_at"));
+        boolean newKey = "PERMANENT".equals(row.get("failure_kind")) || (first != null && !clock.instant().isBefore(first.plus(Duration.ofHours(23))));
+        if (newKey) jdbc.update("UPDATE delivery_dispatches SET idempotency_key=?,first_attempt_at=NULL,failure_kind=NULL,retry_at=NULL WHERE delivery_id=?",
+                "csletter/" + id + "/manual/" + clock.instant().toEpochMilli(), id);
+        else jdbc.update("UPDATE delivery_dispatches SET failure_kind=NULL,retry_at=NULL WHERE delivery_id=?", id);
     }
     public DispatchInfo record(Attempt attempt, ProviderResult result) {
         var delivery = locked(attempt.deliveryId());

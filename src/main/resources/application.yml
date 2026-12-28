@@ -52,6 +52,9 @@ server:
         secure: true
         same-site: lax
 csletter:
+  admin:
+    # 쉼표로 구분한 관리자 이메일. 비어 있으면 관리자가 없습니다.
+    emails: ${ADMIN_EMAILS:}
   metrics:
     refresh-millis: ${CSLETTER_METRICS_REFRESH_MS:60000}
   scheduler:

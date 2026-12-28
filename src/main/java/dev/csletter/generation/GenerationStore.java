@@ -98,6 +98,15 @@ public class GenerationStore {
         var refs = jdbc.query("SELECT id,url,fixture_key FROM topic_sources WHERE topic_id=? ORDER BY url", (r,n) -> new SourceRef(r.getObject(1,UUID.class), r.getString(2), r.getString(3)), topicId);
         return Optional.of(new Claim(id, topicId, topic.getQuestion(), topic.getCategory(), List.copyOf(refs), feedback));
     }
+    /** 관리자가 남은 대기 시간을 없앱니다. 하루 호출 상한과 Provider 대기는 claim()이 그대로 지킵니다. */
+    public void endWait(UUID topicId) {
+        var topic = topics.lockById(topicId).orElseThrow(() -> new GenerationFailure("TOPIC_NOT_FOUND", false));
+        if (topic.getStatus() == TopicStatus.ARCHIVED || letters.findByTopicId(topicId).isPresent()) throw new GenerationFailure("TOPIC_ALREADY_DONE", false);
+        if (jdbc.queryForObject("SELECT count(*) FROM topic_sources WHERE topic_id=?", Integer.class, topicId) == 0) throw new GenerationFailure("NO_SOURCE_REFERENCES", false);
+        if (jdbc.queryForObject("SELECT count(*) FROM topic_generation_jobs WHERE topic_id=? AND status='PROCESSING' AND started_at>?",
+                Integer.class, topicId, ts(clock.instant().minus(Duration.ofMinutes(10)))) > 0) throw new GenerationFailure("GENERATION_IN_PROGRESS", false);
+        jdbc.update("UPDATE topic_generation_jobs SET retry_at=? WHERE topic_id=? AND status IN ('WAITING','DEFERRED')", ts(clock.instant()), topicId);
+    }
     public void source(Claim claim, SourceRef ref, Source source, String failure) {
         if (!owner(claim)) return;
         String digest = null;
