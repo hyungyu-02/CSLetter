@@ -301,6 +301,52 @@ tests:
               summary: "오늘 LLM 호출 한도를 모두 썼습니다"
               description: "오늘(KST) LLM 호출 사용량이 OPENAI_DAILY_CALL_LIMIT에 도달했습니다. 남은 생성은 내일 00:00(KST) 이후로 미뤄집니다."
 
+  # 멈춘 발송: 늘어난 뒤 1시간 동안만 알리고, 예전부터 있던 건은 알리지 않음
+  - interval: 1m
+    input_series:
+      - series: 'csletter_dispatch_outcomes{application="csletter",outcome="NONE",failure="PERMANENT"}'
+        values: '1x200'
+      - series: 'csletter_dispatch_outcomes{application="csletter",outcome="NONE",failure="EXHAUSTED"}'
+        values: '_x90 3x110'
+      - series: 'csletter_metrics_refresh_timestamp_seconds{application="csletter"}'
+        values: '0+60x200'
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: CSLetterDeliveryHeld
+        exp_alerts: []
+      - eval_time: 80m
+        alertname: CSLetterDeliveryHeld
+        exp_alerts: []
+      - eval_time: 95m
+        alertname: CSLetterDeliveryHeld
+        exp_alerts:
+          - exp_labels: {alertname: CSLetterDeliveryHeld, service: csletter, severity: warning}
+            exp_annotations:
+              summary: "오늘 보내지 못한 레터가 있습니다"
+              description: "최근 1시간에 3건이 당일 재시도를 마치고 멈췄습니다. EXHAUSTED·REVIEW는 다음 발송일에 같은 레터를 자동으로 다시 보냅니다. Resend 상태, API 키, 발신 도메인을 확인하세요. PERMANENT는 자동으로 풀리지 않으니 Resend 대시보드에서 거절된 수신 주소와 요청을 확인하세요."
+      - eval_time: 160m
+        alertname: CSLetterDeliveryHeld
+        exp_alerts: []
+
+  # 전체 로그인 상한: 70% 미만이면 조용하고, 넘으면 알림
+  - interval: 1m
+    input_series:
+      - series: 'csletter_auth_global_requests{application="csletter"}'
+        values: '200x5 210x5'
+      - series: 'csletter_auth_global_limit{application="csletter"}'
+        values: '300x20'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: CSLetterSignupLimitNear
+        exp_alerts: []
+      - eval_time: 9m
+        alertname: CSLetterSignupLimitNear
+        exp_alerts:
+          - exp_labels: {alertname: CSLetterSignupLimitNear, service: csletter, severity: warning}
+            exp_annotations:
+              summary: "로그인 메일 요청이 전체 상한에 가까워졌습니다"
+              description: "최근 15분 요청이 상한의 70%를 넘었습니다. 상한에 닿으면 모든 사용자의 가입·로그인이 막힙니다. 정상 유입이면 AUTH_GLOBAL_LIMIT를 올리고, 공격이면 접속 IP를 확인하세요."
+
   # 기록 규칙: KST 시계 확인
   - interval: 1m
     input_series:

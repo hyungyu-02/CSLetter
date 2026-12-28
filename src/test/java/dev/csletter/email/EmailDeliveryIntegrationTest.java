@@ -404,6 +404,19 @@ class EmailDeliveryIntegrationTest {
         assertThat(dispatch.reconcile(first.deliveryId()).outcome()).isEqualTo("DELIVERED");
         assertThat(provider.requests).hasSize(1);
     }
+    @Test void overlappingLoginMailsWaitForTheirTurnInsteadOfFailing() throws Exception {
+        var limits = new MailProviderLimits(jdbc, new EmailProperties("resend", "", "", "", "", 200));
+        var clock = Clock.systemUTC();
+        long started = System.nanoTime();
+        try (var pool = java.util.concurrent.Executors.newFixedThreadPool(4)) {
+            var results = pool.invokeAll(Collections.<java.util.concurrent.Callable<Boolean>>nCopies(4, () -> limits.awaitReserved("login-test", clock.instant())));
+            for (var result : results) assertThat(result.get()).isTrue();
+        }
+        assertThat(Duration.ofNanos(System.nanoTime() - started)).isBetween(Duration.ofMillis(590), Duration.ofSeconds(5));
+        // Provider의 429 대기처럼 길면 붙잡아 두지 않고 바로 실패합니다.
+        jdbc.update("UPDATE email_provider_limits SET next_allowed_at=? WHERE provider='login-test'", Timestamp.from(clock.instant().plusSeconds(60)));
+        assertThat(limits.awaitReserved("login-test", clock.instant())).isFalse();
+    }
     @Test void lookupWaitsForProviderWideCooldown() {
         var first = send();
         provider.lookup = new ProviderResult(ProviderResult.Kind.ACCEPTED, "ACCEPTED", first.messageId(), Duration.ZERO, "DELIVERED");

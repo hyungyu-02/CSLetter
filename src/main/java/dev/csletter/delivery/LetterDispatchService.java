@@ -16,10 +16,11 @@ public class LetterDispatchService {
     private final Clock clock;
     private final Environment environment;
     private final JdbcTemplate jdbc;
+    private final MailProviderLimits limits;
     public LetterDispatchService(DeliveryService delivery, DispatchStore store, LetterMailProvider provider, Clock clock,
-                                 Environment environment, JdbcTemplate jdbc) {
+                                 Environment environment, JdbcTemplate jdbc, MailProviderLimits limits) {
         this.delivery = delivery; this.store = store; this.provider = provider; this.clock = clock;
-        this.environment = environment; this.jdbc = jdbc;
+        this.environment = environment; this.jdbc = jdbc; this.limits = limits;
     }
     public Optional<DispatchStore.DispatchInfo> sendDue(UUID userId, Instant slot) {
         if (provider.name().equals("disabled")) return Optional.empty();
@@ -47,6 +48,7 @@ public class LetterDispatchService {
         return store.reconcile(deliveryId, provider.lookup(info.messageId()));
     }
     private DispatchStore.DispatchInfo dispatch(UUID id, boolean scheduled) {
+        limits.awaitTurn(provider.name(), clock); // 사용자 행을 잠그기 전에 기다립니다.
         var attempt = store.claim(id, scheduled);
         if (attempt.isEmpty()) return store.info(id);
         ProviderResult result;

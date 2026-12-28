@@ -61,6 +61,12 @@ public class LetterDelivery extends BaseEntity {
         failureCode = null;
     }
 
+    /** 다음 발송일에 새 재시도 묶음을 시작합니다. 레터와 Revision은 그대로입니다. */
+    void restart() {
+        if (status != DeliveryStatus.FAILED) throw new IllegalStateException("Only failed deliveries can restart");
+        attemptCount = 0;
+    }
+
     void sent(Instant at) {
         if (status != DeliveryStatus.PROCESSING) throw new IllegalStateException("Delivery is not processing");
         if (Objects.requireNonNull(at).isBefore(scheduledAt)) throw new IllegalArgumentException("Invalid sent time");

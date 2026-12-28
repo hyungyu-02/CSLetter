@@ -21,7 +21,7 @@ route:
         - matchers: ['alertname=~"CSLetterDown|CSLetterMetricsStale"']
           repeat_interval: 1h
         # 시간 창(09~11시, 그날 자정까지)이 끝나면 자동으로 해제되므로 "해결됨" 메시지를 보내지 않습니다.
-        - matchers: ['alertname=~"CSLetterDeliveryNotStarted|CSLetterNoDeliverySucceeded"']
+        - matchers: ['alertname=~"CSLetterDeliveryNotStarted|CSLetterNoDeliverySucceeded|CSLetterDeliveryHeld"']
           receiver: discord-no-resolve
           repeat_interval: 6h
         - matchers: ['alertname=~"CSLetterGeneration.+|CSLetterLlmBillingLimit"']

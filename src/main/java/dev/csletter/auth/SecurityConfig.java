@@ -37,10 +37,12 @@ public class SecurityConfig {
     @Bean
     SecurityFilterChain security(HttpSecurity http, JdbcMagicLinkService tokens, MagicLinkDeliveryHandler mail,
                                  RateLimitService limits, AuthProperties properties, Environment environment,
-                                 @Value("${server.servlet.session.cookie.secure}") boolean secureCookie, UserRepository users) throws Exception {
+                                 @Value("${server.servlet.session.cookie.secure}") boolean secureCookie, UserRepository users,
+                                 @Value("${csletter.auth.global-limit:300}") int globalLimit) throws Exception {
         if (environment.matchesProfiles("prod") && (!properties.baseUrl().getScheme().equals("https") || !secureCookie)) {
             throw new IllegalArgumentException("Production requires HTTPS auth URL and Secure session cookies");
         }
+        if (globalLimit < 1) throw new IllegalArgumentException("Global auth mail limit must be positive");
         // Prometheus 스크레이프는 공개 서버 포트가 아닌 분리된 관리 포트(내부 Docker 네트워크)로 들어온 요청만 허용합니다.
         // 관리 포트를 분리하지 않으면 모든 요청이 공개 포트로 들어오므로 아래 denyAll이 적용됩니다.
         RequestMatcher managementPort = request -> {
@@ -90,7 +92,7 @@ public class SecurityConfig {
                 .failureHandler((request, response, exception) -> AuthResponses.write(response, 401, "INVALID_MAGIC_LINK")))
             .logout(logout -> logout.logoutUrl("/api/auth/logout").deleteCookies("CSLETTER_SESSION")
                 .logoutSuccessHandler((request, response, authentication) -> response.setStatus(204)))
-            .addFilterBefore(new AuthRequestFilter(limits), LogoutFilter.class)
+            .addFilterBefore(new AuthRequestFilter(limits, globalLimit), LogoutFilter.class)
             .addFilterAfter(new ExistingAccountFilter(users), org.springframework.security.web.authentication.AnonymousAuthenticationFilter.class);
         return http.build();
     }

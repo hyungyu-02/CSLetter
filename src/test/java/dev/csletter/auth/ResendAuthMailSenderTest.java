@@ -19,7 +19,7 @@ class ResendAuthMailSenderTest {
     final String link="https://csletter.hyungyu.dev/auth/confirm.html#token=unit-test-link";
     ResendAuthMailSender sender;
     @BeforeEach void prepare(){
-        when(store.begin(eq("member@example.com"),anyString())).thenReturn(Optional.of(id));when(limits.reserve("resend",now)).thenReturn(true);
+        when(store.begin(eq("member@example.com"),anyString())).thenReturn(Optional.of(id));when(limits.awaitReserved("resend",now)).thenReturn(true);
         when(provider.send(anyString(),anyString())).thenReturn(ProviderResult.accepted("message-test"));
         sender=new ResendAuthMailSender(provider,store,limits,json,Clock.fixed(now,ZoneOffset.UTC),"CSLetter <login@csletter.hyungyu.dev>","reply@example.com",new AuthEmailRenderer());
     }
@@ -48,7 +48,7 @@ class ResendAuthMailSenderTest {
         verify(store,never()).event(anyString(),any());
     }
     @Test void sharedProviderRateLimitStopsBeforeHttp(){
-        when(limits.reserve("resend",now)).thenReturn(false);assertThatThrownBy(()->sender.send("member@example.com",link)).isInstanceOf(IllegalStateException.class);
+        when(limits.awaitReserved("resend",now)).thenReturn(false);assertThatThrownBy(()->sender.send("member@example.com",link)).isInstanceOf(IllegalStateException.class);
         verifyNoInteractions(provider);verify(store).finish(id,null);
     }
     @Test void unexpectedAdapterFailureStillFinishesTrackingWithoutLeakingLink(){

@@ -34,7 +34,7 @@ public class ResendAuthMailSender implements AuthMailSender {
         if(request.isEmpty()) return; // 차단/계정 존재 여부를 응답으로 구분하지 않습니다.
         UUID id=request.get(); String messageId=null;
         try {
-            if(!limits.reserve("resend",clock.instant())) throw new IllegalStateException("Auth mail temporarily unavailable");
+            if(!limits.awaitReserved("resend",clock.instant())) throw new IllegalStateException("Auth mail temporarily unavailable");
             var payload=new LinkedHashMap<String,Object>();
             payload.put("from",from); payload.put("to",List.of(email)); payload.put("subject","[CSLetter] 로그인 링크");
             payload.put("text",renderer.text(magicLink));

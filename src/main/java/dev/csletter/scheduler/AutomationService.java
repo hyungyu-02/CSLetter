@@ -103,21 +103,24 @@ public class AutomationService {
             }
             if(!run.slot().atZone(SEOUL).toLocalDate().equals(clock.instant().atZone(SEOUL).toLocalDate())) {jobs.finishDelivery(run);return;}
             if(mail.name().equals("disabled")){jobs.release(run,"PROVIDER_DISABLED");return;}
-            for(var user:jobs.targets(run)) {
-                if(!run.slot().atZone(SEOUL).toLocalDate().equals(clock.instant().atZone(SEOUL).toLocalDate())) break;
-                if(!jobs.refresh(run)) return;
-                try {
-                    var result=delivery.sendDue(user,run.slot());
-                    if(result.isPresent()) {
-                        var info=result.get();
-                        String code=info.status().equals("SENT")?"ACCEPTED":info.status().equals("FAILED")?"FAILED":"HANDED_OFF";
-                        jobs.targetResult(run,user,info.deliveryId(),code);
-                    } else {
-                        // 이전 작업이 접수 성공 후 checkpoint 전에 종료된 경우도 기존 슬롯으로만 조회합니다.
-                        var prior=jdbc.queryForList("SELECT d.id FROM letter_deliveries d JOIN subscriptions s ON s.user_id=d.user_id WHERE d.user_id=? AND d.status='SENT' AND (d.scheduled_at=? OR (s.last_delivery_slot=? AND d.sent_at>=?)) ORDER BY d.sent_at DESC LIMIT 1",UUID.class,user,ts(run.slot()),ts(run.slot()),ts(run.slot()));
-                        jobs.targetResult(run,user,prior.isEmpty()?null:prior.getFirst(),prior.isEmpty()?"SKIPPED":"ACCEPTED");
-                    }
-                } catch(Exception failure) {recordFailure("DELIVERY_MEMBER");jobs.targetError(run,user);}
+            // 처리한 대상은 DONE이 되거나 60초 뒤로 미뤄지므로, 지금 보낼 대상이 없을 때까지 쉬지 않고 이어갑니다.
+            for(var batch=jobs.targets(run);!batch.isEmpty();batch=jobs.targets(run)) {
+                for(var user:batch) {
+                    if(!run.slot().atZone(SEOUL).toLocalDate().equals(clock.instant().atZone(SEOUL).toLocalDate())) {jobs.finishDelivery(run);return;}
+                    if(!jobs.refresh(run)) return;
+                    try {
+                        var result=delivery.sendDue(user,run.slot());
+                        if(result.isPresent()) {
+                            var info=result.get();
+                            String code=info.status().equals("SENT")?"ACCEPTED":info.status().equals("FAILED")?"FAILED":"HANDED_OFF";
+                            jobs.targetResult(run,user,info.deliveryId(),code);
+                        } else {
+                            // 이전 작업이 접수 성공 후 checkpoint 전에 종료된 경우도 기존 슬롯으로만 조회합니다.
+                            var prior=jdbc.queryForList("SELECT d.id FROM letter_deliveries d JOIN subscriptions s ON s.user_id=d.user_id WHERE d.user_id=? AND d.status='SENT' AND (d.scheduled_at=? OR (s.last_delivery_slot=? AND d.sent_at>=?)) ORDER BY d.sent_at DESC LIMIT 1",UUID.class,user,ts(run.slot()),ts(run.slot()),ts(run.slot()));
+                            jobs.targetResult(run,user,prior.isEmpty()?null:prior.getFirst(),prior.isEmpty()?"SKIPPED":"ACCEPTED");
+                        }
+                    } catch(Exception failure) {recordFailure("DELIVERY_MEMBER");jobs.targetError(run,user);}
+                }
             }
             jobs.finishDelivery(run);
         } catch(Exception failure) {recordFailure(run.kind());jobs.release(run,"RUN_ERROR");}

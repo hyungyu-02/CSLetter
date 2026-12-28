@@ -210,9 +210,56 @@ class SchedulerIntegrationTest {
     @Test void insertionBehindProgressIsDeliveredNextAndHistoryRevisionRetained(){UUID a=letter(1000);letter(3000);UUID u=user(DayOfWeek.MONDAY,DayOfWeek.WEDNESDAY);at(MON08);automation.delivery();UUID old=deliveryId(u);UUID revision=jdbc.queryForObject("SELECT revision_id FROM letter_deliveries WHERE id=?",UUID.class,old);UUID x=letter(2000);curriculum.revise(a,"수정 제목","수정 내용");at(MON08.plus(Duration.ofDays(2)));automation.delivery();assertThat(jdbc.queryForObject("SELECT letter_id FROM letter_deliveries WHERE id=?",UUID.class,deliveryId(u))).isEqualTo(x);assertThat(jdbc.queryForObject("SELECT revision_id FROM letter_deliveries WHERE id=?",UUID.class,old)).isEqualTo(revision);}
     @Test void archivedAndGapPreventWrongDispatch(){UUID a=topic(1000,false);curriculum.archiveTopic(a);UUID b=letter(2000);user(DayOfWeek.MONDAY);at(MON08);automation.delivery();assertThat(jdbc.queryForObject("SELECT letter_id FROM letter_deliveries",UUID.class)).isEqualTo(b);}
     @Test void retryOutsideSelectedSlotUsesSameKeyAndNeverStartsSecondLetter(){letter(1000);letter(2000);UUID u=user(DayOfWeek.MONDAY);mail.result=ProviderResult.failure(ProviderResult.Kind.RETRYABLE,"TEMPORARY");at(MON08);automation.delivery();UUID d=deliveryId(u);String key=mail.keys.getFirst();at(MON08.plusSeconds(59));automation.recover();assertThat(mail.keys).hasSize(1);mail.result=null;at(MON08.plusSeconds(60));automation.recover();automation.recover();assertThat(mail.keys).containsExactly(key,key);assertThat(dispatchStore.info(d).status()).isEqualTo("SENT");assertThat(count("letter_deliveries")).isEqualTo(1);}
-    @Test void failedPriorDeliveryConsumesNextNewSlotWithoutAdvancing(){letter(1000);letter(2000);UUID u=user(DayOfWeek.MONDAY,DayOfWeek.TUESDAY);mail.result=ProviderResult.failure(ProviderResult.Kind.RETRYABLE,"TEMPORARY");at(MON08);automation.delivery();at(MON08.plus(Duration.ofDays(1)));mail.result=null;automation.delivery();automation.delivery();assertThat(count("letter_deliveries")).isEqualTo(1);assertThat(dispatchStore.info(deliveryId(u)).failureKind()).isEqualTo("REVIEW");}
+    @Test void failedPriorDeliveryRestartsOnNextSlotWithNewKeyWithoutAdvancing(){
+        letter(1000);letter(2000);UUID u=user(DayOfWeek.MONDAY,DayOfWeek.TUESDAY);
+        mail.result=ProviderResult.failure(ProviderResult.Kind.RETRYABLE,"TEMPORARY");at(MON08);automation.delivery();
+        mail.result=null;at(MON08.plus(Duration.ofDays(1)));automation.delivery();automation.delivery();
+        // 멱등 키가 만료됐으므로 새 키로 같은 레터를 한 번만 보냅니다.
+        assertThat(mail.keys).hasSize(2).doesNotHaveDuplicates();
+        assertThat(count("letter_deliveries")).isEqualTo(1);assertThat(dispatchStore.info(deliveryId(u)).status()).isEqualTo("SENT");
+    }
     @Test void unknownRequestCanRetryIdempotentlyWithinDeadline(){letter(1000);UUID u=user(DayOfWeek.MONDAY);mail.result=ProviderResult.failure(ProviderResult.Kind.UNKNOWN,"TIMEOUT");at(MON08);automation.delivery();assertThat(dispatchStore.info(deliveryId(u)).failureKind()).isEqualTo("UNKNOWN");mail.result=null;at(MON08.plusSeconds(60));automation.recover();assertThat(new HashSet<>(mail.keys)).hasSize(1);assertThat(dispatchStore.info(deliveryId(u)).status()).isEqualTo("SENT");}
-    @Test void exhaustedRetriesAndReviewNeverRestart(){letter(1000);UUID u=user(DayOfWeek.MONDAY);mail.result=ProviderResult.failure(ProviderResult.Kind.RETRYABLE,"TEMPORARY");at(MON08);automation.delivery();UUID d=deliveryId(u);for(int i=0;i<4;i++){at(jdbc.queryForObject("SELECT retry_at FROM delivery_dispatches WHERE delivery_id=?",Timestamp.class,d).toInstant());automation.recover();}assertThat(mail.keys).hasSize(5);assertThat(dispatchStore.info(d).failureKind()).isEqualTo("EXHAUSTED");at(clock.instant().plus(Duration.ofDays(1)));automation.recover();assertThat(mail.keys).hasSize(5);jdbc.update("UPDATE delivery_dispatches SET failure_kind='REVIEW' WHERE delivery_id=?",d);automation.recover();assertThat(mail.keys).hasSize(5);}
+    private UUID exhaust(UUID user) {
+        mail.result=ProviderResult.failure(ProviderResult.Kind.UNKNOWN,"PROVIDER_UNAVAILABLE");at(MON08);automation.delivery();UUID d=deliveryId(user);
+        for(int i=0;i<4;i++){at(jdbc.queryForObject("SELECT retry_at FROM delivery_dispatches WHERE delivery_id=?",Timestamp.class,d).toInstant());automation.recover();}
+        assertThat(mail.keys).hasSize(5);assertThat(dispatchStore.info(d).failureKind()).isEqualTo("EXHAUSTED");
+        return d;
+    }
+    @Test void exhaustedAndReviewRestartOnlyOnNextDeliveryDay(){
+        letter(1000);letter(2000);UUID u=user(DayOfWeek.MONDAY,DayOfWeek.WEDNESDAY);UUID d=exhaust(u);mail.result=null;
+        // 당일과 선택하지 않은 요일에는 다시 시작하지 않습니다.
+        automation.recover();at(MON08.plus(Duration.ofDays(1)));automation.delivery();automation.recover();
+        jdbc.update("UPDATE delivery_dispatches SET failure_kind='REVIEW' WHERE delivery_id=?",d);automation.recover();
+        assertThat(mail.keys).hasSize(5);
+        at(MON08.plus(Duration.ofDays(2)));automation.delivery();
+        assertThat(mail.keys).hasSize(6);assertThat(mail.keys.getLast()).isNotEqualTo(mail.keys.getFirst());
+        assertThat(dispatchStore.info(d).status()).isEqualTo("SENT");
+        // 다음 발송일부터는 그다음 레터로 넘어갑니다.
+        at(MON08.plus(Duration.ofDays(7)));automation.delivery();
+        assertThat(count("letter_deliveries")).isEqualTo(2);assertThat(mail.keys).hasSize(7);
+    }
+    @Test void restartedDeliveryGetsFreshRetriesAndCanRestartAgain(){
+        letter(1000);UUID u=user(DayOfWeek.MONDAY,DayOfWeek.TUESDAY,DayOfWeek.WEDNESDAY);UUID d=exhaust(u);
+        at(MON08.plus(Duration.ofDays(1)));automation.delivery();
+        for(int i=0;i<4;i++){at(jdbc.queryForObject("SELECT retry_at FROM delivery_dispatches WHERE delivery_id=?",Timestamp.class,d).toInstant());automation.recover();}
+        assertThat(mail.keys).hasSize(10);assertThat(new HashSet<>(mail.keys)).hasSize(2);
+        mail.result=null;at(MON08.plus(Duration.ofDays(2)));automation.delivery();
+        assertThat(new HashSet<>(mail.keys)).hasSize(3);assertThat(dispatchStore.info(d).status()).isEqualTo("SENT");
+    }
+    @Test void restartWithinIdempotencyWindowKeepsKey(){
+        letter(1000);UUID u=user(DayOfWeek.MONDAY,DayOfWeek.TUESDAY);UUID d=exhaust(u);mail.result=null;
+        Instant tuesday=MON08.plus(Duration.ofDays(1));
+        jdbc.update("UPDATE delivery_dispatches SET first_attempt_at=? WHERE delivery_id=?",Timestamp.from(tuesday.minus(Duration.ofHours(22))),d);
+        at(tuesday);automation.delivery();
+        assertThat(mail.keys).hasSize(6);assertThat(new HashSet<>(mail.keys)).hasSize(1);
+        assertThat(dispatchStore.info(d).status()).isEqualTo("SENT");
+    }
+    @Test void permanentlyRejectedDeliveryStaysHeldOnNextSlot(){
+        letter(1000);UUID u=user(DayOfWeek.MONDAY,DayOfWeek.TUESDAY);
+        mail.result=ProviderResult.failure(ProviderResult.Kind.PERMANENT,"PROVIDER_REJECTED");at(MON08);automation.delivery();
+        mail.result=null;at(MON08.plus(Duration.ofDays(1)));automation.delivery();
+        assertThat(mail.keys).hasSize(1);assertThat(dispatchStore.info(deliveryId(u)).failureKind()).isEqualTo("PERMANENT");
+    }
     @Test void twentyThreeHourDeadlineOverridesRetryTimeAndMarksReview(){letter(1000);UUID u=user(DayOfWeek.MONDAY);mail.result=ProviderResult.failure(ProviderResult.Kind.UNKNOWN,"TIMEOUT");at(MON08);automation.delivery();UUID d=deliveryId(u);jdbc.update("UPDATE delivery_dispatches SET retry_at=? WHERE delivery_id=?",Timestamp.from(MON08.plus(Duration.ofDays(3))),d);at(MON08.plus(Duration.ofHours(23)));automation.recover();assertThat(dispatchStore.info(d).failureKind()).isEqualTo("REVIEW");assertThat(mail.keys).hasSize(1);}
     @Test void staleDispatchLeaseRecoversSameFixedRequest(){letter(1000);UUID u=user(DayOfWeek.MONDAY);at(MON08);UUID d=deliveries.prepareDueDelivery(u,MON08).orElseThrow().deliveryId();var original=dispatchStore.claim(d,true).orElseThrow();at(MON08.plusSeconds(300));automation.recover();assertThat(dispatchStore.info(d).status()).isEqualTo("SENT");assertThat(mail.keys).containsExactly(original.key());}
     @Test void preparedButUnstartedDeliveryRechecksScheduleDuringRecovery(){letter(1000);UUID u=user(DayOfWeek.MONDAY);at(MON08);deliveries.prepareDueDelivery(u,MON08).orElseThrow();at(MON08.plusSeconds(1));subscription.updateSchedule(u,List.of(DayOfWeek.TUESDAY));automation.recover();assertThat(mail.keys).isEmpty();assertThat(count("letter_deliveries")).isEqualTo(1);at(MON08.plus(Duration.ofDays(1)));automation.delivery();assertThat(mail.keys).hasSize(1);}
@@ -247,7 +294,7 @@ class SchedulerIntegrationTest {
         at(MON08.plus(Duration.ofDays(2)));automation.delivery();assertThat(mail.keys).hasSize(1);
     }
     @Test void unstartedPreparedDeliveryFromPriorDateWaitsForNextSelectedSlot(){letter(1000);UUID u=user(DayOfWeek.MONDAY,DayOfWeek.WEDNESDAY);at(MON08);deliveries.prepareDueDelivery(u,MON08);at(MON08.plus(Duration.ofDays(1)));automation.recover();assertThat(mail.keys).isEmpty();at(MON08.plus(Duration.ofDays(2)));automation.delivery();assertThat(mail.keys).hasSize(1);assertThat(count("letter_deliveries")).isEqualTo(1);}
-    @Test void batchContinuationResumesRemainingSnapshotTargets(){letter(1000);for(int i=0;i<30;i++)user(DayOfWeek.MONDAY);at(MON08);automation.delivery();assertThat(mail.keys).hasSize(25);assertThat(jdbc.queryForObject("SELECT status FROM scheduled_job_runs",String.class)).isEqualTo("RUNNING");at(MON08.plusSeconds(30));automation.recover();assertThat(mail.keys).hasSize(30);assertThat(count("scheduled_job_runs")).isEqualTo(1);assertThat(count("letter_deliveries")).isEqualTo(30);assertThat(jdbc.queryForObject("SELECT status FROM scheduled_job_runs",String.class)).isEqualTo("COMPLETED");}
+    @Test void oneRunKeepsSendingBeyondBatchSize(){letter(1000);for(int i=0;i<30;i++)user(DayOfWeek.MONDAY);at(MON08);automation.delivery();assertThat(mail.keys).hasSize(30);assertThat(count("letter_deliveries")).isEqualTo(30);assertThat(count("scheduled_job_runs")).isEqualTo(1);assertThat(jdbc.queryForObject("SELECT status FROM scheduled_job_runs",String.class)).isEqualTo("COMPLETED");}
     @Test void metricsAreNotAccessibleToOrdinaryMembers() throws Exception {
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/actuator/metrics")).andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isUnauthorized());
         UUID u=user(DayOfWeek.MONDAY);

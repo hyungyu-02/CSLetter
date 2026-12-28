@@ -101,6 +101,9 @@ class AuthIntegrationTest {
         browser.verify(raw).andExpect(status().isUnauthorized());assertThat(users.findByEmail("student@example.com")).isEmpty();
     }
     @Test void globalMailLimitAppliesAcrossDifferentAddressesAndIps() throws Exception {
+        // 기본 상한 300 중 270건을 이미 쓴 상태에서 시작합니다.
+        jdbc.update("INSERT INTO auth_rate_limits(bucket_key,window_started_at,request_count) VALUES(?,?,270)",
+                TokenSecrets.hash("generate-global:all"),java.sql.Timestamp.from(START));
         var browser=new Browser();
         for(int i=0;i<31;i++) {
             final int index=i;
@@ -331,10 +334,10 @@ class AuthIntegrationTest {
 
     @Test void generationIpLimitCannotBeBypassedByDifferentEmailsOrForwardedHeaders() throws Exception {
         var browser = new Browser();
-        for (int i = 0; i < 10; i++) request(browser, "student" + i + "@example.com");
+        for (int i = 0; i < 50; i++) request(browser, "student" + i + "@example.com");
         mvc.perform(post("/api/auth/magic-links").session(browser.session).header(browser.header, browser.csrf)
                 .header("X-Forwarded-For", "198.51.100.12").param("email", "last@example.com")).andExpect(status().isTooManyRequests());
-        assertThat(mail.messages).hasSize(10);
+        assertThat(mail.messages).hasSize(50);
     }
 
     @Test void previewShowsTargetEmailWithoutConsumingToken() throws Exception {
@@ -358,13 +361,13 @@ class AuthIntegrationTest {
 
     @Test void previewAttemptsAreLimitedPerIp() throws Exception {
         var browser = new Browser();
-        for (int i = 0; i < 20; i++) browser.preview("invalid").andExpect(status().isNotFound());
+        for (int i = 0; i < 100; i++) browser.preview("invalid").andExpect(status().isNotFound());
         browser.preview("invalid").andExpect(status().isTooManyRequests());
     }
 
     @Test void verificationAttemptsAreLimitedEvenWhenAuthenticationFails() throws Exception {
         var browser = new Browser();
-        for (int i = 0; i < 20; i++) browser.verify("invalid").andExpect(status().isUnauthorized());
+        for (int i = 0; i < 100; i++) browser.verify("invalid").andExpect(status().isUnauthorized());
         browser.verify("invalid").andExpect(status().isTooManyRequests());
         assertThat(users.count()).isZero();
     }
@@ -424,7 +427,7 @@ class AuthIntegrationTest {
     }
 
     @Test void csrfEndpointLimitsSessionCreationRequests() throws Exception {
-        for (int i = 0; i < 60; i++) mvc.perform(get("/api/auth/csrf")).andExpect(status().isOk());
+        for (int i = 0; i < 300; i++) mvc.perform(get("/api/auth/csrf")).andExpect(status().isOk());
         mvc.perform(get("/api/auth/csrf")).andExpect(status().isTooManyRequests());
     }
 
