@@ -80,7 +80,7 @@ class GenerationIntegrationTest {
         var revision=revisions.findFirstByLetterIdOrderByRevisionDesc(letter.getId()).orElseThrow();
         assertThat(revision.getRevision()).isEqualTo(1);assertThat(revision.getContentMarkdown()).contains("## 핵심 답변","```java");
         assertThat(revision.getLetter().getId()).isEqualTo(letter.getId());assertThat(state(a)).isEqualTo("SUCCEEDED");
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM generation_calls WHERE prompt_version IN ('writer-v1','reviewer-v1') AND input_tokens=100",Integer.class)).isEqualTo(2);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM generation_calls WHERE prompt_version IN ('writer-v4','reviewer-v4') AND input_tokens=100",Integer.class)).isEqualTo(2);
         assertThat(jdbc.queryForObject("SELECT kind FROM generation_sources",String.class)).isEqualTo("FIXTURE");
         assertThat(jdbc.queryForObject("SELECT content_sha256 FROM generation_sources",String.class)).hasSize(64);
         assertThat(progress.nextLetter(user).orElseThrow().getId()).isEqualTo(letter.getId());

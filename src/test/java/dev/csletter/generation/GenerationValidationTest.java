@@ -26,6 +26,16 @@ class GenerationValidationTest {
     @ParameterizedTest @ValueSource(strings={"<script>alert(1)</script>","<b>원문 HTML</b>","[위험](javascript:alert)","[새 출처](https://docs.spring.io/not-collected)","![외부 이미지](https://docs.oracle.com/image.png)","\n```java\nunclosed"})
     void unsafeMarkdownIsBlocked(String appendix){var d=valid();assertThat(validator.validate(context,new Draft(d.title(),d.markdown()+"\n"+appendix,d.sourceUrls()))).isNotEmpty();}
     @Test void titleLengthLanguageStructureAndMissingSourcesAreChecked(){var d=valid();assertThat(validator.validate(context,new Draft("다른 질문",d.markdown(),d.sourceUrls()))).extracting(Issue::type).contains("TITLE");assertThat(validator.validate(context,new Draft(d.title(),"x",d.sourceUrls()))).extracting(Issue::type).contains("LENGTH","LANGUAGE","STRUCTURE");assertThat(validator.validate(context,new Draft(d.title(),"가".repeat(12001),d.sourceUrls()))).extracting(Issue::type).contains("LENGTH");assertThat(validator.validate(new Context(context.question(),context.category(),List.of(),context.feedback()),d)).extracting(Issue::type).contains("NO_SOURCE","CITATION");}
+    @Test void lengthSectionsAndFollowUpCountFollowTheWriterPrompt(){
+        var d=valid();java.util.function.Function<String,List<String>> types=body->validator.validate(context,new Draft(d.title(),body,d.sourceUrls())).stream().map(Issue::type).toList();
+        String padding="가".repeat(LetterValidator.MAX_LENGTH-d.markdown().length()-2);
+        assertThat(types.apply(d.markdown()+"\n\n"+padding)).isEmpty();
+        assertThat(types.apply(d.markdown()+"\n\n"+padding+"가")).containsExactly("LENGTH");
+        assertThat(types.apply(d.markdown().replace("## 동작 원리","## 내부 동작"))).containsExactly("STRUCTURE");
+        assertThat(types.apply(d.markdown()+"\n## 마무리\n요약")).containsExactly("STRUCTURE");
+        assertThat(types.apply(d.markdown().replaceFirst("### Q\\. ","Q. "))).containsExactly("FOLLOW_UP");
+        assertThat(types.apply(d.markdown().replace("## 동작 원리","## 동작 원리\n### 세부 흐름"))).isEmpty();
+    }
     @Test void internalPipelinePhrasesLeakingToReadersAreRejected(){
         var d=valid();
         for(String leak:new String[]{"제공된 문서만으로 모든 구현을 알 수는 없습니다.","제공된 조사 결과에 따르면 그렇습니다.","주어진 근거로는 확인되지 않습니다.","조사 요약에 따르면 그렇습니다."})

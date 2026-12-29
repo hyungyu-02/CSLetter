@@ -252,15 +252,16 @@ class MvpIntegrationTest {
     }
     @Test void officialCurriculumFilesImportUnchangedAndRepeatAsNoOp() throws Exception {
         var entries=new ArrayList<CurriculumImporter.Entry>();
-        for(int part=1;part<=4;part++) {
-            var path=java.nio.file.Path.of("curriculum/topics_v1.2_part"+part+".json");
+        for(int part=1;part<=5;part++) {
+            var path=java.nio.file.Path.of("curriculum/topics_v1.3_part"+part+".json");
             entries.addAll(Arrays.asList(json.readValue(path.toFile(),CurriculumImporter.Entry[].class)));
-            assertThat(importer.importFile(path)).isEqualTo(100);
+            assertThat(importer.importFile(path)).isPositive();
             assertThat(importer.importFile(path)).isZero();
         }
-        assertThat(entries).hasSize(400);
+        assertThat(entries).hasSize(402).extracting(CurriculumImporter.Entry::question).doesNotHaveDuplicates();
+        assertThat(entries).extracting(CurriculumImporter.Entry::sortOrder).containsExactlyElementsOf(java.util.stream.LongStream.rangeClosed(1,402).map(n->n*1000).boxed().toList());
         assertThat(entries.stream().map(CurriculumImporter.Entry::category).distinct().count()).isEqualTo(20);
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM topics",Integer.class)).isEqualTo(400);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM topics",Integer.class)).isEqualTo(402);
         for(var entry:entries) {
             var topic=topics.findById(entry.id()).orElseThrow();
             assertThat(topic.getCategory()).isEqualTo(entry.category());

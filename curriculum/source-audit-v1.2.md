@@ -1,6 +1,7 @@
 # 커리큘럼 출처 점검 보고서 (topics v1.2)
 
 > 점검일 2026-12-03 · 대상 `curriculum/topics_v1.2_part1~4.json` 400개 토픽, 고유 URL 156개
+> 이 보고서의 순번은 v1.2 기준입니다. 현재 파일은 `topics_v1.3_part1~5.json`이고, 순번이 바뀐 내용은 `reorder-v1.3.sql`에 있습니다.
 
 ## 요약
 

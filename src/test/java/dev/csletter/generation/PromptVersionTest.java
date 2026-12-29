@@ -18,14 +18,14 @@ class PromptVersionTest {
     final ObjectMapper json=new ObjectMapper().findAndRegisterModules();
     final LlmProvider provider=new FakeLlmProvider(json);
 
-    @Test void defaultPromptVersionsRemainV1() {
+    @Test void defaultPromptVersionsMatchTheRuleValidator() {
         var settings=new GenerationProperties(null,null,null,null,null,null,0,0);
-        assertThat(settings.writerPromptVersion()).isEqualTo("writer-v1");
-        assertThat(settings.reviewerPromptVersion()).isEqualTo("reviewer-v1");
+        assertThat(settings.writerPromptVersion()).isEqualTo("writer-v4");
+        assertThat(settings.reviewerPromptVersion()).isEqualTo("reviewer-v4");
     }
 
     @ParameterizedTest
-    @CsvSource({"writer-v1,reviewer-v1","writer-v2,reviewer-v2","writer-v1,reviewer-v2","writer-v2,reviewer-v1","writer-v3,reviewer-v3","writer-v3,reviewer-v2"})
+    @CsvSource({"writer-v1,reviewer-v1","writer-v2,reviewer-v2","writer-v1,reviewer-v2","writer-v2,reviewer-v1","writer-v3,reviewer-v3","writer-v3,reviewer-v2","writer-v4,reviewer-v4"})
     void existingConfigurationSelectsBothRolesIndependently(String writerVersion,String reviewerVersion) throws Exception {
         var environment=new MockEnvironment().withProperty("csletter.generation.provider","fake")
                 .withProperty("csletter.generation.writer-prompt-version",writerVersion)
@@ -45,6 +45,11 @@ class PromptVersionTest {
         assertThat(writer.schema()).isEqualTo(GenerationJson.schema("WRITER"));
         assertThat(reviewer.schema()).isEqualTo(GenerationJson.schema("REVIEWER"));
         verifyNoInteractions(budget);
+    }
+
+    @Test void currentWriterPromptAsksForExactlyTheValidatedSections() throws Exception {
+        var sections=java.util.regex.Pattern.compile("(?m)^## (.+)$").matcher(LetterWriter.prompt("writer-v4")).results().map(m->m.group(1)).toList();
+        assertThat(sections).isEqualTo(LetterValidator.SECTIONS);
     }
 
     @ParameterizedTest
