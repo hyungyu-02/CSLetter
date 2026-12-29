@@ -3,7 +3,6 @@ package dev.csletter.admin;
 import dev.csletter.auth.UserPrincipal;
 import dev.csletter.delivery.DispatchStore;
 import dev.csletter.settings.RuntimeSettings;
-import java.net.URI;
 import java.time.DayOfWeek;
 import java.util.*;
 import org.springframework.http.*;
@@ -26,9 +25,6 @@ public class AdminController {
     public record Revision(int baseRevision, String title, String markdown) {}
     public record Markdown(String markdown) {}
     public record Setting(Integer value) {}
-
-    @GetMapping({"/admin", "/admin/"})
-    public ResponseEntity<Void> page() { return ResponseEntity.status(302).location(URI.create("/admin/index.html")).build(); }
 
     // ---- 조회 ----
     @GetMapping(API + "/overview") public Map<String, Object> overview() { return queries.overview(); }

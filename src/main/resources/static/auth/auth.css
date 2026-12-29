@@ -24,7 +24,6 @@ p { overflow-wrap:anywhere; }
 .nav-links { display:flex; align-items:center; gap:30px; font-size:14px; font-weight:650; }
 .nav-links>a { color:#545967; }
 .nav-links .nav-start { background:var(--accent-soft); color:var(--accent); padding:10px 16px; border-radius:12px; }
-.nav-start span { margin-left:12px; }
 .site-footer { max-width:1160px; margin:auto; padding:44px 32px 28px; color:var(--muted); font-size:12px; }
 .site-footer>div { display:flex; justify-content:space-between; align-items:flex-start; gap:24px; }
 .footer-brand { font-size:18px; color:#4b5060; font-weight:750; }
@@ -177,7 +176,7 @@ button[aria-busy=true]::before { content:""; width:14px; height:14px; border:2px
 }
 @media (max-width:680px) {
  .site-header { height:72px; } .nav-shell { padding:0 22px; } .brand { font-size:21px; }
- .nav-links { gap:18px; font-size:13px; } .nav-start span { display:none; }
+ .nav-links { gap:18px; font-size:13px; }
  .nav-links .nav-start { padding:8px 12px; }
  .flow-layout { display:block; margin:36px auto 48px; padding:0 22px; }
  .flow-intro { position:static; padding:0 2px 28px; } .flow-intro h1 { font-size:32px; }

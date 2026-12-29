@@ -35,7 +35,7 @@ const ACTIONS = { MEMBER_PAUSE: "구독 일시정지", MEMBER_RESUME: "구독 �
   TOPIC_ARCHIVE: "주제 내리기", TOPIC_GENERATE: "지금 생성", LETTER_REVISE: "레터 수정", DELIVERY_RESEND: "다시 보내기", JOB_START: "작업 시작", SETTING_CHANGE: "설정 변경" };
 const ERRORS = {
   FORBIDDEN: "권한이 없거나 화면이 오래됐어요. 새로고침한 뒤 다시 시도해 주세요.", INVALID_ADMIN_REQUEST: "입력값을 확인해 주세요.", DATA_CONFLICT: "다른 데이터와 겹쳐 저장하지 못했어요.",
-  USER_NOT_FOUND: "이미 탈퇴한 회원이에요.", SUBSCRIPTION_NOT_FOUND: "구독이 없는 회원이에요.", INVALID_SUBSCRIPTION_SCHEDULE: "요일을 하나 이상 골라 주세요.",
+  USER_NOT_FOUND: "이미 탈퇴한 회원이에요.", SUBSCRIPTION_NOT_FOUND: "구독이 없는 회원이에요.", INVALID_SUBSCRIPTION_SCHEDULE: "요일은 1일부터 3일까지 고를 수 있어요.",
   MEMBER_BLOCKED: "수신이 차단된 회원이에요. 차단을 먼저 풀어 주세요.", MEMBER_NOT_BLOCKED: "차단된 회원이 아니에요.", COMPLAINT_IS_FINAL: "스팸으로 신고한 회원의 차단은 풀 수 없어요.",
   ADMIN_ACCOUNT: "관리자 계정은 여기서 삭제할 수 없어요.", CONFIRMATION_MISMATCH: "이메일이 일치하지 않아요.", ACCOUNT_BUSY: "메일을 처리하는 중이에요. 5분 뒤 다시 시도해 주세요.",
   SORT_ORDER_TAKEN: "이미 다른 주제가 쓰는 순서예요.", ORDER_BEFORE_PUBLISHED: "글이 없는 주제는 공개된 레터보다 뒤에 놓아야 해요. 앞에 놓으면 뒤 레터의 발송이 멈춰요.",
@@ -220,7 +220,7 @@ async function member(id) {
   const m = await api(`/members/${id}`), path = `/members/${id}`, actions = [];
   if (m.status === "ACTIVE") actions.push(button("구독 일시정지", () => ask({ title: "구독을 일시정지할까요?", text: "재개할 때까지 레터를 보내지 않아요. 학습 진도는 그대로 남아요.", confirm: "일시정지", send: () => api(`${path}/pause`, "POST"), done: "구독을 일시정지했어요." })));
   if (m.status === "PAUSED") actions.push(button("구독 재개", () => ask({ title: "구독을 재개할까요?", text: "회원이 직접 멈춘 구독일 수 있어요. 본인이 다시 받겠다고 요청한 경우에만 재개해 주세요.", confirm: "재개", send: () => api(`${path}/resume`, "POST"), done: "구독을 재개했어요." })));
-  if (m.status) actions.push(button("요일 변경", () => ask({ title: "받는 요일을 바꿀까요?", confirm: "저장", fields: [el("fieldset", { class: "weekday-picker" }, Object.entries(DAYS).map(([day, name]) => el("label", {}, el("input", { type: "checkbox", name: "weekdays", value: day, checked: m.weekdays?.split(",").includes(day) }), name)))],
+  if (m.status) actions.push(button("요일 변경", () => ask({ title: "받는 요일을 바꿀까요?", text: "1일부터 3일까지 고를 수 있어요.", confirm: "저장", fields: [el("fieldset", { class: "weekday-picker" }, Object.entries(DAYS).map(([day, name]) => el("label", {}, el("input", { type: "checkbox", name: "weekdays", value: day, checked: m.weekdays?.split(",").includes(day) }), name)))],
     send: form => api(`${path}/weekdays`, "PUT", { weekdays: form.getAll("weekdays") }), done: "요일을 바꿨어요." })));
   if (m.blockReason && m.blockReason !== "COMPLAINED") actions.push(button("수신 차단 해제", () => ask({ title: "수신 차단을 풀까요?", text: "주소가 정상인지 먼저 확인해 주세요. Resend 대시보드의 차단 목록에서도 따로 풀어야 하며, 구독은 정지 상태로 남아요.", confirm: "차단 해제", send: () => api(`${path}/unblock`, "POST"), done: "차단을 풀었어요. 필요하면 구독을 재개해 주세요." })));
   if (!m.admin) actions.push(button("회원 삭제", () => ask({ title: "회원을 삭제할까요?", text: "계정, 구독, 학습 진도, 발송 기록을 모두 삭제해요. 되돌릴 수 없어요.", danger: true, confirm: "영구 삭제", fields: [field(`확인을 위해 ${m.email}을 입력해 주세요.`, "email", { autocomplete: "off", required: true })],

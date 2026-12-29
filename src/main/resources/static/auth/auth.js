@@ -28,20 +28,38 @@ async function showMe() {
   const me = response.ok ? await response.json() : null;
   if (request !== meRequest) return;
   authenticated = response.ok;
+  showSession(me);
   logout.hidden = !response.ok;
   const form = document.getElementById("request-form");
   if (form) {
     form.hidden = response.ok;
     document.getElementById("form-title").textContent = response.ok ? "반가워요. 로그인되어 있어요." : "어떤 이메일로 시작할까요?";
-    document.querySelector(".panel-subtitle").textContent = response.ok ? "구독 설정에서 나만의 학습 루틴을 관리해 보세요." : "처음이라면 이메일 확인 후 계정이 만들어져요.";
+    document.querySelector(".panel-subtitle").textContent = response.ok ? "구독 설정에서 나만의 학습 루틴을 관리해 보세요." : "처음이라면 이메일 확인 후 계정이 만들어지고, 이미 가입했다면 바로 로그인돼요.";
     document.getElementById("link-help").hidden = response.ok;
   }
-  const confirm = document.getElementById("confirm");
-  if (confirm) { confirm.hidden = response.ok; confirm.disabled = busy || !token; }
   document.getElementById("subscription-link").hidden = !response.ok;
   renderMe(me);
-  const target = document.getElementById("target-email");
-  if (target && response.ok) target.hidden = true;
+  if (document.body.dataset.page === "confirm") renderConfirm();
+}
+
+// 쓸 수 있는 링크가 있으면 이미 로그인했더라도 로그인 버튼을 보여 줍니다. 다른 계정으로 바꾸거나 다시 로그인할 수 있어야 합니다.
+function renderConfirm() {
+  const confirm = document.getElementById("confirm");
+  confirm.hidden = !token;
+  confirm.disabled = busy || !token;
+  document.querySelector(".eyebrow").hidden = !token;
+  for (const id of ["confirm-lead", "link-info"]) document.getElementById(id).hidden = !token;
+  if (!token) document.getElementById("target-email").hidden = true;
+  document.getElementById("confirm-title").textContent = token ? "이제, 시작해 볼까요?" : authenticated ? "로그인되어 있어요." : "새 로그인 링크가 필요해요.";
+  document.getElementById("new-link").hidden = authenticated;
+  if (token && authenticated) {
+    document.getElementById("me").append(" 위 버튼을 누르면 이 링크의 이메일로 로그인해요.");
+    document.getElementById("subscription-link").hidden = document.getElementById("logout").hidden = true;
+  }
+  if (!token && !authenticated && !statusText.textContent) {
+    statusText.textContent = "로그인 링크가 없어요. 이메일에서 링크를 열거나 새 링크를 요청해 주세요.";
+    statusText.dataset.tone = "error";
+  }
 }
 
 function renderMe(me) {
@@ -58,15 +76,15 @@ async function previewTarget() {
   const target = document.getElementById("target-email");
   if (!target || !token) return;
   const response = await post("/api/auth/magic-links/preview", { token });
-  if (!token || authenticated) return;
+  if (!token) return;
   if (response.ok) {
     document.getElementById("target-email-value").textContent = (await response.json()).email;
     target.hidden = false;
   } else if (response.status === 404 && !busy) {
     token = null;
-    document.getElementById("confirm").disabled = true;
     statusText.textContent = "사용할 수 없는 링크입니다. 만료됐거나 이미 사용한 링크라면 새 링크를 요청하세요.";
     statusText.dataset.tone = "error";
+    await showMe();
   }
 }
 
@@ -81,9 +99,9 @@ async function run(button, action) {
   try { await action(); } catch (error) { statusText.textContent = error.message; statusText.dataset.tone = "error"; }
   finally {
     busy = false;
-    button.disabled = button.id === "confirm" && (!token || authenticated);
+    button.disabled = false;
     const confirm = document.getElementById("confirm");
-    if (confirm) confirm.disabled = !token || authenticated;
+    if (confirm) confirm.disabled = !token;
     button.removeAttribute("aria-busy");
   }
 }
@@ -132,11 +150,6 @@ document.getElementById("logout").addEventListener("click", event => run(event.c
   statusText.textContent = response.ok ? "로그아웃했습니다." : "로그아웃에 실패했습니다. 다시 시도하세요.";
   await showMe();
 }));
-if (document.body.dataset.page === "confirm" && !token) {
-  document.getElementById("confirm").disabled = true;
-  statusText.textContent = "로그인 링크가 없어요. 이메일에서 링크를 열거나 새 링크를 요청해 주세요.";
-  statusText.dataset.tone = "error";
-}
 previewTarget().catch(() => {}); // 실패해도 로그인 버튼은 그대로 쓸 수 있어요.
 const initialMeRequest = meRequest + 1;
 showMe().catch(() => {

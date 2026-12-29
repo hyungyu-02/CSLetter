@@ -11,6 +11,8 @@
    구독 일시정지 · CSLetter
   </title>
   <link href="/auth/auth.css" rel="stylesheet"/>
+  <script defer="" src="/auth/session.js">
+  </script>
   <script defer="" src="/email/unsubscribe.js">
   </script>
  </head>
@@ -31,11 +33,11 @@
      <a href="/subscription/index.html">
       내 구독
      </a>
-     <a class="nav-start" href="/auth/index.html">
-      시작하기
-      <span aria-hidden="true">
-       ↗
-      </span>
+     <a class="nav-start" data-show="guest" href="/auth/index.html">
+      로그인
+     </a>
+     <a class="nav-start" data-show="member" hidden="" href="/auth/index.html">
+      내 계정
      </a>
     </div>
    </nav>
@@ -51,7 +53,7 @@
     <h1>
      잠깐 쉬어가도 괜찮아요.
     </h1>
-    <p class="lead">
+    <p class="lead" id="lead">
      아래 버튼을 누르면
      <br/>
      학습 메일을 일시정지할 수 있어요.
@@ -68,8 +70,11 @@
      구독 일시정지 확인
     </button>
     <p aria-live="polite" id="status" role="status"></p>
-    <a class="back-link" href="/auth/index.html">
+    <a class="back-link" data-show="guest" href="/auth/index.html">
      로그인하여 구독 관리하기 →
+    </a>
+    <a class="back-link" data-show="member" hidden="" href="/subscription/index.html">
+     내 구독 관리하기 →
     </a>
    </section>
   </main>

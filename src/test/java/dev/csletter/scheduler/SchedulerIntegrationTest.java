@@ -285,7 +285,9 @@ class SchedulerIntegrationTest {
         letter(1000);letter(2000);UUID u=user(DayOfWeek.MONDAY,DayOfWeek.WEDNESDAY);mail.providerName="resend";at(MON08);automation.delivery();
         var info=dispatchStore.info(deliveryId(u));dispatchStore.event("event_"+event,info.messageId(),event,clock.instant(),true,null);
         assertThat(subscription.get(u).status()).isEqualTo(SubscriptionStatus.PAUSED);
-        at(MON08.plusSeconds(1));subscription.resumeSubscription(u);at(MON08.plus(Duration.ofDays(2)));automation.delivery();automation.recover();
+        at(MON08.plusSeconds(1));assertThatThrownBy(()->subscription.resumeSubscription(u)).hasMessage("RECIPIENT_BLOCKED");
+        // 재개 거절을 우회해 ACTIVE가 되더라도 발송 단계가 한 번 더 막습니다.
+        jdbc.update("UPDATE subscriptions SET status='ACTIVE' WHERE user_id=?",u);at(MON08.plus(Duration.ofDays(2)));automation.delivery();automation.recover();
         assertThat(count("letter_deliveries")).isEqualTo(1);assertThat(mail.keys).hasSize(1);
     }
     @Test void pauseAfterProviderClaimKeepsAcceptedResultAndStopsFutureLetters(){

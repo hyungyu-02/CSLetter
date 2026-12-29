@@ -113,6 +113,26 @@ class AdminIntegrationTest {
         mvc.perform(get("/admin")).andExpect(redirectedUrl("/admin/index.html"));
         for (String path : List.of("/admin/index.html", "/admin/admin.js", "/admin/charts.js", "/admin/admin.css")) mvc.perform(get(path)).andExpect(status().isOk());
     }
+    @Test void meTellsThePageWhichStateTheMemberIsIn() throws Exception {
+        mvc.perform(get("/api/me").with(user(member))).andExpect(jsonPath("$.subscription").value(org.hamcrest.Matchers.nullValue())).andExpect(jsonPath("$.admin").value(false));
+        subscribe(member); subscriptions.pauseSubscription(member.userId());
+        mvc.perform(get("/api/me").with(user(member))).andExpect(jsonPath("$.subscription").value("PAUSED"));
+        mvc.perform(get("/api/me").with(user(admin))).andExpect(jsonPath("$.admin").value(true));
+    }
+    @Test void blockedMembersCannotResumeOrSubscribe() throws Exception {
+        subscribe(member); recipients.suppress(member.email(), "BOUNCED"); recipients.suppress(admin.email(), "BOUNCED");
+        mvc.perform(patch("/api/me/subscription/resume").with(user(member)).with(csrf())).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("RECIPIENT_BLOCKED"));
+        assertThat(subscriptions.get(member.userId()).status()).isEqualTo(SubscriptionStatus.PAUSED);
+        mvc.perform(post("/api/me/subscription").with(user(admin)).with(csrf()).contentType("application/json").content("{\"weekdays\":[\"MONDAY\"],\"consent\":true}")).andExpect(jsonPath("$.code").value("RECIPIENT_BLOCKED"));
+    }
+    @Test void mistypedAddressesShowAPageButTheApiKeepsItsCodes() throws Exception {
+        for (String path : List.of("/admin/", "/archive", "/archive/", "/auth", "/subscription/"))
+            mvc.perform(get(path)).andExpect(redirectedUrl("/" + path.split("/")[1] + "/index.html"));
+        mvc.perform(get("/nope").accept("text/html")).andExpect(status().isNotFound());
+        mvc.perform(get("/nope")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/me").accept("text/html")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/actuator/prometheus").accept("text/html")).andExpect(status().isUnauthorized());
+    }
     @Test void everyReadViewWorksWithDataAndWithoutIt() throws Exception {
         for (String path : List.of("overview", "stats", "topics", "deliveries", "runs", "settings", "audit")) as(admin, get("/api/admin/" + path)).andExpect(status().isOk());
         subscribe(member); UUID topic = letter(1000); automation.delivery();

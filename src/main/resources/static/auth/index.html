@@ -24,6 +24,8 @@
    가입 및 로그인 · CSLetter
   </title>
   <link href="/auth/auth.css" rel="stylesheet"/>
+  <script defer="" src="/auth/session.js">
+  </script>
   <script defer="" src="/auth/auth.js">
   </script>
  </head>
@@ -44,17 +46,32 @@
      <a href="/subscription/index.html">
       내 구독
      </a>
-     <a class="nav-start" href="/auth/index.html">
-      시작하기
-      <span aria-hidden="true">
-       ↗
-      </span>
+     <a class="nav-start" data-show="guest" href="/auth/index.html">
+      로그인
+     </a>
+     <a class="nav-start" data-show="member" hidden="" href="/auth/index.html">
+      내 계정
      </a>
     </div>
    </nav>
   </header>
   <main class="flow-layout" id="content">
-   <section class="flow-intro">
+   <section class="flow-intro" data-show="member" hidden="">
+    <p class="eyebrow">
+     MY ACCOUNT
+    </p>
+    <h1>
+     오늘도
+     <br/>
+     나의 속도로.
+    </h1>
+    <p class="lead">
+     구독과 지난 레터를
+     <br/>
+     한곳에서 확인하세요.
+    </p>
+   </section>
+   <section class="flow-intro" data-show="guest">
     <p class="eyebrow">
      START YOUR ROUTINE
     </p>
@@ -91,7 +108,7 @@
      어떤 이메일로 시작할까요?
     </h2>
     <p class="panel-subtitle">
-     처음이라면 이메일 확인 후 계정이 만들어져요.
+     처음이라면 이메일 확인 후 계정이 만들어지고, 이미 가입했다면 바로 로그인돼요.
     </p>
     <form id="request-form">
      <div>
@@ -169,11 +186,17 @@
     <p aria-live="polite" id="status" role="status"></p>
     <p id="me"></p>
     <div class="logged-in-actions" hidden="" id="subscription-link">
-     <a class="primary-link full-width" href="/subscription/index.html">
-      내 학습 요일 설정하기 →
+     <a class="primary-link full-width" data-show="new" href="/subscription/index.html">
+      요일 고르고 구독 시작하기 →
      </a>
-     <a class="primary-link secondary-button full-width" href="/archive/index.html">
+     <a class="primary-link full-width" data-show="subscribed" href="/subscription/index.html">
+      내 구독 관리하기 →
+     </a>
+     <a class="primary-link secondary-button full-width" data-show="subscribed" href="/archive/index.html">
       지난 레터 보러 가기 →
+     </a>
+     <a class="primary-link secondary-button full-width" data-show="admin" href="/admin/index.html">
+      관리자 페이지 →
      </a>
     </div>
     <button class="text-button full-width" hidden="" id="logout" type="button">

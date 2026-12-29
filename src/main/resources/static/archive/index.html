@@ -12,6 +12,8 @@
    지난 레터 · CSLetter
   </title>
   <link href="/auth/auth.css" rel="stylesheet"/>
+  <script defer="" src="/auth/session.js">
+  </script>
   <link href="/archive/archive.css" rel="stylesheet"/>
   <script defer="" src="/archive/archive.js">
   </script>
@@ -33,11 +35,11 @@
      <a href="/subscription/index.html">
       내 구독
      </a>
-     <a class="nav-start" href="/auth/index.html">
-      시작하기
-      <span aria-hidden="true">
-       ↗
-      </span>
+     <a class="nav-start" data-show="guest" href="/auth/index.html">
+      로그인
+     </a>
+     <a class="nav-start" data-show="member" hidden="" href="/auth/index.html">
+      내 계정
      </a>
     </div>
    </nav>
@@ -80,6 +82,23 @@
      로그인하고 지난 레터 보기
     </a>
     <ol class="letter-list" id="letters"></ol>
+    <div class="empty-state" hidden="" id="empty">
+     <p data-show="active">
+      아직 받은 레터가 없어요. 구독한 요일 아침에 첫 레터가 도착하면 여기에 모여요.
+     </p>
+     <p data-show="paused" hidden="">
+      아직 받은 레터가 없어요. 지금은 구독이 일시정지돼 있어요.
+     </p>
+     <p data-show="new" hidden="">
+      아직 구독하지 않았어요. 받을 요일을 고르면 레터가 여기에 모여요.
+     </p>
+     <a class="primary-link full-width" data-show="paused" hidden="" href="/subscription/index.html">
+      구독 재개하러 가기 →
+     </a>
+     <a class="primary-link full-width" data-show="new" hidden="" href="/subscription/index.html">
+      요일 고르고 구독 시작하기 →
+     </a>
+    </div>
    </section>
   </main>
   <footer class="site-footer">

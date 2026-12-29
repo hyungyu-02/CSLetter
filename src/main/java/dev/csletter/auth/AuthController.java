@@ -1,5 +1,7 @@
 package dev.csletter.auth;
 
+import dev.csletter.admin.AdminAccess;
+import dev.csletter.subscription.*;
 import dev.csletter.user.UserRepository;
 import java.util.UUID;
 import org.springframework.http.*;
@@ -11,7 +13,11 @@ import org.springframework.web.bind.annotation.*;
 public class AuthController {
     private final UserRepository users;
     private final JdbcMagicLinkService tokens;
-    public AuthController(UserRepository users, JdbcMagicLinkService tokens) { this.users = users; this.tokens = tokens; }
+    private final SubscriptionRepository subscriptions;
+    private final AdminAccess admins;
+    public AuthController(UserRepository users, JdbcMagicLinkService tokens, SubscriptionRepository subscriptions, AdminAccess admins) {
+        this.users = users; this.tokens = tokens; this.subscriptions = subscriptions; this.admins = admins;
+    }
 
     @GetMapping("/api/auth/csrf")
     public CsrfResponse csrf(CsrfToken token) { return new CsrfResponse(token.getHeaderName(), token.getParameterName(), token.getToken()); }
@@ -19,7 +25,8 @@ public class AuthController {
     @GetMapping("/api/me")
     public ResponseEntity<MeResponse> me(@AuthenticationPrincipal UserPrincipal principal) {
         return users.findById(principal.userId())
-                .map(user -> ResponseEntity.ok(new MeResponse(user.getId(), user.getEmail(), user.getEmailVerifiedAt() != null)))
+                .map(user -> ResponseEntity.ok(new MeResponse(user.getId(), user.getEmail(), user.getEmailVerifiedAt() != null,
+                        subscriptions.findByUserId(user.getId()).map(Subscription::getStatus).orElse(null), admins.isAdminEmail(user.getEmail()))))
                 .orElseGet(() -> ResponseEntity.status(HttpStatus.UNAUTHORIZED).build());
     }
 
@@ -34,5 +41,6 @@ public class AuthController {
 
     public record PreviewResponse(String email) {}
     public record CsrfResponse(String headerName, String parameterName, String token) {}
-    public record MeResponse(UUID id, String email, boolean emailVerified) {}
+    /** 화면이 회원 상태에 맞는 안내를 고르는 데 씁니다. 구독이 없으면 subscription은 null입니다. admin은 표시용이며 권한은 서버가 따로 확인합니다. */
+    public record MeResponse(UUID id, String email, boolean emailVerified, SubscriptionStatus subscription, boolean admin) {}
 }
