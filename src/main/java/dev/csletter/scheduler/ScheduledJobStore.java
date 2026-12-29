@@ -71,7 +71,7 @@ public class ScheduledJobStore {
     public Optional<Run> startToday(String kind) {
         Instant now = clock.instant();
         LocalDate date = now.atZone(SEOUL).toLocalDate();
-        if (date.getDayOfWeek().getValue() > 5) throw new IllegalStateException("NOT_A_WEEKDAY");
+        if (!runsOn(kind, date)) throw new IllegalStateException("NOT_A_WEEKDAY");
         Instant slot = date.atTime(kind.equals("GENERATION") ? 2 : 8, 0).atZone(SEOUL).toInstant();
         if (now.isBefore(slot)) throw new IllegalStateException("BEFORE_SLOT");
         if (jdbc.queryForObject("SELECT count(*) FROM scheduled_job_runs WHERE kind=? AND slot_date=?", Long.class, kind, date) > 0)
@@ -79,12 +79,17 @@ public class ScheduledJobStore {
         return open(kind, slot);
     }
 
-    /** now가 [슬롯 - EARLY_TOLERANCE, 슬롯 + LATE_GRACE) 안에 드는 평일 슬롯. */
+    /** 생성은 월~토, 발송은 월~금입니다. AutomationScheduler의 크론과 같아야 합니다. */
+    private static boolean runsOn(String kind, LocalDate date) {
+        return date.getDayOfWeek().getValue() <= (kind.equals("GENERATION") ? 6 : 5);
+    }
+
+    /** now가 [슬롯 - EARLY_TOLERANCE, 슬롯 + LATE_GRACE) 안에 드는, 그 작업이 있는 날의 슬롯. */
     static Optional<Instant> admissibleSlot(String kind, Instant now) {
         int hour = kind.equals("GENERATION") ? 2 : 8;
         // 이른 호출이 자정을 넘기 직전일 수 있어 허용 오차만큼 뒤의 날짜로 슬롯을 정합니다.
         LocalDate date = now.plus(EARLY_TOLERANCE).atZone(SEOUL).toLocalDate();
-        if (date.getDayOfWeek().getValue() > 5) return Optional.empty();
+        if (!runsOn(kind, date)) return Optional.empty();
         Instant slot = date.atTime(hour, 0).atZone(SEOUL).toInstant();
         if (now.isBefore(slot.minus(EARLY_TOLERANCE)) || !now.isBefore(slot.plus(LATE_GRACE))) return Optional.empty();
         return Optional.of(slot);

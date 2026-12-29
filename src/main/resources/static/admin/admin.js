@@ -26,7 +26,7 @@ const RESULTS = { TARGETS_ASSESSED: "대상 처리 완료", BATCH_PENDING: "남�
   GENERATION_WAITING: "실패, 재시도 대기", GENERATION_DEFERRED: "실패, 24시간 보류", GENERATION_ALREADY_PUBLISHED: "이미 공개됨", GENERATION_TOPIC_ARCHIVED: "내린 주제", GENERATION_PROCESSING: "생성 중" };
 const SETTINGS = {
   DELIVERY_PAUSED: ["레터 자동 발송", "평일 08:00 발송과 재시도입니다. 보내는 중에 멈추면 다음 회원부터 보내지 않고, 같은 날 재개하면 남은 회원에게 이어서 보냅니다."],
-  GENERATION_PAUSED: ["레터 자동 생성", "평일 02:00 생성과 재시도입니다. 주제 화면의 ‘지금 생성’은 계속 쓸 수 있습니다."],
+  GENERATION_PAUSED: ["레터 자동 생성", "월~토 02:00 생성과 재시도입니다. 주제 화면의 ‘지금 생성’은 계속 쓸 수 있습니다."],
   LLM_CALLS_PAUSED: ["LLM 호출", "비용이 드는 OpenAI 호출을 모두 막습니다. ‘지금 생성’도 함께 멈춥니다."],
   LLM_DAILY_CALL_LIMIT: ["하루 LLM 호출 상한", "한 편을 만드는 데 보통 3회 씁니다. 1–1,000회."],
   AUTH_GLOBAL_LIMIT: ["15분당 로그인 메일 상한", "서비스 전체 기준입니다. 이 수를 넘으면 모든 사용자의 로그인 요청이 잠시 막힙니다. 1–10,000건."],
@@ -43,7 +43,7 @@ const ERRORS = {
   UNTRUSTED_SOURCE_URL: "허용된 공식 문서의 https 주소만 쓸 수 있어요. ?나 #이 붙은 주소는 쓸 수 없어요.", TOPIC_ALREADY_DONE: "이미 공개했거나 내린 주제예요.", GENERATION_IN_PROGRESS: "이미 생성하고 있어요.", NO_SOURCE_REFERENCES: "출처가 없는 주제예요.",
   PROVIDER_DISABLED: "서버 설정에서 꺼져 있는 기능이에요.", PROVIDER_CHANGED: "메일 Provider가 바뀐 뒤라 다시 보낼 수 없어요.", ALREADY_SENT: "이미 보낸 레터예요.", DELIVERY_IN_PROGRESS: "지금 보내고 있어요. 5분 뒤에도 그대로면 자동으로 정리돼요.",
   RECIPIENT_NOT_RECEIVABLE: "받을 수 없는 상태예요. 구독 정지, 수신 차단, 내린 레터인지 확인해 주세요.", DELIVERY_PAUSED: "발송이 일시정지돼 있어요. 설정에서 재개해 주세요.", JOB_PAUSED: "일시정지된 작업이에요. 설정에서 재개해 주세요.",
-  NOT_A_WEEKDAY: "주말에는 예약 작업이 없어요.", BEFORE_SLOT: "아직 예정 시각 전이에요.", ALREADY_STARTED: "오늘 작업은 이미 시작했어요.",
+  NOT_A_WEEKDAY: "오늘은 이 작업이 없는 요일이에요.", BEFORE_SLOT: "아직 예정 시각 전이에요.", ALREADY_STARTED: "오늘 작업은 이미 시작했어요.",
 };
 
 function el(name, attributes = {}, ...children) {

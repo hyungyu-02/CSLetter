@@ -8,7 +8,8 @@ public class AutomationScheduler {
     private final SchedulerProperties properties;
     private final AutomationService service;
     public AutomationScheduler(SchedulerProperties properties,AutomationService service){this.properties=properties;this.service=service;}
-    @Scheduled(cron="0 0 2 * * MON-FRI",zone="Asia/Seoul")
+    /** 발송은 평일만 합니다. 토요일에도 만들어 실패한 날을 메울 레터를 쌓아 둡니다. */
+    @Scheduled(cron="0 0 2 * * MON-SAT",zone="Asia/Seoul")
     public void generate(){if(properties.generation().enabled())service.generation();}
     @Scheduled(cron="0 0 8 * * MON-FRI",zone="Asia/Seoul")
     public void deliver(){if(properties.delivery().enabled())service.delivery();}

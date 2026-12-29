@@ -15,7 +15,7 @@ import org.apache.hc.client5.http.DnsResolver;
  * <p>선정 기준: 1차 자료(공식 문서·표준·매뉴얼), 원저자의 논문·글, 대학 강의·교재, 분야에서 기준으로 통하는 실무 저자.
  * 2차 요약(위키백과, 개인 블로그 일반, Q&A)은 넣지 않습니다. 정의·원리 주제(SOLID, 합의 알고리즘 등)는 공식 제품 문서에
  * 없어서, 원저자·대학 자료가 없으면 근거 부족(UNVERIFIABLE)으로 생성이 반복 실패했습니다(2026-12-17, SOLID 토픽).
- * OpenAI web_search는 이 크기(68개)의 필터를 받는 것을 확인했습니다.
+ * OpenAI web_search는 이 크기(69개)의 필터를 받는 것을 확인했습니다.
  */
 public class SourcePolicy implements DnsResolver {
     static final Map<String, List<String>> DOMAIN_GROUPS = groups(
@@ -33,7 +33,7 @@ public class SourcePolicy implements DnsResolver {
                     "cs.stanford.edu", "people.eecs.berkeley.edu", "cs.cornell.edu", "cs.princeton.edu", "cs.utexas.edu"),
             "논문·원저자", List.of("usenix.org", "research.google", "sre.google", "lamport.azurewebsites.net", "raft.github.io",
                     "queue.acm.org", "arxiv.org"),
-            "기준이 되는 실무 저자", List.of("martinfowler.com", "blog.cleancoder.com", "use-the-index-luke.com", "jepsen.io", "brendangregg.com"));
+            "기준이 되는 실무 저자", List.of("martinfowler.com", "refactoring.com", "blog.cleancoder.com", "use-the-index-luke.com", "jepsen.io", "brendangregg.com"));
     /** 정렬된 전체 도메인 목록(검색 필터에 그대로 넘깁니다). */
     public static final List<String> DOMAINS = DOMAIN_GROUPS.values().stream().flatMap(List::stream).sorted().toList();
 

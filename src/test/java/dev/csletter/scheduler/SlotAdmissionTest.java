@@ -25,7 +25,11 @@ class SlotAdmissionTest {
     }
 
     @Test
-    void weekendSlotsAreNeverAdmitted() {
+    void saturdayAdmitsOnlyGenerationAndSundayNothing() {
+        Instant sat02 = THU02.plus(Duration.ofDays(2)), sun02 = THU02.plus(Duration.ofDays(3));
+        assertThat(ScheduledJobStore.admissibleSlot("GENERATION", sat02)).contains(sat02);
+        assertThat(ScheduledJobStore.admissibleSlot("GENERATION", sun02)).isEmpty();
+        assertThat(ScheduledJobStore.admissibleSlot("DELIVERY", THU08.plus(Duration.ofDays(3)))).isEmpty();
         Instant sat08 = THU08.plus(Duration.ofDays(2));
         assertThat(ScheduledJobStore.admissibleSlot("DELIVERY", sat08)).isEmpty();
         assertThat(ScheduledJobStore.admissibleSlot("DELIVERY", sat08.minusMillis(360))).isEmpty();
