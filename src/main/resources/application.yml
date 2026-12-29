@@ -75,8 +75,8 @@ csletter:
     api-key: ${OPENAI_API_KEY:}
     writer-model: ${LETTER_WRITER_MODEL:}
     reviewer-model: ${LETTER_REVIEWER_MODEL:}
-    writer-prompt-version: ${LETTER_WRITER_PROMPT:writer-v1}
-    reviewer-prompt-version: ${LETTER_REVIEWER_PROMPT:reviewer-v1}
+    writer-prompt-version: ${LETTER_WRITER_PROMPT:writer-v4}
+    reviewer-prompt-version: ${LETTER_REVIEWER_PROMPT:reviewer-v4}
     timeout-seconds: ${LETTER_LLM_TIMEOUT_SECONDS:60}
     max-output-tokens: ${LETTER_LLM_MAX_OUTPUT_TOKENS:6000}
     calls-enabled: ${OPENAI_CALLS_ENABLED:false}

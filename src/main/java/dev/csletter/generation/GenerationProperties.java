@@ -10,8 +10,8 @@ public record GenerationProperties(String provider, String apiKey, String writer
         apiKey = apiKey == null ? "" : apiKey;
         writerModel = writerModel == null ? "" : writerModel;
         reviewerModel = reviewerModel == null ? "" : reviewerModel;
-        writerPromptVersion = writerPromptVersion == null ? "writer-v1" : writerPromptVersion;
-        reviewerPromptVersion = reviewerPromptVersion == null ? "reviewer-v1" : reviewerPromptVersion;
+        writerPromptVersion = writerPromptVersion == null ? "writer-v4" : writerPromptVersion;
+        reviewerPromptVersion = reviewerPromptVersion == null ? "reviewer-v4" : reviewerPromptVersion;
         timeoutSeconds = timeoutSeconds == 0 ? 60 : timeoutSeconds;
         maxOutputTokens = maxOutputTokens == 0 ? 6000 : maxOutputTokens;
         if (!writerPromptVersion.matches("writer-v[0-9]+") || !reviewerPromptVersion.matches("reviewer-v[0-9]+")

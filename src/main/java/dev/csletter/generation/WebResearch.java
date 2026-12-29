@@ -47,9 +47,9 @@ public class WebResearch {
     }
 
     LlmProvider.Request request(Claim claim) {
-        try (var input = new ClassPathResource("generation/prompts/researcher-v2.txt").getInputStream()) {
+        try (var input = new ClassPathResource("generation/prompts/researcher-v3.txt").getInputStream()) {
             return new LlmProvider.Request("RESEARCHER", settings.model().isBlank() ? generation.writerModel() : settings.model(),
-                    "researcher-v2", new String(input.readAllBytes(), StandardCharsets.UTF_8),
+                    "researcher-v3", new String(input.readAllBytes(), StandardCharsets.UTF_8),
                     json.writeValueAsString(Map.of("question", claim.question(), "category", claim.category(),
                             "seed_urls", claim.refs().stream().map(SourceRef::url).toList(), "previous_feedback", claim.feedback())),
                     null, new LlmProvider.WebSearchOptions(settings.maxToolCalls(), settings.timeoutSeconds()));
