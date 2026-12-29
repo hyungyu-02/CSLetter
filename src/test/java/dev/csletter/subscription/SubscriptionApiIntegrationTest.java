@@ -127,10 +127,22 @@ class SubscriptionApiIntegrationTest {
         assertThat(scheduleRows()).isEmpty();
         assertThat(jdbc.queryForObject("SELECT count(*) FROM subscriptions", Integer.class)).isZero();
     }
-    @Test void acceptsOneAndFiveDays() throws Exception {
+    @Test void acceptsOneToThreeDaysAndRejectsFour() throws Exception {
+        String four = "{\"weekdays\":[\"MONDAY\",\"TUESDAY\",\"WEDNESDAY\",\"THURSDAY\"]}";
+        asOwner(json(post(API), four)).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_SUBSCRIPTION_SCHEDULE"));
         asOwner(json(post(API), "{\"weekdays\":[\"MONDAY\"]}")).andExpect(status().isCreated());
-        asOwner(json(put(API + "/schedule"), "{\"weekdays\":[\"MONDAY\",\"TUESDAY\",\"WEDNESDAY\",\"THURSDAY\",\"FRIDAY\"]}"))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.weekdays.length()").value(5));
+        asOwner(json(put(API + "/schedule"), "{\"weekdays\":[\"MONDAY\",\"TUESDAY\",\"WEDNESDAY\"]}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.weekdays.length()").value(3));
+        asOwner(json(put(API + "/schedule"), four)).andExpect(status().isBadRequest());
+        assertThat(scheduleRows()).hasSize(3);
+    }
+    @Test void scheduleChosenBeforeTheLimitKeepsWorkingUntilItIsChanged() throws Exception {
+        asOwner(json(post(API), "{\"weekdays\":[\"MONDAY\"]}")).andExpect(status().isCreated());
+        jdbc.update("INSERT INTO subscription_schedules SELECT gen_random_uuid(),s.id,d,now() FROM subscriptions s, unnest(ARRAY['TUESDAY','WEDNESDAY','THURSDAY','FRIDAY']) d");
+        asOwner(patch(API + "/pause")).andExpect(status().isOk());
+        asOwner(patch(API + "/resume")).andExpect(status().isOk()).andExpect(jsonPath("$.weekdays.length()").value(5));
+        asOwner(json(put(API + "/schedule"), "{\"weekdays\":[\"MONDAY\",\"FRIDAY\"]}")).andExpect(status().isOk());
+        assertThat(scheduleRows()).hasSize(2);
     }
     @Test void duplicateCreationDoesNotOverwritePausedSubscription() throws Exception {
         subscribe();

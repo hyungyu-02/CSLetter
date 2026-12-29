@@ -11,6 +11,8 @@
    내 구독 · CSLetter
   </title>
   <link href="/auth/auth.css" rel="stylesheet"/>
+  <script defer="" src="/auth/session.js">
+  </script>
   <link href="/subscription/subscription.css" rel="stylesheet"/>
   <script defer="" src="/subscription/subscription.js">
   </script>
@@ -32,11 +34,11 @@
      <a href="/subscription/index.html">
       내 구독
      </a>
-     <a class="nav-start" href="/auth/index.html">
-      시작하기
-      <span aria-hidden="true">
-       ↗
-      </span>
+     <a class="nav-start" data-show="guest" href="/auth/index.html">
+      로그인
+     </a>
+     <a class="nav-start" data-show="member" hidden="" href="/auth/index.html">
+      내 계정
      </a>
     </div>
    </nav>
@@ -95,7 +97,7 @@
      어떤 요일에 만날까요?
     </h2>
     <p class="panel-subtitle">
-     평일 중 1일 이상 선택해 주세요.
+     평일 중 1일부터 3일까지 선택해 주세요.
     </p>
     <form id="schedule-form">
      <fieldset disabled="" id="weekdays">
@@ -150,6 +152,7 @@
        </label>
       </div>
      </fieldset>
+     <p aria-live="polite" class="helper weekday-limit" hidden="" id="weekday-limit"></p>
      <p aria-live="polite" class="schedule-preview" id="schedule-preview">
       요일을 선택하면 나만의 루틴이 완성돼요.
      </p>
@@ -164,12 +167,12 @@
      </button>
     </form>
     <p aria-live="polite" id="status" role="status"></p>
-    <div class="pause-section">
+    <div class="pause-section" hidden="" id="pause-section">
      <div>
-      <h3>
+      <h3 id="pause-title">
        잠시 쉬어가도 괜찮아요
       </h3>
-      <p>
+      <p id="pause-help">
        일시정지해도 요일과 학습 기록은 유지돼요.
       </p>
      </div>
@@ -177,13 +180,13 @@
       <button class="secondary-button full-width" hidden="" id="pause" type="button">
        구독 일시정지
       </button>
-      <button class="secondary-button full-width" hidden="" id="resume" type="button">
+      <button class="full-width" hidden="" id="resume" type="button">
        이어서 학습하기
       </button>
      </div>
     </div>
-    <a class="back-link" href="/auth/index.html">
-     로그인 및 계정 확인 →
+    <a class="back-link" data-show="member" hidden="" href="/auth/index.html">
+     내 계정 보기 →
     </a>
    </section>
   </main>

@@ -11,6 +11,8 @@
    회원 탈퇴 · CSLetter
   </title>
   <link href="/auth/auth.css" rel="stylesheet"/>
+  <script defer="" src="/auth/session.js">
+  </script>
   <script defer="" src="/account.js">
   </script>
  </head>
@@ -31,11 +33,11 @@
      <a href="/subscription/index.html">
       내 구독
      </a>
-     <a class="nav-start" href="/auth/index.html">
-      시작하기
-      <span aria-hidden="true">
-       ↗
-      </span>
+     <a class="nav-start" data-show="guest" href="/auth/index.html">
+      로그인
+     </a>
+     <a class="nav-start" data-show="member" hidden="" href="/auth/index.html">
+      내 계정
      </a>
     </div>
    </nav>
@@ -48,21 +50,26 @@
     <p class="eyebrow">
      ACCOUNT
     </p>
-    <h1>
+    <h1 id="account-title">
      떠나기 전에 확인해 주세요.
     </h1>
     <p id="me">
      로그인 상태를 확인하고 있어요.
     </p>
-    <p class="lead">
-     잠깐 쉬어가고 싶다면,
-     <br/>
-     구독만 일시정지할 수 있어요.
-    </p>
-    <a class="primary-link secondary-button full-width" href="/subscription/index.html">
-     학습 기록을 남기고 잠시 쉬기
+    <a class="primary-link full-width" data-show="guest" id="login" href="/auth/index.html">
+     로그인하고 계속하기 →
     </a>
-    <div class="info-box">
+    <div data-show="active" hidden="">
+     <p class="lead">
+      잠깐 쉬어가고 싶다면,
+      <br/>
+      구독만 일시정지할 수 있어요.
+     </p>
+     <a class="primary-link secondary-button full-width" href="/subscription/index.html">
+      학습 기록을 남기고 잠시 쉬기
+     </a>
+    </div>
+    <div class="info-box" id="deletion-info">
      <strong>
       탈퇴하면 다음 정보가 삭제돼요.
      </strong>
@@ -77,18 +84,21 @@
       에 따라 90일간 남을 수 있습니다.
      </p>
     </div>
-    <label class="consent-item">
+    <label class="consent-item" data-show="member" hidden="">
      <input id="confirm-delete" type="checkbox"/>
      <span>
       삭제할 내용을 확인했으며, 계정과 학습 기록 삭제에 동의합니다.
      </span>
     </label>
-    <button class="danger-button full-width" disabled="" id="delete" type="button">
+    <button class="danger-button full-width" data-show="member" disabled="" hidden="" id="delete" type="button">
      계정과 개인정보 삭제
     </button>
     <p aria-live="polite" id="status" role="status"></p>
-    <a class="back-link" href="/auth/index.html">
-     로그인 및 계정 확인 →
+    <a class="back-link" data-show="member" hidden="" href="/auth/index.html">
+     내 계정으로 돌아가기 →
+    </a>
+    <a class="back-link" hidden="" href="/" id="home">
+     CSLetter 홈으로 →
     </a>
    </section>
   </main>

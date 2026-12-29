@@ -30,9 +30,7 @@ fetch("/api/me/letters", { headers: { Accept: "application/json" } }).then(async
   letters = await response.json();
   if (!letters.length) {
     message.textContent = "";
-    const empty = document.createElement("li"); empty.className = "empty-state";
-    empty.textContent = "아직 받은 레터가 없어요. 구독한 요일 아침에 첫 레터가 도착하면 여기에 모여요.";
-    list.replaceChildren(empty);
+    document.getElementById("empty").hidden = false;
     filter.hidden = true; document.querySelector("label[for=filter]").hidden = true;
     return;
   }

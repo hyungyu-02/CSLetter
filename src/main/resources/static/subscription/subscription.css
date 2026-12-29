@@ -10,6 +10,7 @@ legend { padding:0; }
 .days input:focus-visible+span { outline:3px solid var(--accent); outline-offset:3px; }
 .days input:disabled+span { opacity:.5; cursor:default; }
 .days label:hover input:enabled+span { border-color:var(--accent); }
+.weekday-limit { margin:-6px 0 0; }
 .schedule-preview { color:var(--accent); font-size:12px; background:var(--accent-soft); padding:12px 14px; border-radius:12px; margin:0; }
 .subscription-summary { display:flex; gap:8px; align-items:center; background:var(--surface); border-radius:12px; padding:12px 14px; margin:20px 0 28px; }
 #subscription-state { margin:0; color:#696d7f; font-size:12px; font-weight:600; }

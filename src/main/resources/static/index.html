@@ -24,6 +24,8 @@
    작은 질문이 만드는 단단한 기본기 · CSLetter
   </title>
   <link href="/auth/auth.css" rel="stylesheet"/>
+  <script defer="" src="/auth/session.js">
+  </script>
  </head>
  <body class="home-page">
   <a class="skip-link" href="#content">
@@ -42,11 +44,11 @@
      <a href="/subscription/index.html">
       내 구독
      </a>
-     <a class="nav-start" href="/auth/index.html">
-      시작하기
-      <span aria-hidden="true">
-       ↗
-      </span>
+     <a class="nav-start" data-show="guest" href="/auth/index.html">
+      로그인
+     </a>
+     <a class="nav-start" data-show="member" hidden="" href="/auth/index.html">
+      내 계정
      </a>
     </div>
    </nav>
@@ -73,8 +75,20 @@
       <br/>
       CS 공부가 자연스럽게 일상이 되도록.
      </p>
-     <a class="primary-link" href="/auth/index.html">
+     <a class="primary-link" data-show="guest" href="/auth/index.html">
       이메일로 시작하기
+      <span aria-hidden="true">
+       →
+      </span>
+     </a>
+     <a class="primary-link" data-show="new" hidden="" href="/subscription/index.html">
+      요일 고르고 구독 시작하기
+      <span aria-hidden="true">
+       →
+      </span>
+     </a>
+     <a class="primary-link" data-show="subscribed" hidden="" href="/subscription/index.html">
+      내 구독 관리하기
       <span aria-hidden="true">
        →
       </span>
@@ -82,7 +96,7 @@
      <a class="primary-link secondary-button" href="/sample.html">
       샘플 레터 읽어보기
      </a>
-     <p class="hero-note">
+     <p class="hero-note" data-show="guest">
       비밀번호 없이 간편하게 · 요일은 내 마음대로
      </p>
     </div>
@@ -224,7 +238,7 @@
        나만의 학습 요일
       </h3>
       <p>
-       월요일부터 금요일 중 원하는 날만 골라요. 주 1일부터 5일까지, 무리 없는 리듬을 만들어요.
+       월요일부터 금요일 중 원하는 날만 골라요. 주 1일부터 3일까지, 무리 없는 리듬을 만들어요.
       </p>
      </article>
      <article class="feature-card">
@@ -363,11 +377,26 @@
       <br/>
       새로운 질문과 함께.
      </h2>
-     <p>
+     <p data-show="guest new">
       단단한 기본기를 만드는 작은 습관을 시작해 보세요.
      </p>
-     <a class="primary-link" href="/auth/index.html">
+     <p data-show="subscribed" hidden="">
+      기억이 흐릿해진 질문부터 다시 꺼내 보세요.
+     </p>
+     <a class="primary-link" data-show="guest" href="/auth/index.html">
       나의 CS 루틴 시작하기
+      <span aria-hidden="true">
+       →
+      </span>
+     </a>
+     <a class="primary-link" data-show="new" hidden="" href="/subscription/index.html">
+      요일 고르고 구독 시작하기
+      <span aria-hidden="true">
+       →
+      </span>
+     </a>
+     <a class="primary-link" data-show="subscribed" hidden="" href="/archive/index.html">
+      지난 레터 다시 보기
       <span aria-hidden="true">
        →
       </span>

@@ -11,6 +11,8 @@
    이메일 확인 · CSLetter
   </title>
   <link href="/auth/auth.css" rel="stylesheet"/>
+  <script defer="" src="/auth/session.js">
+  </script>
   <script defer="" src="/auth/auth.js">
   </script>
  </head>
@@ -31,11 +33,11 @@
      <a href="/subscription/index.html">
       내 구독
      </a>
-     <a class="nav-start" href="/auth/index.html">
-      시작하기
-      <span aria-hidden="true">
-       ↗
-      </span>
+     <a class="nav-start" data-show="guest" href="/auth/index.html">
+      로그인
+     </a>
+     <a class="nav-start" data-show="member" hidden="" href="/auth/index.html">
+      내 계정
      </a>
     </div>
    </nav>
@@ -48,10 +50,10 @@
     <p class="eyebrow">
      ONE MORE STEP
     </p>
-    <h1>
+    <h1 id="confirm-title">
      이제, 시작해 볼까요?
     </h1>
-    <p class="lead">
+    <p class="lead" id="confirm-lead">
      직접 요청한 이메일이 맞다면
      <br/>
      아래 버튼을 눌러 로그인을 완료해 주세요.
@@ -62,7 +64,7 @@
      </span>
      <strong id="target-email-value"></strong>
     </div>
-    <div class="info-box">
+    <div class="info-box" id="link-info">
      링크는
      <strong>
       10분 동안, 한 번만
@@ -75,17 +77,23 @@
     <p aria-live="polite" id="status" role="status"></p>
     <p id="me"></p>
     <div class="logged-in-actions" hidden="" id="subscription-link">
-     <a class="primary-link full-width" href="/subscription/index.html">
-      내 학습 요일 설정하기 →
+     <a class="primary-link full-width" data-show="new" href="/subscription/index.html">
+      요일 고르고 구독 시작하기 →
      </a>
-     <a class="primary-link secondary-button full-width" href="/archive/index.html">
+     <a class="primary-link full-width" data-show="subscribed" href="/subscription/index.html">
+      내 구독 관리하기 →
+     </a>
+     <a class="primary-link secondary-button full-width" data-show="subscribed" href="/archive/index.html">
       지난 레터 보러 가기 →
+     </a>
+     <a class="primary-link secondary-button full-width" data-show="admin" href="/admin/index.html">
+      관리자 페이지 →
      </a>
     </div>
     <button class="text-button full-width" hidden="" id="logout" type="button">
      로그아웃
     </button>
-    <a class="back-link" href="/auth/index.html">
+    <a class="back-link" href="/auth/index.html" id="new-link">
      새 로그인 링크 받기 →
     </a>
    </section>

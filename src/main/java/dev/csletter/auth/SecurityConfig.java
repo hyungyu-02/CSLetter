@@ -3,6 +3,8 @@ package dev.csletter.auth;
 import dev.csletter.admin.AdminAccess;
 import dev.csletter.settings.RuntimeSettings;
 import dev.csletter.user.*;
+import jakarta.servlet.DispatcherType;
+import jakarta.servlet.http.HttpServletRequest;
 import java.time.Clock;
 import java.time.Duration;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -55,17 +57,20 @@ public class SecurityConfig {
         };
         var prometheus = PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, "/actuator/prometheus");
         http.authorizeHttpRequests(authorize -> authorize
+                // 이미 처리가 끝난 요청의 오류 화면(static/error)입니다. 막으면 실제 상태 코드 대신 401이 나갑니다.
+                .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+                .requestMatchers("/admin", "/admin/", "/archive", "/archive/", "/auth", "/auth/", "/subscription", "/subscription/").permitAll()
                 .requestMatchers(new AndRequestMatcher(prometheus, managementPort)).permitAll()
                 .requestMatchers("/actuator/prometheus", "/actuator/prometheus/**").denyAll()
                 .requestMatchers("/actuator/metrics", "/actuator/metrics/**").denyAll()
                 .requestMatchers("/", "/index.html", "/sample.html", "/privacy.html", "/privacy.js", "/api/public/service-info", "/account.html", "/account.js",
                         "/actuator/health", "/api/auth/csrf", "/api/auth/magic-links", "/api/auth/magic-links/verify", "/api/auth/magic-links/preview",
-                        "/auth/index.html", "/auth/confirm.html", "/auth/auth.js", "/auth/auth.css",
+                        "/auth/index.html", "/auth/confirm.html", "/auth/auth.js", "/auth/session.js", "/auth/auth.css",
                         "/subscription/index.html", "/subscription/subscription.js", "/subscription/subscription.css",
                         "/archive/index.html", "/archive/letter.html", "/archive/archive.js", "/archive/letter.js", "/archive/archive.css",
                         "/email/unsubscribe.html", "/email/unsubscribe.js", "/api/email/unsubscribe",
                         "/api/email/unsubscribe/one-click/*", "/api/email/webhooks/resend",
-                        "/admin", "/admin/index.html", "/admin/admin.js", "/admin/charts.js", "/admin/admin.css",
+                        "/admin/index.html", "/admin/admin.js", "/admin/charts.js", "/admin/admin.css",
                         "/favicon.ico", "/brand/**").permitAll()
                 // 화면 파일에는 데이터가 없습니다. 데이터와 조작은 모두 이 경로에서 관리자만 허용합니다.
                 .requestMatchers("/api/admin/**").access(admins)
@@ -81,7 +86,11 @@ public class SecurityConfig {
                 .contentSecurityPolicy(csp -> csp.policyDirectives("default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"))
                 .referrerPolicy(referrer -> referrer.policy(ReferrerPolicyHeaderWriter.ReferrerPolicy.NO_REFERRER)))
             .exceptionHandling(errors -> errors
-                .authenticationEntryPoint((request, response, exception) -> AuthResponses.write(response, 401, "UNAUTHENTICATED"))
+                .authenticationEntryPoint((request, response, exception) -> {
+                    // 화면 파일은 모두 공개라, 브라우저로 연 그 밖의 주소는 없는 페이지입니다.
+                    if (pageVisit(request)) response.sendError(404);
+                    else AuthResponses.write(response, 401, "UNAUTHENTICATED");
+                })
                 .accessDeniedHandler((request, response, exception) -> AuthResponses.write(response, 403,
                         request.getRequestURI().startsWith(request.getContextPath() + "/api/admin/")
                                 && admins.needsLogin(SecurityContextHolder.getContext().getAuthentication(), request) ? "ADMIN_LOGIN_REQUIRED" : "FORBIDDEN")))
@@ -105,5 +114,11 @@ public class SecurityConfig {
             .addFilterBefore(new AuthRequestFilter(limits, () -> settings.number(RuntimeSettings.Key.AUTH_GLOBAL_LIMIT, globalLimit)), LogoutFilter.class)
             .addFilterAfter(new ExistingAccountFilter(users), org.springframework.security.web.authentication.AnonymousAuthenticationFilter.class);
         return http.build();
+    }
+
+    private static boolean pageVisit(HttpServletRequest request) {
+        String path = request.getRequestURI().substring(request.getContextPath().length()), accept = request.getHeader("Accept");
+        return request.getMethod().equals("GET") && accept != null && accept.contains("text/html")
+                && !path.startsWith("/api/") && !path.startsWith("/actuator");
     }
 }

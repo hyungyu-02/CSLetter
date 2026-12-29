@@ -24,6 +24,8 @@
    샘플 레터 · CSLetter
   </title>
   <link href="/auth/auth.css" rel="stylesheet"/>
+  <script defer="" src="/auth/session.js">
+  </script>
   <link href="/archive/archive.css" rel="stylesheet"/>
  </head>
  <body class="flow-page">
@@ -43,11 +45,11 @@
      <a href="/subscription/index.html">
       내 구독
      </a>
-     <a class="nav-start" href="/auth/index.html">
-      시작하기
-      <span aria-hidden="true">
-       ↗
-      </span>
+     <a class="nav-start" data-show="guest" href="/auth/index.html">
+      로그인
+     </a>
+     <a class="nav-start" data-show="member" hidden="" href="/auth/index.html">
+      내 계정
      </a>
     </div>
    </nav>
@@ -161,9 +163,17 @@
 
     </div>
    </article>
-   <a class="primary-link full-width" href="/auth/index.html" id="start">
-    이메일로 시작하기 →
-   </a>
+   <div id="start">
+    <a class="primary-link full-width" data-show="guest" href="/auth/index.html">
+     이메일로 시작하기 →
+    </a>
+    <a class="primary-link full-width" data-show="new" hidden="" href="/subscription/index.html">
+     요일 고르고 구독 시작하기 →
+    </a>
+    <a class="primary-link full-width" data-show="subscribed" hidden="" href="/subscription/index.html">
+     내 구독 관리하기 →
+    </a>
+   </div>
   </main>
   <footer class="site-footer">
    <div>
