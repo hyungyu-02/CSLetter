@@ -52,10 +52,10 @@ class LetterArchiveIntegrationTest {
     }
 
     @Test
-    void listsOnlyOwnSentActiveLettersNewestFirstWithDeliveredRevision() throws Exception {
+    void listsOnlyOwnSentActiveLettersNewestFirstWithLatestRevision() throws Exception {
         UUID first = letter("자료구조", "ACTIVE", "배열 v1", "본문");
         delivered(reader, first, "SENT", DAY1);
-        revise(first, 2, "배열 v2 (아직 안 받은 개정판)");
+        revise(first, 2, "배열 v2");
         UUID second = letter("네트워크", "ACTIVE", "TCP", "본문");
         delivered(reader, second, "SENT", DAY1.plusSeconds(86_400));
         UUID retired = letter("운영체제", "ARCHIVED", "내려간 레터", "본문");
@@ -72,7 +72,7 @@ class LetterArchiveIntegrationTest {
                 .andExpect(jsonPath("$[0].letterId").value(second.toString()))
                 .andExpect(jsonPath("$[0].number").value(2))
                 .andExpect(jsonPath("$[0].category").value("네트워크"))
-                .andExpect(jsonPath("$[1].title").value("배열 v1"))
+                .andExpect(jsonPath("$[1].title").value("배열 v2"))
                 .andExpect(jsonPath("$[1].number").value(1));
     }
 
@@ -91,6 +91,18 @@ class LetterArchiveIntegrationTest {
         for (UUID hidden : new UUID[] {othersOnly, pending, retired, UUID.randomUUID()})
             mvc.perform(get("/api/me/letters/" + hidden).with(user(reader))).andExpect(status().isNotFound());
         mvc.perform(get("/api/me/letters/not-a-uuid").with(user(reader))).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void detailShowsTheLatestRevisionInsteadOfTheDeliveredOne() throws Exception {
+        UUID letter = letter("자료구조", "ACTIVE", "배열", "받은 본문");
+        delivered(reader, letter, "SENT", DAY1);
+        revise(letter, 2, "배열", "두 번째 본문");
+        revise(letter, 3, "배열 개정", "세 번째 본문");
+        mvc.perform(get("/api/me/letters/" + letter).with(user(reader)))
+                .andExpect(jsonPath("$.title").value("배열 개정"))
+                .andExpect(jsonPath("$.html", containsString("세 번째 본문")))
+                .andExpect(jsonPath("$.sentAt").value(DAY1.toString()));
     }
 
     @Test

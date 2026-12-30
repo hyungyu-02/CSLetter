@@ -246,14 +246,15 @@ class AdminIntegrationTest {
         send(post("/api/admin/topics"), body.formatted("7000", url)).andExpect(status().isConflict());
         as(admin, post("/api/admin/topics/" + added + "/generate")).andExpect(jsonPath("$.code").value("PROVIDER_DISABLED"));
     }
-    @Test void revisingKeepsReceivedLettersAndRejectsStaleEdits() throws Exception {
+    @Test void revisingUpdatesTheArchiveButNotTheDeliveryAndRejectsStaleEdits() throws Exception {
         subscribe(member); UUID topic = letter(1000); automation.delivery();
         String path = "/api/admin/topics/" + topic + "/revisions";
         send(post(path), "{\"baseRevision\":1,\"title\":\"새 제목\",\"markdown\":\"새 본문\"}").andExpect(status().isCreated()).andExpect(jsonPath("$.revision").value(2));
         send(post(path), "{\"baseRevision\":1,\"title\":\"늦은 제목\",\"markdown\":\"늦은 본문\"}").andExpect(jsonPath("$.code").value("LETTER_CHANGED"));
         assertThat(jdbc.queryForObject("SELECT count(*) FROM letter_revisions", Integer.class)).isEqualTo(2);
         send(post(path), "{\"baseRevision\":2,\"title\":\"제목\",\"markdown\":\" \"}").andExpect(jsonPath("$.code").value("EMPTY_LETTER"));
-        mvc.perform(get("/api/me/letters").with(user(member))).andExpect(jsonPath("$[0].title").value("배열 1000"));
+        mvc.perform(get("/api/me/letters").with(user(member))).andExpect(jsonPath("$[0].title").value("새 제목"));
+        assertThat(jdbc.queryForObject("SELECT r.revision FROM letter_deliveries d JOIN letter_revisions r ON r.id=d.revision_id", Integer.class)).isEqualTo(1);
         send(post("/api/admin/preview"), "{\"markdown\":\"<script>x</script>**굵게**\"}").andExpect(jsonPath("$.html").value(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("<script"))));
     }
     @Test void archivingIsRefusedWhileADeliveryIsUnfinished() throws Exception {
