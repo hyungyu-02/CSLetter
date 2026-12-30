@@ -287,7 +287,7 @@ function edit(t) {
   }, "");
   editing = changed;
   main.replaceChildren(head("레터 수정", button("취소", () => { if (!changed() || confirm("고친 내용을 버릴까요?")) { editing = false; render(); } }), save),
-    el("p", { class: "note" }, "저장하면 새 수정본이 생기고, 앞으로 처음 받는 회원에게 적용돼요. 이미 받은 레터와 발송을 시작한 메일은 이전 내용을 유지해요."),
+    el("p", { class: "note" }, "저장하면 새 수정본이 생기고, 앞으로 보내는 메일과 모든 회원의 지난 레터에 적용돼요. 이미 보냈거나 발송을 시작한 메일은 이전 내용을 유지해요."),
     card(null, el("div", { class: "toolbar" }, title), el("div", { class: "editor" }, content, preview)));
   title.focus();
 }

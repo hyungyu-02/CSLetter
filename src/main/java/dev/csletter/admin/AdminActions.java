@@ -137,7 +137,7 @@ public class AdminActions {
         audit.record(admin, "TOPIC_ARCHIVE", topic, null);
     }
 
-    /** 새 Revision을 추가합니다. 이미 만든 발송과 받은 레터는 이전 본문을 유지합니다. */
+    /** 새 Revision을 추가합니다. 이미 만든 발송은 이전 본문을 유지하고, 지난 레터 화면에는 새 본문이 보입니다. */
     @Transactional
     public int reviseLetter(UUID admin, UUID topic, int baseRevision, String title, String content) {
         var letter = jdbc.queryForList("SELECT id FROM letters WHERE topic_id=? AND status='ACTIVE'", UUID.class, topic).stream().findFirst()
