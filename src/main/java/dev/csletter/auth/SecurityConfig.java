@@ -57,11 +57,25 @@ public class SecurityConfig {
             AdminAccess admins,
             RuntimeSettings settings)
             throws Exception {
+        validateConfiguration(environment, properties, secureCookie, globalLimit);
+        configureAccess(http, environment, admins);
+        configureBrowserSecurity(http);
+        configureErrors(http, admins);
+        configureLogin(http, tokens, mail, admins);
+        configureFilters(http, limits, settings, globalLimit, users);
+        return http.build();
+    }
+
+    private void validateConfiguration(
+            Environment environment, AuthProperties properties, boolean secureCookie, int globalLimit) {
         if (environment.matchesProfiles("prod")
                 && (!properties.baseUrl().getScheme().equals("https") || !secureCookie)) {
             throw new IllegalArgumentException("Production requires HTTPS auth URL and Secure session cookies");
         }
         if (globalLimit < 1) throw new IllegalArgumentException("Global auth mail limit must be positive");
+    }
+
+    private void configureAccess(HttpSecurity http, Environment environment, AdminAccess admins) throws Exception {
         // Prometheus 스크레이프는 공개 서버 포트가 아닌 분리된 관리 포트(내부 Docker 네트워크)로 들어온 요청만 허용합니다.
         // 관리 포트를 분리하지 않으면 모든 요청이 공개 포트로 들어오므로 아래 denyAll이 적용됩니다.
         RequestMatcher managementPort = request -> {
@@ -70,70 +84,78 @@ public class SecurityConfig {
         };
         var prometheus = PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, "/actuator/prometheus");
         http.authorizeHttpRequests(authorize -> authorize
-                        // 이미 처리가 끝난 요청의 오류 화면(static/error)입니다. 막으면 실제 상태 코드 대신 401이 나갑니다.
-                        .dispatcherTypeMatchers(DispatcherType.ERROR)
-                        .permitAll()
-                        .requestMatchers(
-                                "/admin",
-                                "/admin/",
-                                "/archive",
-                                "/archive/",
-                                "/auth",
-                                "/auth/",
-                                "/subscription",
-                                "/subscription/")
-                        .permitAll()
-                        .requestMatchers(new AndRequestMatcher(prometheus, managementPort))
-                        .permitAll()
-                        .requestMatchers("/actuator/prometheus", "/actuator/prometheus/**")
-                        .denyAll()
-                        .requestMatchers("/actuator/metrics", "/actuator/metrics/**")
-                        .denyAll()
-                        .requestMatchers(
-                                "/",
-                                "/index.html",
-                                "/sample.html",
-                                "/privacy.html",
-                                "/privacy.js",
-                                "/api/public/service-info",
-                                "/account.html",
-                                "/account.js",
-                                "/actuator/health",
-                                "/api/auth/csrf",
-                                "/api/auth/magic-links",
-                                "/api/auth/magic-links/verify",
-                                "/api/auth/magic-links/preview",
-                                "/auth/index.html",
-                                "/auth/confirm.html",
-                                "/auth/auth.js",
-                                "/auth/session.js",
-                                "/auth/auth.css",
-                                "/subscription/index.html",
-                                "/subscription/subscription.js",
-                                "/subscription/subscription.css",
-                                "/archive/index.html",
-                                "/archive/letter.html",
-                                "/archive/archive.js",
-                                "/archive/letter.js",
-                                "/archive/archive.css",
-                                "/email/unsubscribe.html",
-                                "/email/unsubscribe.js",
-                                "/api/email/unsubscribe",
-                                "/api/email/unsubscribe/one-click/*",
-                                "/api/email/webhooks/resend",
-                                "/admin/index.html",
-                                "/admin/admin.js",
-                                "/admin/charts.js",
-                                "/admin/admin.css",
-                                "/favicon.ico",
-                                "/brand/**")
-                        .permitAll()
-                        // 화면 파일에는 데이터가 없습니다. 데이터와 조작은 모두 이 경로에서 관리자만 허용합니다.
-                        .requestMatchers("/api/admin/**")
-                        .access(admins)
-                        .anyRequest()
-                        .authenticated())
-                .csrf(csrf -> csrf.ignoringRequestMatchers(
+                // 이미 처리가 끝난 요청의 오류 화면(static/error)입니다. 막으면 실제 상태 코드 대신 401이 나갑니다.
+                .dispatcherTypeMatchers(DispatcherType.ERROR)
+                .permitAll()
+                .requestMatchers(
+                        "/admin",
+                        "/admin/",
+                        "/archive",
+                        "/archive/",
+                        "/auth",
+                        "/auth/",
+                        "/subscription",
+                        "/subscription/")
+                .permitAll()
+                .requestMatchers(new AndRequestMatcher(prometheus, managementPort))
+                .permitAll()
+                .requestMatchers("/actuator/prometheus", "/actuator/prometheus/**")
+                .denyAll()
+                .requestMatchers("/actuator/metrics", "/actuator/metrics/**")
+                .denyAll()
+                .requestMatchers(publicResources())
+                .permitAll()
+                // 화면 파일에는 데이터가 없습니다. 데이터와 조작은 모두 이 경로에서 관리자만 허용합니다.
+                .requestMatchers("/api/admin/**")
+                .access(admins)
+                .anyRequest()
+                .authenticated());
+    }
+
+    private static String[] publicResources() {
+        return new String[] {
+            "/",
+            "/index.html",
+            "/sample.html",
+            "/privacy.html",
+            "/privacy.js",
+            "/api/public/service-info",
+            "/account.html",
+            "/account.js",
+            "/actuator/health",
+            "/api/auth/csrf",
+            "/api/auth/magic-links",
+            "/api/auth/magic-links/verify",
+            "/api/auth/magic-links/preview",
+            "/auth/index.html",
+            "/auth/confirm.html",
+            "/auth/auth.js",
+            "/auth/session.js",
+            "/auth/auth.css",
+            "/subscription/index.html",
+            "/subscription/subscription.js",
+            "/subscription/subscription.css",
+            "/archive/index.html",
+            "/archive/letter.html",
+            "/archive/archive.js",
+            "/archive/letter.js",
+            "/archive/archive.css",
+            "/email/unsubscribe.html",
+            "/email/unsubscribe.js",
+            "/api/email/unsubscribe",
+            "/api/email/unsubscribe/one-click/*",
+            "/api/email/webhooks/resend",
+            "/admin/index.html",
+            "/admin/admin.js",
+            "/admin/charts.js",
+            "/admin/admin.css",
+            "/favicon.ico",
+            "/brand/**"
+        };
+    }
+
+    private void configureBrowserSecurity(HttpSecurity http) throws Exception {
+        http.csrf(csrf -> csrf.ignoringRequestMatchers(
                         PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/api/email/webhooks/resend"),
                         PathPatternRequestMatcher.withDefaults()
                                 .matcher(HttpMethod.POST, "/api/email/unsubscribe/one-click/{token}")))
@@ -144,23 +166,31 @@ public class SecurityConfig {
                 .headers(headers -> headers.contentSecurityPolicy(csp -> csp.policyDirectives(
                                 "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"))
                         .referrerPolicy(
-                                referrer -> referrer.policy(ReferrerPolicyHeaderWriter.ReferrerPolicy.NO_REFERRER)))
-                .exceptionHandling(errors -> errors.authenticationEntryPoint((request, response, exception) -> {
-                            // 화면 파일은 모두 공개라, 브라우저로 연 그 밖의 주소는 없는 페이지입니다.
-                            if (pageVisit(request)) response.sendError(404);
-                            else AuthResponses.write(response, 401, "UNAUTHENTICATED");
-                        })
-                        .accessDeniedHandler((request, response, exception) -> AuthResponses.write(
-                                response,
-                                403,
-                                request.getRequestURI().startsWith(request.getContextPath() + "/api/admin/")
-                                                && admins.needsLogin(
-                                                        SecurityContextHolder.getContext()
-                                                                .getAuthentication(),
-                                                        request)
-                                        ? "ADMIN_LOGIN_REQUIRED"
-                                        : "FORBIDDEN")))
-                .oneTimeTokenLogin(ott -> ott.tokenService(tokens)
+                                referrer -> referrer.policy(ReferrerPolicyHeaderWriter.ReferrerPolicy.NO_REFERRER)));
+    }
+
+    private void configureErrors(HttpSecurity http, AdminAccess admins) throws Exception {
+        http.exceptionHandling(errors -> errors.authenticationEntryPoint((request, response, exception) -> {
+                    // 화면 파일은 모두 공개라, 브라우저로 연 그 밖의 주소는 없는 페이지입니다.
+                    if (pageVisit(request)) response.sendError(404);
+                    else AuthResponses.write(response, 401, "UNAUTHENTICATED");
+                })
+                .accessDeniedHandler((request, response, exception) -> AuthResponses.write(
+                        response,
+                        403,
+                        request.getRequestURI().startsWith(request.getContextPath() + "/api/admin/")
+                                        && admins.needsLogin(
+                                                SecurityContextHolder.getContext()
+                                                        .getAuthentication(),
+                                                request)
+                                ? "ADMIN_LOGIN_REQUIRED"
+                                : "FORBIDDEN")));
+    }
+
+    private void configureLogin(
+            HttpSecurity http, JdbcMagicLinkService tokens, MagicLinkDeliveryHandler mail, AdminAccess admins)
+            throws Exception {
+        http.oneTimeTokenLogin(ott -> ott.tokenService(tokens)
                         .tokenGeneratingUrl("/api/auth/magic-links")
                         .loginProcessingUrl("/api/auth/magic-links/verify")
                         .showDefaultSubmitPage(false)
@@ -179,15 +209,22 @@ public class SecurityConfig {
                                 AuthResponses.write(response, 401, "INVALID_MAGIC_LINK")))
                 .logout(logout -> logout.logoutUrl("/api/auth/logout")
                         .deleteCookies("CSLETTER_SESSION")
-                        .logoutSuccessHandler((request, response, authentication) -> response.setStatus(204)))
-                .addFilterBefore(
+                        .logoutSuccessHandler((request, response, authentication) -> response.setStatus(204)));
+    }
+
+    private void configureFilters(
+            HttpSecurity http,
+            RateLimitService limits,
+            RuntimeSettings settings,
+            int globalLimit,
+            UserRepository users) {
+        http.addFilterBefore(
                         new AuthRequestFilter(
                                 limits, () -> settings.number(RuntimeSettings.Key.AUTH_GLOBAL_LIMIT, globalLimit)),
                         LogoutFilter.class)
                 .addFilterAfter(
                         new ExistingAccountFilter(users),
                         org.springframework.security.web.authentication.AnonymousAuthenticationFilter.class);
-        return http.build();
     }
 
     private static boolean pageVisit(HttpServletRequest request) {

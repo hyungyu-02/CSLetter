@@ -58,55 +58,16 @@ public class LetterGenerationService {
                 stage = "RESEARCHER";
                 context = research.collect(claim);
             } else {
-                var retrieved = new ArrayList<Source>();
-                for (var ref : claim.refs()) {
-                    Source source;
-                    try {
-                        source = sources.retrieve(ref);
-                        if (source == null) throw new GenerationFailure("INVALID_RETRIEVED_SOURCE", false);
-                        SourcePolicy.validate(source.url());
-                        if (!ref.id().equals(source.sourceId())
-                                || !ref.url().equals(source.url())
-                                || source.fetchedAt() == null
-                                || source.title() == null
-                                || source.title().length() > 500
-                                || source.kind() == null
-                                || !Set.of("LIVE", "FIXTURE").contains(source.kind())
-                                || source.content() == null
-                                || source.content().length() < 150
-                                || source.content().length() > 12000)
-                            throw new GenerationFailure("INVALID_RETRIEVED_SOURCE", false);
-                    } catch (GenerationFailure failure) {
-                        store.source(claim, ref, null, failure.getMessage());
-                        throw failure;
-                    }
-                    store.source(claim, ref, source, null);
-                    retrieved.add(source);
-                }
-                context = new Context(claim.question(), claim.category(), List.copyOf(retrieved), claim.feedback());
+                context = retrieveSources(claim);
             }
             stage = "WRITER";
-            var request = writer.request(context).forAttempt(claim.attemptId());
-            store.callStarted(claim, request);
-            var output = provider.complete(request);
-            store.callReceived(claim, "WRITER", output);
-            var raw = GenerationJson.usable(output);
-            Draft draft = GenerationJson.draft(raw);
-            store.draft(claim, raw);
+            Draft draft = writeDraft(claim, context);
             stage = "REVIEWER";
-            request = reviewer.request(context, draft).forAttempt(claim.attemptId());
-            store.callStarted(claim, request);
-            output = provider.complete(request);
-            store.callReceived(claim, "REVIEWER", output);
-            raw = GenerationJson.usable(output);
-            Review review = GenerationJson.review(raw);
-            store.review(claim, raw);
+            Review review = reviewDraft(claim, context, draft);
             stage = "REVIEW";
             if (!review.passed()) throw new GenerationFailure("REVIEW_REJECTED", true);
             stage = "RULE";
-            var issues = validator.validate(context, draft);
-            store.rules(claim, issues);
-            if (!issues.isEmpty()) throw new GenerationFailure("RULE_REJECTED", true);
+            validateDraft(claim, context, draft);
             stage = "DB_SAVE";
             if (store.publish(claim, draft)) published = draft;
         } catch (GenerationFailure failure) {
@@ -119,6 +80,67 @@ public class LetterGenerationService {
         if (published != null) notifyPublished(claim, published);
         return store.view(topicId);
     }
+
+    private Context retrieveSources(Claim claim) {
+        var retrieved = new ArrayList<Source>();
+        for (var ref : claim.refs()) {
+            Source source;
+            try {
+                source = sources.retrieve(ref);
+                validateSource(ref, source);
+            } catch (GenerationFailure failure) {
+                store.source(claim, ref, null, failure.getMessage());
+                throw failure;
+            }
+            store.source(claim, ref, source, null);
+            retrieved.add(source);
+        }
+        return new Context(claim.question(), claim.category(), List.copyOf(retrieved), claim.feedback());
+    }
+
+    private void validateSource(SourceRef ref, Source source) {
+        if (source == null) throw new GenerationFailure("INVALID_RETRIEVED_SOURCE", false);
+        SourcePolicy.validate(source.url());
+        if (!ref.id().equals(source.sourceId())
+                || !ref.url().equals(source.url())
+                || source.fetchedAt() == null
+                || source.title() == null
+                || source.title().length() > 500
+                || source.kind() == null
+                || !Set.of("LIVE", "FIXTURE").contains(source.kind())
+                || source.content() == null
+                || source.content().length() < 150
+                || source.content().length() > 12000) throw new GenerationFailure("INVALID_RETRIEVED_SOURCE", false);
+    }
+
+    private Draft writeDraft(Claim claim, Context context) {
+        var request = writer.request(context).forAttempt(claim.attemptId());
+        store.callStarted(claim, request);
+        var output = provider.complete(request);
+        store.callReceived(claim, "WRITER", output);
+        var raw = GenerationJson.usable(output);
+        Draft draft = GenerationJson.draft(raw);
+        store.draft(claim, raw);
+        return draft;
+    }
+
+    private Review reviewDraft(Claim claim, Context context, Draft draft) {
+        var request = reviewer.request(context, draft).forAttempt(claim.attemptId());
+        store.callStarted(claim, request);
+        var output = provider.complete(request);
+        store.callReceived(claim, "REVIEWER", output);
+        var raw = GenerationJson.usable(output);
+        Review review = GenerationJson.review(raw);
+        store.review(claim, raw);
+        return review;
+    }
+
+    private void validateDraft(Claim claim, Context context, Draft draft) {
+        var issues = validator.validate(context, draft);
+        store.rules(claim, issues);
+        if (!issues.isEmpty()) throw new GenerationFailure("RULE_REJECTED", true);
+    }
+
     /** 공개(커밋) 이후에만 호출합니다. 알림 실패는 생성 결과에 영향을 주지 않습니다. */
     private void notifyPublished(Claim claim, Draft draft) {
         try {
