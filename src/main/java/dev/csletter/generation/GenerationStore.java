@@ -24,6 +24,7 @@ public class GenerationStore {
     private final LlmProvider provider;
     private final LlmCallBudget budget;
     private final ResearchProperties research;
+    private final GenerationAttemptWriter attempts;
 
     public GenerationStore(
             TopicRepository topics,
@@ -44,6 +45,7 @@ public class GenerationStore {
         this.provider = provider;
         this.budget = budget;
         this.research = research;
+        this.attempts = new GenerationAttemptWriter(jdbc, json, clock);
     }
 
     public UUID addSource(UUID topicId, String url, String fixtureKey) {
@@ -68,6 +70,7 @@ public class GenerationStore {
     public Optional<UUID> nextTopic(List<UUID> allowed) {
         return nextTopic(allowed, false);
     }
+
     /** 자동화는 앞선 공백이 대기 중이거나 Source가 없어도 뒤 주제로 넘어가지 않습니다. */
     public Optional<UUID> nextSourcedTopic(List<UUID> allowed) {
         return firstIncompleteTopic(allowed).flatMap(id -> nextTopic(List.of(id), true));
@@ -125,15 +128,7 @@ public class GenerationStore {
         if (Set.of("SUCCEEDED", "CANCELLED").contains(status)) return Optional.empty();
         if (status.equals("PROCESSING")) {
             if (now.isBefore(at(row.get("started_at")).plus(Duration.ofMinutes(10)))) return Optional.empty();
-            jdbc.update(
-                    "UPDATE generation_attempts SET status='ABANDONED',completed_at=?,failure_stage='RECOVERY',failure_code='LEASE_EXPIRED' WHERE id=? AND status='PROCESSING'",
-                    ts(now),
-                    row.get("lease_token"));
-            jdbc.update(
-                    "UPDATE generation_calls SET status='UNKNOWN',failure_code='LEASE_EXPIRED' WHERE attempt_id=? AND status='STARTED'",
-                    row.get("lease_token"));
-            budget.release((UUID) row.get("lease_token"));
-            failJob(topic, row, "RECOVERY", new GenerationFailure("LEASE_EXPIRED", true), now);
+            expireAttempt(topic, row, now);
             row = job(topicId);
             status = (String) row.get("status");
         }
@@ -146,13 +141,25 @@ public class GenerationStore {
             row = job(topicId);
         }
         if (((Number) row.get("attempt_count")).intValue() >= 4) return Optional.empty();
+        return startAttempt(topicId, topic, row, now);
+    }
+
+    private void expireAttempt(Topic topic, Map<String, Object> row, Instant now) {
+        jdbc.update(
+                "UPDATE generation_attempts SET status='ABANDONED',completed_at=?,failure_stage='RECOVERY',failure_code='LEASE_EXPIRED' WHERE id=? AND status='PROCESSING'",
+                ts(now),
+                row.get("lease_token"));
+        jdbc.update(
+                "UPDATE generation_calls SET status='UNKNOWN',failure_code='LEASE_EXPIRED' WHERE attempt_id=? AND status='STARTED'",
+                row.get("lease_token"));
+        budget.release((UUID) row.get("lease_token"));
+        failJob(topic, row, "RECOVERY", new GenerationFailure("LEASE_EXPIRED", true), now);
+    }
+
+    private Optional<Claim> startAttempt(UUID topicId, Topic topic, Map<String, Object> row, Instant now) {
         UUID id = UUID.randomUUID();
         int attempt = ((Number) row.get("attempt_count")).intValue() + 1;
-        var previous = jdbc.queryForList(
-                "SELECT (CASE WHEN rule_issues IS NOT NULL AND rule_issues<>'[]'::jsonb THEN rule_issues ELSE COALESCE(review,'[]'::jsonb) END)::text FROM generation_attempts WHERE topic_id=? ORDER BY cycle DESC,attempt DESC LIMIT 1",
-                String.class,
-                topicId);
-        JsonNode feedback = previous.isEmpty() ? json.createArrayNode() : tree(previous.getFirst());
+        JsonNode feedback = previousFeedback(topicId);
         jdbc.update(
                 "INSERT INTO generation_attempts(id,topic_id,cycle,attempt,question,category,status,started_at) VALUES(?,?,?,?,?,?,'PROCESSING',?)",
                 id,
@@ -163,12 +170,7 @@ public class GenerationStore {
                 topic.getCategory(),
                 ts(now));
         if (provider.name().equals("openai") && !budget.allocate(id, research.enabled(provider) ? 3 : 2)) {
-            jdbc.update("DELETE FROM generation_attempts WHERE id=?", id);
-            jdbc.update(
-                    "UPDATE topic_generation_jobs SET status='WAITING',lease_token=NULL,started_at=NULL,retry_at=?,failure_stage='BUDGET',failure_code=? WHERE topic_id=?",
-                    ts(budget.retryAt()),
-                    budget.blockedCode(),
-                    topicId);
+            deferForBudget(id, topicId);
             return Optional.empty();
         }
         jdbc.update(
@@ -184,6 +186,24 @@ public class GenerationStore {
         return Optional.of(
                 new Claim(id, topicId, topic.getQuestion(), topic.getCategory(), List.copyOf(refs), feedback));
     }
+
+    private JsonNode previousFeedback(UUID topicId) {
+        var previous = jdbc.queryForList(
+                "SELECT (CASE WHEN rule_issues IS NOT NULL AND rule_issues<>'[]'::jsonb THEN rule_issues ELSE COALESCE(review,'[]'::jsonb) END)::text FROM generation_attempts WHERE topic_id=? ORDER BY cycle DESC,attempt DESC LIMIT 1",
+                String.class,
+                topicId);
+        return previous.isEmpty() ? json.createArrayNode() : tree(previous.getFirst());
+    }
+
+    private void deferForBudget(UUID id, UUID topicId) {
+        jdbc.update("DELETE FROM generation_attempts WHERE id=?", id);
+        jdbc.update(
+                "UPDATE topic_generation_jobs SET status='WAITING',lease_token=NULL,started_at=NULL,retry_at=?,failure_stage='BUDGET',failure_code=? WHERE topic_id=?",
+                ts(budget.retryAt()),
+                budget.blockedCode(),
+                topicId);
+    }
+
     /** 관리자가 남은 대기 시간을 없앱니다. 하루 호출 상한과 Provider 대기는 claim()이 그대로 지킵니다. */
     public void endWait(UUID topicId) {
         var topic = topics.lockById(topicId).orElseThrow(() -> new GenerationFailure("TOPIC_NOT_FOUND", false));
@@ -205,27 +225,7 @@ public class GenerationStore {
 
     public void source(Claim claim, SourceRef ref, Source source, String failure) {
         if (!owner(claim)) return;
-        String digest = null;
-        if (source != null) {
-            try {
-                digest = HexFormat.of()
-                        .formatHex(java.security.MessageDigest.getInstance("SHA-256")
-                                .digest(source.content().getBytes(java.nio.charset.StandardCharsets.UTF_8)));
-            } catch (Exception exception) {
-                throw new IllegalStateException("Digest unavailable");
-            }
-        }
-        jdbc.update(
-                "INSERT INTO generation_sources(attempt_id,source_id,url,title,fetched_at,kind,content,content_sha256,failure_code) VALUES(?,?,?,?,?,?,?,?,?)",
-                claim.attemptId(),
-                ref.id(),
-                ref.url(),
-                source == null ? null : source.title(),
-                ts(source == null ? clock.instant() : source.fetchedAt()),
-                source == null ? "FAILED" : source.kind(),
-                source == null ? null : source.content(),
-                digest,
-                failure);
+        attempts.source(claim, ref, source, failure);
     }
 
     public void callStarted(Claim claim, LlmProvider.Request request) {
@@ -233,61 +233,29 @@ public class GenerationStore {
         cooldown().filter(at -> clock.instant().isBefore(at)).ifPresent(at -> {
             throw new GenerationFailure("LLM_RATE_LIMIT", true, Duration.between(clock.instant(), at));
         });
-        jdbc.update(
-                "INSERT INTO generation_calls(attempt_id,role,provider,requested_model,prompt_version,status,created_at) VALUES(?,?,?,?,?,'STARTED',?)",
-                claim.attemptId(),
-                request.role(),
-                provider.name(),
-                request.model(),
-                request.promptVersion(),
-                ts(clock.instant()));
+        attempts.callStarted(claim, request, provider.name());
     }
 
     public void callReceived(Claim claim, String role, LlmProvider.Response response) {
         if (!owner(claim)) throw new GenerationFailure("LEASE_LOST", false);
-        var usage = response.usage();
-        jdbc.update(
-                "UPDATE generation_calls SET status='RECEIVED',actual_model=?,response_id=?,request_id=?,input_tokens=?,cached_input_tokens=?,output_tokens=? WHERE attempt_id=? AND role=?",
-                response.model(),
-                response.responseId(),
-                response.requestId(),
-                usage == null ? null : usage.input(),
-                usage == null ? null : usage.cachedInput(),
-                usage == null ? null : usage.output(),
-                claim.attemptId(),
-                role);
+        attempts.callReceived(claim, role, response);
     }
 
     public void draft(Claim claim, JsonNode draft) {
-        if (owner(claim))
-            jdbc.update(
-                    "UPDATE generation_attempts SET draft=CAST(? AS JSONB) WHERE id=?",
-                    draft.toString(),
-                    claim.attemptId());
+        if (owner(claim)) attempts.draft(claim, draft);
     }
 
     public void review(Claim claim, JsonNode review) {
-        if (owner(claim))
-            jdbc.update(
-                    "UPDATE generation_attempts SET review=CAST(? AS JSONB) WHERE id=?",
-                    review.toString(),
-                    claim.attemptId());
+        if (owner(claim)) attempts.review(claim, review);
     }
 
     public void research(Claim claim, Research research) {
         if (!owner(claim)) throw new GenerationFailure("LEASE_LOST", false);
-        jdbc.update(
-                "UPDATE generation_attempts SET research=CAST(? AS JSONB) WHERE id=?",
-                json.valueToTree(research).toString(),
-                claim.attemptId());
+        attempts.research(claim, research);
     }
 
     public void rules(Claim claim, List<Issue> issues) {
-        if (owner(claim))
-            jdbc.update(
-                    "UPDATE generation_attempts SET rule_issues=CAST(? AS JSONB) WHERE id=?",
-                    json.valueToTree(issues).toString(),
-                    claim.attemptId());
+        if (owner(claim)) attempts.rules(claim, issues);
     }
 
     public boolean publish(Claim claim, Draft draft) {
