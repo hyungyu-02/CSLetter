@@ -18,13 +18,18 @@ public class UnsubscribeTokens {
     private final Environment environment;
     private final Clock clock;
     private byte[] cachedKey;
+
     public UnsubscribeTokens(EmailProperties properties, Environment environment, Clock clock) {
-        this.properties = properties; this.environment = environment; this.clock = clock;
+        this.properties = properties;
+        this.environment = environment;
+        this.clock = clock;
     }
+
     public String issue(UUID deliveryId, Instant now) {
         String payload = deliveryId + "." + now.plus(Duration.ofDays(90)).getEpochSecond();
         return payload + "." + Base64.getUrlEncoder().withoutPadding().encodeToString(sign(payload));
     }
+
     public UUID verify(String token) {
         try {
             if (token == null || token.length() > 200) throw new IllegalArgumentException();
@@ -33,19 +38,27 @@ public class UnsubscribeTokens {
             UUID id = UUID.fromString(parts[0]);
             long expires = Long.parseLong(parts[1]);
             if (expires <= clock.instant().getEpochSecond()
-                    || !MessageDigest.isEqual(sign(parts[0] + "." + parts[1]), Base64.getUrlDecoder().decode(parts[2]))) {
+                    || !MessageDigest.isEqual(
+                            sign(parts[0] + "." + parts[1]),
+                            Base64.getUrlDecoder().decode(parts[2]))) {
                 throw new IllegalArgumentException();
             }
             return id;
-        } catch (Exception exception) { throw new EmailProblem(400, "INVALID_UNSUBSCRIBE_LINK"); }
+        } catch (Exception exception) {
+            throw new EmailProblem(400, "INVALID_UNSUBSCRIBE_LINK");
+        }
     }
+
     private byte[] sign(String value) {
         try {
             var mac = Mac.getInstance("HmacSHA256");
             mac.init(new SecretKeySpec(key(), "HmacSHA256"));
             return mac.doFinal(("csletter-pause/v1|" + value).getBytes(StandardCharsets.UTF_8));
-        } catch (Exception exception) { throw new IllegalStateException("Email link secret unavailable"); }
+        } catch (Exception exception) {
+            throw new IllegalStateException("Email link secret unavailable");
+        }
     }
+
     private synchronized byte[] key() throws Exception {
         if (cachedKey != null) return cachedKey;
         if (!properties.linkSecret().isBlank()) cachedKey = Base64.getDecoder().decode(properties.linkSecret());
@@ -54,15 +67,22 @@ public class UnsubscribeTokens {
             Path path = Path.of(".local/email-link.key");
             Files.createDirectories(path.getParent());
             if (!Files.exists(path)) {
-                var random = new byte[32]; new SecureRandom().nextBytes(random);
-                try (var channel = Files.newByteChannel(path, Set.of(StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE),
+                var random = new byte[32];
+                new SecureRandom().nextBytes(random);
+                try (var channel = Files.newByteChannel(
+                        path,
+                        Set.of(StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE),
                         PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rw-------")))) {
                     channel.write(java.nio.ByteBuffer.wrap(random));
-                } catch (FileAlreadyExistsException ignored) { }
+                } catch (FileAlreadyExistsException ignored) {
+                }
             }
             cachedKey = Files.readAllBytes(path);
         } else throw new IllegalStateException("Email link secret required");
-        if (cachedKey.length < 32) { cachedKey = null; throw new IllegalArgumentException("Email link secret too short"); }
+        if (cachedKey.length < 32) {
+            cachedKey = null;
+            throw new IllegalArgumentException("Email link secret too short");
+        }
         return cachedKey;
     }
 }

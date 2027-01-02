@@ -13,11 +13,14 @@ public class MagicLinkDeliveryHandler implements OneTimeTokenGenerationSuccessHa
     private final JdbcMagicLinkService tokens;
 
     public MagicLinkDeliveryHandler(AuthMailSender mail, AuthProperties properties, JdbcMagicLinkService tokens) {
-        this.mail = mail; this.properties = properties; this.tokens = tokens;
+        this.mail = mail;
+        this.properties = properties;
+        this.tokens = tokens;
     }
 
     @Override
-    public void handle(HttpServletRequest request, HttpServletResponse response, OneTimeToken token) throws IOException {
+    public void handle(HttpServletRequest request, HttpServletResponse response, OneTimeToken token)
+            throws IOException {
         String base = properties.baseUrl().toString().replaceAll("/+$", "");
         try {
             mail.send(token.getUsername(), base + "/auth/confirm.html#token=" + token.getTokenValue());

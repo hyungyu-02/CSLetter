@@ -19,15 +19,25 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @Transactional(readOnly = true)
 public class LetterArchiveService {
-    public record Summary(UUID letterId, int number, String title, String category, Instant sentAt) { }
-    public record Detail(UUID letterId, int number, String title, String category, Instant sentAt, String html,
-                         UUID previousLetterId, UUID nextLetterId, int total) { }
+    public record Summary(UUID letterId, int number, String title, String category, Instant sentAt) {}
+
+    public record Detail(
+            UUID letterId,
+            int number,
+            String title,
+            String category,
+            Instant sentAt,
+            String html,
+            UUID previousLetterId,
+            UUID nextLetterId,
+            int total) {}
 
     private final LetterDeliveryRepository deliveries;
     private final LetterRevisionRepository revisions;
     private final SafeMarkdown markdown;
 
-    public LetterArchiveService(LetterDeliveryRepository deliveries, LetterRevisionRepository revisions, SafeMarkdown markdown) {
+    public LetterArchiveService(
+            LetterDeliveryRepository deliveries, LetterRevisionRepository revisions, SafeMarkdown markdown) {
         this.deliveries = deliveries;
         this.revisions = revisions;
         this.markdown = markdown;
@@ -36,13 +46,24 @@ public class LetterArchiveService {
     /** 최신순. number는 사용자가 받은 순서(1부터)입니다. */
     public List<Summary> list(UUID userId) {
         var received = received(userId);
-        var titles = revisions.findLatest(received.stream().map(delivery -> delivery.getLetter().getId()).toList()).stream()
-                .collect(Collectors.toMap(revision -> revision.getLetter().getId(), LetterRevision::getTitle));
+        var titles =
+                revisions
+                        .findLatest(received.stream()
+                                .map(delivery -> delivery.getLetter().getId())
+                                .toList())
+                        .stream()
+                        .collect(Collectors.toMap(
+                                revision -> revision.getLetter().getId(), LetterRevision::getTitle));
         var result = new ArrayList<Summary>(received.size());
         for (int i = received.size() - 1; i >= 0; i--) {
             var delivery = received.get(i);
             var letter = delivery.getLetter();
-            result.add(new Summary(letter.getId(), i + 1, titles.get(letter.getId()), letter.getTopic().getCategory(), delivery.getSentAt()));
+            result.add(new Summary(
+                    letter.getId(),
+                    i + 1,
+                    titles.get(letter.getId()),
+                    letter.getTopic().getCategory(),
+                    delivery.getSentAt()));
         }
         return result;
     }
@@ -52,9 +73,15 @@ public class LetterArchiveService {
         for (int i = 0; i < received.size(); i++) {
             var delivery = received.get(i);
             if (!delivery.getLetter().getId().equals(letterId)) continue;
-            var revision = revisions.findFirstByLetterIdOrderByRevisionDesc(letterId).orElseThrow();
+            var revision =
+                    revisions.findFirstByLetterIdOrderByRevisionDesc(letterId).orElseThrow();
             var topic = delivery.getLetter().getTopic();
-            return Optional.of(new Detail(letterId, i + 1, revision.getTitle(), topic.getCategory(), delivery.getSentAt(),
+            return Optional.of(new Detail(
+                    letterId,
+                    i + 1,
+                    revision.getTitle(),
+                    topic.getCategory(),
+                    delivery.getSentAt(),
                     markdown.toHtml(revision.getContentMarkdown()),
                     i > 0 ? received.get(i - 1).getLetter().getId() : null,
                     i < received.size() - 1 ? received.get(i + 1).getLetter().getId() : null,

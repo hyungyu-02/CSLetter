@@ -27,12 +27,26 @@ public class DiscordLetterNotifier implements LetterNotifier {
     private final Counter sent;
     private final Counter failed;
 
-    public DiscordLetterNotifier(HttpClient client, URI webhook, ObjectMapper json, Duration timeout, Duration maxRetryWait, MeterRegistry registry) {
-        this.client = client; this.webhook = webhook; this.json = json; this.timeout = timeout; this.maxRetryWait = maxRetryWait;
-        this.sent = Counter.builder("csletter.notify.discord.messages").tag("result", "sent")
-                .description("Discord letter notification messages").register(registry);
-        this.failed = Counter.builder("csletter.notify.discord.messages").tag("result", "failed")
-                .description("Discord letter notification messages").register(registry);
+    public DiscordLetterNotifier(
+            HttpClient client,
+            URI webhook,
+            ObjectMapper json,
+            Duration timeout,
+            Duration maxRetryWait,
+            MeterRegistry registry) {
+        this.client = client;
+        this.webhook = webhook;
+        this.json = json;
+        this.timeout = timeout;
+        this.maxRetryWait = maxRetryWait;
+        this.sent = Counter.builder("csletter.notify.discord.messages")
+                .tag("result", "sent")
+                .description("Discord letter notification messages")
+                .register(registry);
+        this.failed = Counter.builder("csletter.notify.discord.messages")
+                .tag("result", "failed")
+                .description("Discord letter notification messages")
+                .register(registry);
     }
 
     @Override
@@ -51,20 +65,28 @@ public class DiscordLetterNotifier implements LetterNotifier {
             log.info("Discord letter notification sent topic={} parts={}", letter.sortOrder(), messages.size());
         } catch (Exception failure) {
             failed.increment();
-            log.warn("Discord letter notification failed code={}", failure.getClass().getSimpleName());
+            log.warn(
+                    "Discord letter notification failed code={}",
+                    failure.getClass().getSimpleName());
         }
     }
 
     private String post(String payload) throws Exception {
         for (int attempt = 0; ; attempt++) {
-            var request = HttpRequest.newBuilder(webhook).timeout(timeout)
+            var request = HttpRequest.newBuilder(webhook)
+                    .timeout(timeout)
                     .header("Content-Type", "application/json")
-                    .POST(HttpRequest.BodyPublishers.ofString(payload)).build();
-            var future = client.sendAsync(request, info -> new BoundedBody(65536,
-                    () -> new IllegalStateException("Discord response too large")));
+                    .POST(HttpRequest.BodyPublishers.ofString(payload))
+                    .build();
+            var future = client.sendAsync(
+                    request,
+                    info -> new BoundedBody(65536, () -> new IllegalStateException("Discord response too large")));
             HttpResponse<byte[]> response;
-            try { response = future.get(timeout.toMillis(), TimeUnit.MILLISECONDS); }
-            finally { if (!future.isDone()) future.cancel(true); }
+            try {
+                response = future.get(timeout.toMillis(), TimeUnit.MILLISECONDS);
+            } finally {
+                if (!future.isDone()) future.cancel(true);
+            }
             int status = response.statusCode();
             if (status >= 200 && status < 300) return "OK";
             if (status == 429 && attempt == 0) {
@@ -77,8 +99,10 @@ public class DiscordLetterNotifier implements LetterNotifier {
 
     private Duration retryWait(HttpResponse<byte[]> response) {
         double seconds = 1;
-        try { seconds = json.readTree(response.body()).path("retry_after").asDouble(1); }
-        catch (Exception ignored) { }
+        try {
+            seconds = json.readTree(response.body()).path("retry_after").asDouble(1);
+        } catch (Exception ignored) {
+        }
         long millis = (long) Math.ceil(Math.max(0, seconds) * 1000);
         return Duration.ofMillis(Math.min(millis, maxRetryWait.toMillis()));
     }

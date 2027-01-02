@@ -18,8 +18,12 @@ public class DeliveryService {
     private final LetterRevisionRepository revisions;
     private final ProgressService progress;
 
-    public DeliveryService(UserRepository users, SubscriptionRepository subscriptions,
-                           LetterDeliveryRepository deliveries, LetterRevisionRepository revisions, ProgressService progress) {
+    public DeliveryService(
+            UserRepository users,
+            SubscriptionRepository subscriptions,
+            LetterDeliveryRepository deliveries,
+            LetterRevisionRepository revisions,
+            ProgressService progress) {
         this.users = users;
         this.subscriptions = subscriptions;
         this.deliveries = deliveries;
@@ -38,7 +42,8 @@ public class DeliveryService {
     Optional<DeliveryPlan> prepareManualDelivery(UUID userId, Instant at) {
         User user = users.lockById(userId).orElseThrow(() -> new IllegalArgumentException("User not found"));
         var subscription = subscriptions.findByUserId(userId);
-        if (subscription.isEmpty() || subscription.get().getStatus() != SubscriptionStatus.ACTIVE) return Optional.empty();
+        if (subscription.isEmpty() || subscription.get().getStatus() != SubscriptionStatus.ACTIVE)
+            return Optional.empty();
         return prepare(user, subscription.get(), at, true);
     }
 
@@ -62,7 +67,8 @@ public class DeliveryService {
         // 재시도를 처리한 슬롯도 소비한 것으로 기억해 같은 슬롯에서 다음 Letter를 준비하지 않습니다.
         if (slot.equals(lastSlot)) return Optional.empty();
         return progress.nextLetter(userId).map(letter -> {
-            var revision = revisions.findFirstByLetterIdOrderByRevisionDesc(letter.getId())
+            var revision = revisions
+                    .findFirstByLetterIdOrderByRevisionDesc(letter.getId())
                     .orElseThrow(() -> new IllegalStateException("Active Letter has no Revision"));
             var delivery = deliveries.saveAndFlush(new LetterDelivery(user, letter, revision, slot));
             if (!manual) subscription.reserveSlot(slot);
@@ -73,7 +79,8 @@ public class DeliveryService {
     /** 외부 발송 직전에 한 작업자만 PROCESSING 상태를 획득합니다. */
     public DeliveryPlan start(UUID deliveryId) {
         LetterDelivery delivery = locked(deliveryId);
-        var subscription = subscriptions.findByUserId(delivery.getUser().getId())
+        var subscription = subscriptions
+                .findByUserId(delivery.getUser().getId())
                 .orElseThrow(() -> new IllegalStateException("Subscription not found"));
         var slot = subscription.getLastDeliverySlot();
         if (slot == null || !subscription.isDueAt(slot) || delivery.getLetter().getStatus() != LetterStatus.ACTIVE) {
@@ -83,11 +90,18 @@ public class DeliveryService {
         return DeliveryPlan.from(delivery);
     }
 
-    public void markSent(UUID deliveryId, Instant at) { locked(deliveryId).sent(at); }
-    public void markFailed(UUID deliveryId, String failureCode) { locked(deliveryId).fail(failureCode); }
+    public void markSent(UUID deliveryId, Instant at) {
+        locked(deliveryId).sent(at);
+    }
+
+    public void markFailed(UUID deliveryId, String failureCode) {
+        locked(deliveryId).fail(failureCode);
+    }
 
     private LetterDelivery locked(UUID deliveryId) {
-        UUID userId = deliveries.findOwnerId(deliveryId).orElseThrow(() -> new IllegalArgumentException("Delivery not found"));
+        UUID userId = deliveries
+                .findOwnerId(deliveryId)
+                .orElseThrow(() -> new IllegalArgumentException("Delivery not found"));
         users.lockById(userId).orElseThrow(() -> new IllegalArgumentException("User not found"));
         return deliveries.findById(deliveryId).orElseThrow(() -> new IllegalArgumentException("Delivery not found"));
     }

@@ -6,10 +6,22 @@ import java.time.Duration;
 public class GenerationFailure extends RuntimeException {
     private final boolean retryable;
     private final Duration retryAfter;
-    public GenerationFailure(String code, boolean retryable) { this(code, retryable, Duration.ZERO); }
-    public GenerationFailure(String code, boolean retryable, Duration retryAfter) {
-        super(code); this.retryable = retryable; this.retryAfter = retryAfter;
+
+    public GenerationFailure(String code, boolean retryable) {
+        this(code, retryable, Duration.ZERO);
     }
-    public boolean retryable() { return retryable; }
-    public Duration retryAfter() { return retryAfter; }
+
+    public GenerationFailure(String code, boolean retryable, Duration retryAfter) {
+        super(code);
+        this.retryable = retryable;
+        this.retryAfter = retryAfter;
+    }
+
+    public boolean retryable() {
+        return retryable;
+    }
+
+    public Duration retryAfter() {
+        return retryAfter;
+    }
 }

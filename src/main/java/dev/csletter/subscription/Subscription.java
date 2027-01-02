@@ -7,7 +7,9 @@ import java.time.*;
 import java.util.*;
 
 @Entity
-@Table(name = "subscriptions", uniqueConstraints = @UniqueConstraint(name = "uk_subscription_user", columnNames = "user_id"))
+@Table(
+        name = "subscriptions",
+        uniqueConstraints = @UniqueConstraint(name = "uk_subscription_user", columnNames = "user_id"))
 public class Subscription extends BaseEntity {
     public static final ZoneId ZONE = ZoneId.of("Asia/Seoul");
     public static final LocalTime SEND_TIME = LocalTime.of(8, 0);
@@ -37,7 +39,9 @@ public class Subscription extends BaseEntity {
     }
 
     public void changeWeekdays(Set<DayOfWeek> weekdays, Instant changedAt) {
-        if (weekdays == null || weekdays.isEmpty() || weekdays.size() > 5
+        if (weekdays == null
+                || weekdays.isEmpty()
+                || weekdays.size() > 5
                 || weekdays.stream().anyMatch(day -> day == null || day.getValue() > 5)) {
             throw new IllegalArgumentException("Select 1 to 5 weekdays from Monday through Friday");
         }
@@ -56,7 +60,9 @@ public class Subscription extends BaseEntity {
         scheduleChangedAt = changedAt;
     }
 
-    public void pause() { status = SubscriptionStatus.PAUSED; }
+    public void pause() {
+        status = SubscriptionStatus.PAUSED;
+    }
 
     public void resume(Instant resumedAt) {
         Objects.requireNonNull(resumedAt);
@@ -71,13 +77,23 @@ public class Subscription extends BaseEntity {
     public boolean isDueAt(Instant slot) {
         Objects.requireNonNull(slot);
         ZonedDateTime local = slot.atZone(ZONE);
-        return status == SubscriptionStatus.ACTIVE && scheduleChangedAt.isBefore(slot)
-                && local.toLocalTime().equals(SEND_TIME) && getWeekdays().contains(local.getDayOfWeek());
+        return status == SubscriptionStatus.ACTIVE
+                && scheduleChangedAt.isBefore(slot)
+                && local.toLocalTime().equals(SEND_TIME)
+                && getWeekdays().contains(local.getDayOfWeek());
     }
 
-    public SubscriptionStatus getStatus() { return status; }
-    public Instant getScheduleChangedAt() { return scheduleChangedAt; }
-    public Instant getLastDeliverySlot() { return lastDeliverySlot; }
+    public SubscriptionStatus getStatus() {
+        return status;
+    }
+
+    public Instant getScheduleChangedAt() {
+        return scheduleChangedAt;
+    }
+
+    public Instant getLastDeliverySlot() {
+        return lastDeliverySlot;
+    }
 
     public void reserveSlot(Instant slot) {
         if (!isDueAt(slot) || (lastDeliverySlot != null && slot.isBefore(lastDeliverySlot))) {
@@ -85,7 +101,11 @@ public class Subscription extends BaseEntity {
         }
         lastDeliverySlot = slot;
     }
-    public User getUser() { return user; }
+
+    public User getUser() {
+        return user;
+    }
+
     public Set<DayOfWeek> getWeekdays() {
         EnumSet<DayOfWeek> days = EnumSet.noneOf(DayOfWeek.class);
         schedules.forEach(schedule -> days.add(schedule.getWeekday()));

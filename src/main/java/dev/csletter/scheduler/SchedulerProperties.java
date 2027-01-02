@@ -11,6 +11,8 @@ public record SchedulerProperties(Switch generation, Switch delivery, Recovery r
         if (recovery.intervalMillis() < 1000 || recovery.intervalMillis() > 3600000)
             throw new IllegalArgumentException("Scheduler recovery interval must be 1000..3600000 ms");
     }
+
     public record Switch(boolean enabled) {}
+
     public record Recovery(boolean enabled, long intervalMillis) {}
 }

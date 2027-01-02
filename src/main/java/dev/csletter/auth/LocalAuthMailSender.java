@@ -10,8 +10,10 @@ import org.springframework.stereotype.Component;
 public class LocalAuthMailSender implements AuthMailSender {
     private final JavaMailSender mail;
     private final AuthEmailRenderer renderer;
+
     public LocalAuthMailSender(JavaMailSender mail, AuthEmailRenderer renderer) {
-        this.mail = mail; this.renderer = renderer;
+        this.mail = mail;
+        this.renderer = renderer;
     }
 
     @Override

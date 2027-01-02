@@ -18,7 +18,8 @@ public final class DiscordLetterMessages {
     static final int CHUNK_LIMIT = 3900;
     static final int TITLE_LIMIT = 256;
     static final int COLOR = 0x5754DF;
-    private static final DateTimeFormatter KST = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm 'KST'").withZone(ZoneId.of("Asia/Seoul"));
+    private static final DateTimeFormatter KST =
+            DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm 'KST'").withZone(ZoneId.of("Asia/Seoul"));
 
     private DiscordLetterMessages() {}
 
@@ -39,8 +40,11 @@ public final class DiscordLetterMessages {
                 field(fields.addObject(), "본문", letter.markdown().length() + "자");
             }
             embed.put("description", chunks.get(i));
-            embed.putObject("footer").put("text", "CSLetter 레터 생성 · " + (i + 1) + "/" + chunks.size()
-                    + (letter.publishedAt() == null ? "" : " · " + KST.format(letter.publishedAt())));
+            embed.putObject("footer")
+                    .put(
+                            "text",
+                            "CSLetter 레터 생성 · " + (i + 1) + "/" + chunks.size()
+                                    + (letter.publishedAt() == null ? "" : " · " + KST.format(letter.publishedAt())));
             messages.add(message);
         }
         return messages;
@@ -120,7 +124,8 @@ public final class DiscordLetterMessages {
     private static List<String> hardWrap(String line, int size) {
         if (line.length() <= size) return List.of(line);
         var pieces = new ArrayList<String>();
-        for (int start = 0; start < line.length(); start += size) pieces.add(line.substring(start, Math.min(line.length(), start + size)));
+        for (int start = 0; start < line.length(); start += size)
+            pieces.add(line.substring(start, Math.min(line.length(), start + size)));
         return pieces;
     }
 

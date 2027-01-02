@@ -12,7 +12,8 @@ public interface LetterRepository extends JpaRepository<Letter, UUID> {
     @Query("select l from Letter l where l.id = :id")
     Optional<Letter> lockById(UUID id);
 
-    @Query("""
+    @Query(
+            """
         select l from Letter l join fetch l.topic t
         where l.status = dev.csletter.curriculum.LetterStatus.ACTIVE
           and t.status = dev.csletter.curriculum.TopicStatus.GENERATED
@@ -20,7 +21,8 @@ public interface LetterRepository extends JpaRepository<Letter, UUID> {
         """)
     List<Letter> findActive();
 
-    @Query("""
+    @Query(
+            """
         select l from Letter l join fetch l.topic t
         where l.status = dev.csletter.curriculum.LetterStatus.ACTIVE
           and t.status = dev.csletter.curriculum.TopicStatus.GENERATED

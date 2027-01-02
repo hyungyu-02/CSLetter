@@ -15,32 +15,55 @@ import org.springframework.stereotype.Service;
 @Service
 public class RuntimeSettings {
     public enum Key {
-        GENERATION_PAUSED(0, 1), DELIVERY_PAUSED(0, 1), LLM_CALLS_PAUSED(0, 1),
-        LLM_DAILY_CALL_LIMIT(1, 1000), AUTH_GLOBAL_LIMIT(1, 10000);
+        GENERATION_PAUSED(0, 1),
+        DELIVERY_PAUSED(0, 1),
+        LLM_CALLS_PAUSED(0, 1),
+        LLM_DAILY_CALL_LIMIT(1, 1000),
+        AUTH_GLOBAL_LIMIT(1, 10000);
         private final int minimum, maximum;
-        Key(int minimum, int maximum) { this.minimum = minimum; this.maximum = maximum; }
+
+        Key(int minimum, int maximum) {
+            this.minimum = minimum;
+            this.maximum = maximum;
+        }
     }
 
     private final JdbcTemplate jdbc;
     private final Clock clock;
-    public RuntimeSettings(JdbcTemplate jdbc, Clock clock) { this.jdbc = jdbc; this.clock = clock; }
 
-    public boolean paused(Key key) { return number(key, 0) == 1; }
+    public RuntimeSettings(JdbcTemplate jdbc, Clock clock) {
+        this.jdbc = jdbc;
+        this.clock = clock;
+    }
+
+    public boolean paused(Key key) {
+        return number(key, 0) == 1;
+    }
 
     /** 바꾼 값이 없으면 환경변수에서 온 기본값을 돌려줍니다. */
-    public int number(Key key, int fallback) { return override(key).orElse(fallback); }
+    public int number(Key key, int fallback) {
+        return override(key).orElse(fallback);
+    }
 
     public Optional<Integer> override(Key key) {
-        return jdbc.queryForList("SELECT value FROM runtime_settings WHERE name=?", Integer.class, key.name()).stream().findFirst();
+        return jdbc.queryForList("SELECT value FROM runtime_settings WHERE name=?", Integer.class, key.name()).stream()
+                .findFirst();
     }
 
     /** null이면 바꾼 값을 지우고 기본값으로 돌아갑니다. */
     public void set(Key key, Integer value) {
-        if (value == null) { jdbc.update("DELETE FROM runtime_settings WHERE name=?", key.name()); return; }
+        if (value == null) {
+            jdbc.update("DELETE FROM runtime_settings WHERE name=?", key.name());
+            return;
+        }
         if (value < key.minimum || value > key.maximum) throw new IllegalArgumentException("Setting out of range");
-        jdbc.update("""
+        jdbc.update(
+                """
             INSERT INTO runtime_settings(name,value,updated_at) VALUES(?,?,?)
             ON CONFLICT(name) DO UPDATE SET value=EXCLUDED.value,updated_at=EXCLUDED.updated_at
-            """, key.name(), value, Timestamp.from(clock.instant()));
+            """,
+                key.name(),
+                value,
+                Timestamp.from(clock.instant()));
     }
 }

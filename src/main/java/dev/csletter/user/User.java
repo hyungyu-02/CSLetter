@@ -3,8 +3,8 @@ package dev.csletter.user;
 import dev.csletter.common.BaseEntity;
 import dev.csletter.common.Checks;
 import jakarta.persistence.*;
-import java.util.Locale;
 import java.time.Instant;
+import java.util.Locale;
 
 @Entity
 @Table(name = "users", uniqueConstraints = @UniqueConstraint(name = "uk_users_email", columnNames = "email"))
@@ -24,6 +24,11 @@ public class User extends BaseEntity {
         }
     }
 
-    public String getEmail() { return email; }
-    public Instant getEmailVerifiedAt() { return emailVerifiedAt; }
+    public String getEmail() {
+        return email;
+    }
+
+    public Instant getEmailVerifiedAt() {
+        return emailVerifiedAt;
+    }
 }

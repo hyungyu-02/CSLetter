@@ -10,7 +10,8 @@ public interface TopicRepository extends JpaRepository<Topic, UUID> {
     Optional<Topic> lockById(UUID id);
 
     /** 앞선 미생성 Topic 또는 DRAFT Letter를 건너뛰지 않도록 합니다. */
-    @Query("""
+    @Query(
+            """
         select count(t) from Topic t
         where t.sortOrder < :order
           and t.status <> dev.csletter.curriculum.TopicStatus.ARCHIVED

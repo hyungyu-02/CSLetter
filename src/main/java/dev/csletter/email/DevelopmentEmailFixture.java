@@ -23,17 +23,32 @@ public class DevelopmentEmailFixture {
     private final JdbcTemplate jdbc;
     private final LetterMailProvider provider;
     private final Clock clock;
-    public DevelopmentEmailFixture(UserRepository users, SubscriptionRepository subscriptions, TopicRepository topics,
-                                   CurriculumService curriculum, JdbcTemplate jdbc, LetterMailProvider provider, Clock clock) {
-        this.users = users; this.subscriptions = subscriptions; this.topics = topics; this.curriculum = curriculum;
-        this.jdbc = jdbc; this.provider = provider; this.clock = clock;
+
+    public DevelopmentEmailFixture(
+            UserRepository users,
+            SubscriptionRepository subscriptions,
+            TopicRepository topics,
+            CurriculumService curriculum,
+            JdbcTemplate jdbc,
+            LetterMailProvider provider,
+            Clock clock) {
+        this.users = users;
+        this.subscriptions = subscriptions;
+        this.topics = topics;
+        this.curriculum = curriculum;
+        this.jdbc = jdbc;
+        this.provider = provider;
+        this.clock = clock;
     }
+
     public void create(UserPrincipal principal) {
         checkIdentity(principal);
         var user = users.lockById(principal.userId()).orElseThrow();
         if (marked(principal.userId())) return;
         if (subscriptions.findByUserId(user.getId()).isPresent()
-                || jdbc.queryForObject("SELECT count(*) FROM letter_deliveries WHERE user_id=?", Integer.class, user.getId()) > 0) {
+                || jdbc.queryForObject(
+                                "SELECT count(*) FROM letter_deliveries WHERE user_id=?", Integer.class, user.getId())
+                        > 0) {
             throw new EmailProblem(409, "EXISTING_USER_DATA_PRESERVED");
         }
         subscriptions.save(new Subscription(user, Set.of(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY), clock.instant()));
@@ -41,7 +56,10 @@ public class DevelopmentEmailFixture {
         // 기존 커리큘럼이 있으면 덮어쓰거나 순서를 바꾸지 않습니다.
         if (topics.count() == 0) {
             var topic = topics.saveAndFlush(new Topic("컴퓨터 구조·자료구조", "스택과 큐는 어떻게 다른가요?", 1000));
-            curriculum.publish(topic.getId(), "스택과 큐는 어떻게 다른가요?", """
+            curriculum.publish(
+                    topic.getId(),
+                    "스택과 큐는 어떻게 다른가요?",
+                    """
                     ## 핵심 답변
                     스택은 마지막에 넣은 데이터를 먼저 꺼내는 LIFO, 큐는 먼저 넣은 데이터를 먼저 꺼내는 FIFO 자료구조입니다.
                     ## 자세한 설명
@@ -61,16 +79,26 @@ public class DevelopmentEmailFixture {
                     - [Java Deque 공식 문서](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Deque.html)
                     """);
             var second = topics.saveAndFlush(new Topic("컴퓨터 구조·자료구조", "배열과 연결 리스트는 어떻게 다른가요?", 2000));
-            curriculum.publish(second.getId(), "배열과 연결 리스트는 어떻게 다른가요?", "## 핵심 답변\n배열은 인덱스 접근이 빠르고, 연결 리스트는 노드를 참조로 연결합니다.\n## 꼬리 질문과 답변\n중간 삽입도 탐색 비용을 함께 고려해야 합니다.\n## 추가 학습 자료\n[Java List](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/List.html)");
+            curriculum.publish(
+                    second.getId(),
+                    "배열과 연결 리스트는 어떻게 다른가요?",
+                    "## 핵심 답변\n배열은 인덱스 접근이 빠르고, 연결 리스트는 노드를 참조로 연결합니다.\n## 꼬리 질문과 답변\n중간 삽입도 탐색 비용을 함께 고려해야 합니다.\n## 추가 학습 자료\n[Java List](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/List.html)");
         }
     }
+
     @Transactional(readOnly = true)
     public void require(UserPrincipal principal) {
         checkIdentity(principal);
         if (!marked(principal.userId())) throw new EmailProblem(403, "DEVELOPMENT_FIXTURE_REQUIRED");
     }
+
     private void checkIdentity(UserPrincipal principal) {
-        if (!provider.name().equals("mailpit") || !EMAIL.equals(principal.email())) throw new EmailProblem(403, "DEVELOPMENT_RECIPIENT_ONLY");
+        if (!provider.name().equals("mailpit") || !EMAIL.equals(principal.email()))
+            throw new EmailProblem(403, "DEVELOPMENT_RECIPIENT_ONLY");
     }
-    private boolean marked(UUID id) { return jdbc.queryForObject("SELECT count(*) FROM development_mail_users WHERE user_id=?", Integer.class, id) == 1; }
+
+    private boolean marked(UUID id) {
+        return jdbc.queryForObject("SELECT count(*) FROM development_mail_users WHERE user_id=?", Integer.class, id)
+                == 1;
+    }
 }

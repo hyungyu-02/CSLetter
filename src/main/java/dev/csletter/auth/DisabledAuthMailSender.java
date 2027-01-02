@@ -5,7 +5,10 @@ import org.springframework.stereotype.Component;
 
 @Component
 @Profile("!local | prod")
-@org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(name="csletter.email.provider", havingValue="disabled", matchIfMissing=true)
+@org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(
+        name = "csletter.email.provider",
+        havingValue = "disabled",
+        matchIfMissing = true)
 public class DisabledAuthMailSender implements AuthMailSender {
     @Override
     public void send(String email, String magicLink) {

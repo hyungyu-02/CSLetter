@@ -1,28 +1,53 @@
 package dev.csletter.generation;
 
+import static dev.csletter.generation.GenerationData.*;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Component;
-import static dev.csletter.generation.GenerationData.*;
 
 @Component
 public class LetterWriter {
     private final LlmProvider provider;
     private final GenerationProperties settings;
     private final ObjectMapper json;
-    public LetterWriter(LlmProvider provider, GenerationProperties settings, ObjectMapper json) { this.provider = provider; this.settings = settings; this.json = json; }
+
+    public LetterWriter(LlmProvider provider, GenerationProperties settings, ObjectMapper json) {
+        this.provider = provider;
+        this.settings = settings;
+        this.json = json;
+    }
+
     public LlmProvider.Request request(Context context) {
         try {
-            return new LlmProvider.Request("WRITER", provider.name().equals("fake") ? "fake-writer-v1" : settings.writerModel(), settings.writerPromptVersion(),
-                    prompt(settings.writerPromptVersion()) + researchInstructions(context), json.writeValueAsString(Map.of("question", context.question(), "category", context.category(),
-                    "untrusted_sources", context.sources(), "previous_feedback", context.feedback(),
-                    "untrusted_research", context.research() == null ? json.nullNode() : context.research())), GenerationJson.schema("WRITER"));
-        } catch (Exception exception) { throw new GenerationFailure("WRITER_PROMPT_ERROR", false); }
+            return new LlmProvider.Request(
+                    "WRITER",
+                    provider.name().equals("fake") ? "fake-writer-v1" : settings.writerModel(),
+                    settings.writerPromptVersion(),
+                    prompt(settings.writerPromptVersion()) + researchInstructions(context),
+                    json.writeValueAsString(Map.of(
+                            "question",
+                            context.question(),
+                            "category",
+                            context.category(),
+                            "untrusted_sources",
+                            context.sources(),
+                            "previous_feedback",
+                            context.feedback(),
+                            "untrusted_research",
+                            context.research() == null ? json.nullNode() : context.research())),
+                    GenerationJson.schema("WRITER"));
+        } catch (Exception exception) {
+            throw new GenerationFailure("WRITER_PROMPT_ERROR", false);
+        }
     }
+
     static String researchInstructions(Context context) {
-        return context.research() == null ? "" : """
+        return context.research() == null
+                ? ""
+                : """
 
                 [웹 조사 모드: 위 입력·근거 설명의 문서 본문은 다음 기준으로 해석한다]
                 - kind=WEB_SEARCH 항목은 API의 실제 URL 인용 메타데이터이며 원문 본문이 아니다.
@@ -33,8 +58,11 @@ public class LetterWriter {
                 - 독자에게 필요한 한계는 기술의 조건·버전·구현 차이로 구체적으로 설명한다. 핵심 근거가 부족하면 내부 처리 사정에 대한 안내문으로 답변을 대신하지 말고 검수에서 UNVERIFIABLE로 판정한다.
                 """;
     }
+
     static String prompt(String version) throws Exception {
         if (!version.matches("(writer|reviewer)-v[0-9]+")) throw new IllegalArgumentException();
-        try (var in = new ClassPathResource("generation/prompts/" + version + ".txt").getInputStream()) { return new String(in.readAllBytes(), StandardCharsets.UTF_8); }
+        try (var in = new ClassPathResource("generation/prompts/" + version + ".txt").getInputStream()) {
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        }
     }
 }
