@@ -12,7 +12,9 @@ import org.springframework.web.bind.annotation.*;
 public class LetterArchiveController {
     private final LetterArchiveService archive;
 
-    public LetterArchiveController(LetterArchiveService archive) { this.archive = archive; }
+    public LetterArchiveController(LetterArchiveService archive) {
+        this.archive = archive;
+    }
 
     @GetMapping
     public ResponseEntity<List<LetterArchiveService.Summary>> list(@AuthenticationPrincipal UserPrincipal user) {
@@ -20,9 +22,11 @@ public class LetterArchiveController {
     }
 
     @GetMapping("/{letterId}")
-    public ResponseEntity<LetterArchiveService.Detail> detail(@AuthenticationPrincipal UserPrincipal user, @PathVariable UUID letterId) {
+    public ResponseEntity<LetterArchiveService.Detail> detail(
+            @AuthenticationPrincipal UserPrincipal user, @PathVariable UUID letterId) {
         return archive.detail(user.userId(), letterId)
-                .map(detail -> ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(detail))
+                .map(detail ->
+                        ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(detail))
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 }

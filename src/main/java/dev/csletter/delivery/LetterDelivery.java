@@ -8,9 +8,16 @@ import java.time.Instant;
 import java.util.Objects;
 
 @Entity
-@Table(name = "letter_deliveries", uniqueConstraints = {
-        @UniqueConstraint(name = "uk_delivery_user_letter", columnNames = {"user_id", "letter_id"}),
-        @UniqueConstraint(name = "uk_delivery_user_slot", columnNames = {"user_id", "scheduled_at"})})
+@Table(
+        name = "letter_deliveries",
+        uniqueConstraints = {
+            @UniqueConstraint(
+                    name = "uk_delivery_user_letter",
+                    columnNames = {"user_id", "letter_id"}),
+            @UniqueConstraint(
+                    name = "uk_delivery_user_slot",
+                    columnNames = {"user_id", "scheduled_at"})
+        })
 public class LetterDelivery extends BaseEntity {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "user_id", nullable = false, updatable = false)
@@ -46,7 +53,8 @@ public class LetterDelivery extends BaseEntity {
         this.user = Objects.requireNonNull(user);
         this.letter = Objects.requireNonNull(letter);
         this.revision = Objects.requireNonNull(revision);
-        if (letter.getId() == null || !letter.getId().equals(revision.getLetter().getId())) {
+        if (letter.getId() == null
+                || !letter.getId().equals(revision.getLetter().getId())) {
             throw new IllegalArgumentException("Revision must belong to this persisted Letter");
         }
         this.scheduledAt = Objects.requireNonNull(scheduledAt);
@@ -91,12 +99,35 @@ public class LetterDelivery extends BaseEntity {
         failureCode = null;
     }
 
-    public User getUser() { return user; }
-    public Letter getLetter() { return letter; }
-    public LetterRevision getRevision() { return revision; }
-    public Instant getScheduledAt() { return scheduledAt; }
-    public DeliveryStatus getStatus() { return status; }
-    public int getAttemptCount() { return attemptCount; }
-    public Instant getSentAt() { return sentAt; }
-    public String getFailureCode() { return failureCode; }
+    public User getUser() {
+        return user;
+    }
+
+    public Letter getLetter() {
+        return letter;
+    }
+
+    public LetterRevision getRevision() {
+        return revision;
+    }
+
+    public Instant getScheduledAt() {
+        return scheduledAt;
+    }
+
+    public DeliveryStatus getStatus() {
+        return status;
+    }
+
+    public int getAttemptCount() {
+        return attemptCount;
+    }
+
+    public Instant getSentAt() {
+        return sentAt;
+    }
+
+    public String getFailureCode() {
+        return failureCode;
+    }
 }

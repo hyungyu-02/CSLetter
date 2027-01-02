@@ -27,19 +27,37 @@ public class Topic extends BaseEntity {
         this.sortOrder = Checks.order(sortOrder);
     }
 
-    void moveTo(long order) { sortOrder = Checks.order(order); }
+    void moveTo(long order) {
+        sortOrder = Checks.order(order);
+    }
+
     void generated() {
         if (status == TopicStatus.ARCHIVED) throw new IllegalStateException("Archived topic cannot be generated");
         status = TopicStatus.GENERATED;
     }
-    void archive() { status = TopicStatus.ARCHIVED; }
+
+    void archive() {
+        status = TopicStatus.ARCHIVED;
+    }
+
     public void defer() {
         if (status != TopicStatus.PENDING) throw new IllegalStateException("Only pending topics can be deferred");
         status = TopicStatus.DEFERRED;
     }
 
-    public String getCategory() { return category; }
-    public String getQuestion() { return question; }
-    public long getSortOrder() { return sortOrder; }
-    public TopicStatus getStatus() { return status; }
+    public String getCategory() {
+        return category;
+    }
+
+    public String getQuestion() {
+        return question;
+    }
+
+    public long getSortOrder() {
+        return sortOrder;
+    }
+
+    public TopicStatus getStatus() {
+        return status;
+    }
 }

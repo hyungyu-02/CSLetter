@@ -5,8 +5,12 @@ import jakarta.persistence.*;
 import java.util.Objects;
 
 @Entity
-@Table(name = "letter_revisions", uniqueConstraints = @UniqueConstraint(
-        name = "uk_letter_revision", columnNames = {"letter_id", "revision"}))
+@Table(
+        name = "letter_revisions",
+        uniqueConstraints =
+                @UniqueConstraint(
+                        name = "uk_letter_revision",
+                        columnNames = {"letter_id", "revision"}))
 public class LetterRevision extends BaseEntity {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "letter_id", nullable = false, updatable = false)
@@ -31,8 +35,19 @@ public class LetterRevision extends BaseEntity {
         this.contentMarkdown = Checks.text(contentMarkdown, "content", Integer.MAX_VALUE);
     }
 
-    public Letter getLetter() { return letter; }
-    public int getRevision() { return revision; }
-    public String getTitle() { return title; }
-    public String getContentMarkdown() { return contentMarkdown; }
+    public Letter getLetter() {
+        return letter;
+    }
+
+    public int getRevision() {
+        return revision;
+    }
+
+    public String getTitle() {
+        return title;
+    }
+
+    public String getContentMarkdown() {
+        return contentMarkdown;
+    }
 }

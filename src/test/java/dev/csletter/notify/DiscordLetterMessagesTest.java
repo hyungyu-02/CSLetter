@@ -1,9 +1,10 @@
 package dev.csletter.notify;
 
+import static org.assertj.core.api.Assertions.*;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.Instant;
 import org.junit.jupiter.api.Test;
-import static org.assertj.core.api.Assertions.*;
 
 class DiscordLetterMessagesTest {
     final ObjectMapper json = new ObjectMapper();
@@ -12,7 +13,8 @@ class DiscordLetterMessagesTest {
         return new GeneratedLetter(22000, "Java·JVM", title, markdown, 1, 2, Instant.parse("2026-12-07T17:03:00Z"));
     }
 
-    @Test void shortLetterIsOneMessageWithMetadataAndNoMentions() {
+    @Test
+    void shortLetterIsOneMessageWithMetadataAndNoMentions() {
         var messages = DiscordLetterMessages.build(letter("Deque란?", "## 핵심 답변\n@everyone 본문"), json);
         assertThat(messages).hasSize(1);
         var message = messages.getFirst();
@@ -26,10 +28,16 @@ class DiscordLetterMessagesTest {
         assertThat(embed.path("footer").path("text").asText()).isEqualTo("CSLetter 레터 생성 · 1/1 · 2026-12-08 02:03 KST");
     }
 
-    @Test void maximumLengthLetterIsSplitWithinDiscordLimitsAndKeepsAllText() {
+    @Test
+    void maximumLengthLetterIsSplitWithinDiscordLimitsAndKeepsAllText() {
         var body = new StringBuilder();
         int paragraph = 0;
-        while (body.length() < 11800) body.append("문단 ").append(paragraph++).append(" ").append(String.join(" ", java.util.Collections.nCopies(20, "가나다라마바사"))).append("\n\n");
+        while (body.length() < 11800)
+            body.append("문단 ")
+                    .append(paragraph++)
+                    .append(" ")
+                    .append(String.join(" ", java.util.Collections.nCopies(20, "가나다라마바사")))
+                    .append("\n\n");
         String markdown = body.toString().strip();
         var messages = DiscordLetterMessages.build(letter("긴 레터", markdown), json);
         assertThat(messages.size()).isBetween(3, 5);
@@ -46,38 +54,48 @@ class DiscordLetterMessagesTest {
         assertThat(joined.toString().strip()).isEqualTo(markdown);
     }
 
-    @Test void codeBlockSplitAcrossMessagesIsClosedAndReopened() {
+    @Test
+    void codeBlockSplitAcrossMessagesIsClosedAndReopened() {
         String code = "```java\n" + "int value = 1; // 설명\n".repeat(400) + "```";
         String markdown = "## 예시\n\n" + code + "\n\n끝 문단";
         var chunks = DiscordLetterMessages.split(markdown, DiscordLetterMessages.CHUNK_LIMIT);
         assertThat(chunks.size()).isGreaterThan(1);
         for (String chunk : chunks) {
             assertThat(chunk.length()).isLessThanOrEqualTo(DiscordLetterMessages.CHUNK_LIMIT);
-            long fences = chunk.lines().filter(line -> line.strip().startsWith("```")).count();
+            long fences =
+                    chunk.lines().filter(line -> line.strip().startsWith("```")).count();
             assertThat(fences % 2).as("balanced fences in chunk").isZero();
         }
         assertThat(chunks.get(1)).startsWith("```java\n");
         assertThat(chunks.getLast()).endsWith("끝 문단");
     }
 
-    @Test void overlongSingleLineIsHardWrapped() {
+    @Test
+    void overlongSingleLineIsHardWrapped() {
         var chunks = DiscordLetterMessages.split("x".repeat(9000), 3900);
         assertThat(chunks).allSatisfy(chunk -> assertThat(chunk.length()).isLessThanOrEqualTo(3900));
         assertThat(String.join("", chunks)).isEqualTo("x".repeat(9000));
     }
 
-    @Test void longTitleIsTruncatedToDiscordLimit() {
-        var embed = DiscordLetterMessages.build(letter("가".repeat(600), "본문"), json).getFirst().path("embeds").get(0);
+    @Test
+    void longTitleIsTruncatedToDiscordLimit() {
+        var embed = DiscordLetterMessages.build(letter("가".repeat(600), "본문"), json)
+                .getFirst()
+                .path("embeds")
+                .get(0);
         assertThat(embed.path("title").asText().length()).isEqualTo(256);
         assertThat(embed.path("title").asText()).endsWith("…");
     }
 
-    @Test void webhookUrlMustBeDiscordHttpsAndIsNotPrinted() {
+    @Test
+    void webhookUrlMustBeDiscordHttpsAndIsNotPrinted() {
         assertThat(new NotifyProperties("").discordEnabled()).isFalse();
         var configured = new NotifyProperties("https://discord.com/api/webhooks/123/secret-token");
         assertThat(configured.discordEnabled()).isTrue();
         assertThat(configured.toString()).doesNotContain("secret-token");
-        assertThatThrownBy(() -> new NotifyProperties("http://discord.com/api/webhooks/1/x")).isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> new NotifyProperties("https://example.com/api/webhooks/1/x")).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new NotifyProperties("http://discord.com/api/webhooks/1/x"))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new NotifyProperties("https://example.com/api/webhooks/1/x"))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 }

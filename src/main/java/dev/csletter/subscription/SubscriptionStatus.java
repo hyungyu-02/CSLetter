@@ -1,3 +1,6 @@
 package dev.csletter.subscription;
 
-public enum SubscriptionStatus { ACTIVE, PAUSED }
+public enum SubscriptionStatus {
+    ACTIVE,
+    PAUSED
+}

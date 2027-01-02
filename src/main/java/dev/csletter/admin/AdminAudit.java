@@ -11,11 +11,21 @@ import org.springframework.stereotype.Service;
 class AdminAudit {
     private final JdbcTemplate jdbc;
     private final Clock clock;
-    AdminAudit(JdbcTemplate jdbc, Clock clock) { this.jdbc = jdbc; this.clock = clock; }
+
+    AdminAudit(JdbcTemplate jdbc, Clock clock) {
+        this.jdbc = jdbc;
+        this.clock = clock;
+    }
 
     void record(UUID admin, String action, UUID target, String detail) {
         String text = detail != null && detail.length() > 500 ? detail.substring(0, 500) : detail;
-        jdbc.update("INSERT INTO admin_audit_log(id,created_at,admin_user_id,action,target_id,detail) VALUES(?,?,?,?,?,?)",
-                UUID.randomUUID(), Timestamp.from(clock.instant()), admin, action, target, text);
+        jdbc.update(
+                "INSERT INTO admin_audit_log(id,created_at,admin_user_id,action,target_id,detail) VALUES(?,?,?,?,?,?)",
+                UUID.randomUUID(),
+                Timestamp.from(clock.instant()),
+                admin,
+                action,
+                target,
+                text);
     }
 }

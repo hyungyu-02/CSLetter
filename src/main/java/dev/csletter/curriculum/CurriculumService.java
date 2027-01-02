@@ -21,7 +21,8 @@ public class CurriculumService {
     public Letter publish(UUID topicId, String title, String markdown) {
         Topic topic = topics.lockById(topicId).orElseThrow(() -> new IllegalArgumentException("Topic not found"));
         if (topic.getStatus() == TopicStatus.ARCHIVED) throw new IllegalStateException("Topic archived");
-        if (letters.findByTopicId(topicId).isPresent()) throw new IllegalStateException("Letter already exists; append a revision");
+        if (letters.findByTopicId(topicId).isPresent())
+            throw new IllegalStateException("Letter already exists; append a revision");
         Letter letter = letters.save(new Letter(topic));
         revisions.save(new LetterRevision(letter, 1, title, markdown));
         topic.generated();
@@ -32,8 +33,10 @@ public class CurriculumService {
     public LetterRevision revise(UUID letterId, String title, String markdown) {
         Letter letter = letters.lockById(letterId).orElseThrow(() -> new IllegalArgumentException("Letter not found"));
         if (letter.getStatus() == LetterStatus.ARCHIVED) throw new IllegalStateException("Letter archived");
-        int number = revisions.findFirstByLetterIdOrderByRevisionDesc(letterId)
-                .map(revision -> revision.getRevision() + 1).orElse(1);
+        int number = revisions
+                .findFirstByLetterIdOrderByRevisionDesc(letterId)
+                .map(revision -> revision.getRevision() + 1)
+                .orElse(1);
         return revisions.save(new LetterRevision(letter, number, title, markdown));
     }
 

@@ -4,5 +4,5 @@ package dev.csletter.notify;
 public interface LetterNotifier {
     void letterGenerated(GeneratedLetter letter);
 
-    LetterNotifier DISABLED = letter -> { };
+    LetterNotifier DISABLED = letter -> {};
 }

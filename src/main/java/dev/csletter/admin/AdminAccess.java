@@ -27,8 +27,10 @@ public class AdminAccess implements AuthorizationManager<RequestAuthorizationCon
     private final Clock clock;
 
     public AdminAccess(@Value("${csletter.admin.emails:}") String emails, Clock clock) {
-        this.emails = Arrays.stream(emails.split(",")).filter(email -> !email.isBlank())
-                .map(email -> new User(email).getEmail()).collect(Collectors.toUnmodifiableSet());
+        this.emails = Arrays.stream(emails.split(","))
+                .filter(email -> !email.isBlank())
+                .map(email -> new User(email).getEmail())
+                .collect(Collectors.toUnmodifiableSet());
         this.clock = clock;
     }
 
@@ -37,22 +39,30 @@ public class AdminAccess implements AuthorizationManager<RequestAuthorizationCon
         return new AuthorizationDecision(isAdmin(authentication.get()) && recentLogin(context.getRequest()));
     }
 
-    public void loggedIn(HttpServletRequest request) { request.getSession().setAttribute(LOGIN_AT, clock.instant()); }
+    public void loggedIn(HttpServletRequest request) {
+        request.getSession().setAttribute(LOGIN_AT, clock.instant());
+    }
 
     /** 관리자이지만 로그인한 지 오래되어 막힌 경우. 화면이 재로그인을 안내할 수 있게 구분합니다. */
     public boolean needsLogin(Authentication authentication, HttpServletRequest request) {
         return isAdmin(authentication) && !recentLogin(request);
     }
 
-    public boolean isAdminEmail(String email) { return emails.contains(email); }
+    public boolean isAdminEmail(String email) {
+        return emails.contains(email);
+    }
 
     private boolean isAdmin(Authentication authentication) {
-        return authentication != null && authentication.isAuthenticated()
-                && authentication.getPrincipal() instanceof UserPrincipal user && emails.contains(user.email());
+        return authentication != null
+                && authentication.isAuthenticated()
+                && authentication.getPrincipal() instanceof UserPrincipal user
+                && emails.contains(user.email());
     }
 
     private boolean recentLogin(HttpServletRequest request) {
         var session = request.getSession(false);
-        return session != null && session.getAttribute(LOGIN_AT) instanceof Instant at && clock.instant().isBefore(at.plus(FRESH));
+        return session != null
+                && session.getAttribute(LOGIN_AT) instanceof Instant at
+                && clock.instant().isBefore(at.plus(FRESH));
     }
 }

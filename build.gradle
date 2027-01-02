@@ -1,5 +1,6 @@
 plugins {
     id 'java'
+    id 'com.diffplug.spotless' version '7.2.1'
     id 'org.springframework.boot' version '3.5.16'
 }
 
@@ -9,6 +10,13 @@ description = 'CSLetter Milestones 1–6'
 
 java {
     toolchain { languageVersion = JavaLanguageVersion.of(21) }
+}
+
+spotless {
+    java {
+        target 'src/**/*.java'
+        palantirJavaFormat('2.68.0')
+    }
 }
 
 repositories { mavenCentral() }

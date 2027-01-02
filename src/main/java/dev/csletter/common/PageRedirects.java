@@ -10,6 +10,8 @@ import org.springframework.web.bind.annotation.*;
 public class PageRedirects {
     @GetMapping({"/admin", "/admin/", "/archive", "/archive/", "/auth", "/auth/", "/subscription", "/subscription/"})
     public ResponseEntity<Void> index(HttpServletRequest request) {
-        return ResponseEntity.status(302).location(URI.create("/" + request.getRequestURI().split("/")[1] + "/index.html")).build();
+        return ResponseEntity.status(302)
+                .location(URI.create("/" + request.getRequestURI().split("/")[1] + "/index.html"))
+                .build();
     }
 }

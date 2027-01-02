@@ -5,8 +5,12 @@ import jakarta.persistence.*;
 import java.time.DayOfWeek;
 
 @Entity
-@Table(name = "subscription_schedules", uniqueConstraints = @UniqueConstraint(
-        name = "uk_schedule_weekday", columnNames = {"subscription_id", "weekday"}))
+@Table(
+        name = "subscription_schedules",
+        uniqueConstraints =
+                @UniqueConstraint(
+                        name = "uk_schedule_weekday",
+                        columnNames = {"subscription_id", "weekday"}))
 public class SubscriptionSchedule extends BaseEntity {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "subscription_id", nullable = false, updatable = false)
@@ -23,5 +27,7 @@ public class SubscriptionSchedule extends BaseEntity {
         this.weekday = weekday;
     }
 
-    public DayOfWeek getWeekday() { return weekday; }
+    public DayOfWeek getWeekday() {
+        return weekday;
+    }
 }

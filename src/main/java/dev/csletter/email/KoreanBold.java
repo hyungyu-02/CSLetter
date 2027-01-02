@@ -18,7 +18,8 @@ import org.commonmark.parser.PostProcessor;
 final class KoreanBold implements PostProcessor {
     private static final String MARK = "**";
 
-    @Override public Node process(Node node) {
+    @Override
+    public Node process(Node node) {
         fix(node);
         return node;
     }

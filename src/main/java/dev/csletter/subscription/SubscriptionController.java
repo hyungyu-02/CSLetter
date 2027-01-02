@@ -13,7 +13,10 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/me/subscription")
 public class SubscriptionController {
     private final SubscriptionService service;
-    public SubscriptionController(SubscriptionService service) { this.service = service; }
+
+    public SubscriptionController(SubscriptionService service) {
+        this.service = service;
+    }
 
     // Set으로 역직렬화하면 중복 입력이 사라지므로 List로 검증합니다.
     public record ScheduleRequest(List<DayOfWeek> weekdays, Boolean consent) {
@@ -24,18 +27,22 @@ public class SubscriptionController {
     }
 
     @GetMapping
-    public SubscriptionView get(@AuthenticationPrincipal UserPrincipal user) { return service.get(user.userId()); }
+    public SubscriptionView get(@AuthenticationPrincipal UserPrincipal user) {
+        return service.get(user.userId());
+    }
 
     @PostMapping
-    public ResponseEntity<SubscriptionView> create(@AuthenticationPrincipal UserPrincipal user,
-                                                   @RequestBody ScheduleRequest request) {
-        if(!Boolean.TRUE.equals(request.consent())) throw new SubscriptionProblem(400,"SUBSCRIPTION_CONSENT_REQUIRED");
+    public ResponseEntity<SubscriptionView> create(
+            @AuthenticationPrincipal UserPrincipal user, @RequestBody ScheduleRequest request) {
+        if (!Boolean.TRUE.equals(request.consent()))
+            throw new SubscriptionProblem(400, "SUBSCRIPTION_CONSENT_REQUIRED");
         return ResponseEntity.created(URI.create("/api/me/subscription"))
                 .body(service.createConsented(user.userId(), request.weekdays()));
     }
 
     @PutMapping("/schedule")
-    public SubscriptionView schedule(@AuthenticationPrincipal UserPrincipal user, @RequestBody ScheduleRequest request) {
+    public SubscriptionView schedule(
+            @AuthenticationPrincipal UserPrincipal user, @RequestBody ScheduleRequest request) {
         return service.updateSchedule(user.userId(), request.weekdays());
     }
 

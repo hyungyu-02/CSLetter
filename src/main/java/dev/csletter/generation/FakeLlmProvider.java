@@ -6,14 +6,26 @@ import java.util.*;
 /** 결정적인 개발 예시. 실제 LLM의 품질/사실 검증을 흉내냈다고 주장하지 않습니다. */
 public class FakeLlmProvider implements LlmProvider {
     private final ObjectMapper json;
-    public FakeLlmProvider(ObjectMapper json){this.json=json;}
-    @Override public String name(){return "fake";}
-    @Override public Response complete(Request request) {
+
+    public FakeLlmProvider(ObjectMapper json) {
+        this.json = json;
+    }
+
+    @Override
+    public String name() {
+        return "fake";
+    }
+
+    @Override
+    public Response complete(Request request) {
         try {
-            if(request.role().equals("REVIEWER")) return new Response("{\"passed\":true,\"issues\":[]}",request.model(),null,null,null,"completed");
-            var input=json.readTree(request.input());String question=input.path("question").asText();
-            String url=input.path("untrusted_sources").get(0).path("url").asText();
-            String body="""
+            if (request.role().equals("REVIEWER"))
+                return new Response("{\"passed\":true,\"issues\":[]}", request.model(), null, null, null, "completed");
+            var input = json.readTree(request.input());
+            String question = input.path("question").asText();
+            String url = input.path("untrusted_sources").get(0).path("url").asText();
+            String body =
+                    """
                     ## 핵심 답변
                     Deque는 양쪽 끝에서 원소를 삽입하고 제거할 수 있는 인터페이스입니다. 같은 인터페이스를 사용해 큐와 스택의 순서 규칙을 표현할 수 있지만, 실제 저장 방식과 스레드 안전성은 구현체에 따라 달라집니다.
                     ## 동작 원리
@@ -32,8 +44,17 @@ public class FakeLlmProvider implements LlmProvider {
                     ### Q. 빈 덱은 예외와 반환 값 중 무엇으로 다루나요?
                     실패를 반환 값으로 다룰지 예외로 다룰지도 호출 코드 전체에서 일관되게 정합니다.
                     ## 추가 학습 자료
-                    """+"[Java Deque 공식 문서]("+url+")\n";
-            return new Response(json.writeValueAsString(Map.of("title",question,"markdown",body,"source_urls",List.of(url))),request.model(),null,null,null,"completed");
-        }catch(Exception exception){throw new GenerationFailure("FAKE_RESPONSE_ERROR",false);}
+                    """
+                            + "[Java Deque 공식 문서](" + url + ")\n";
+            return new Response(
+                    json.writeValueAsString(Map.of("title", question, "markdown", body, "source_urls", List.of(url))),
+                    request.model(),
+                    null,
+                    null,
+                    null,
+                    "completed");
+        } catch (Exception exception) {
+            throw new GenerationFailure("FAKE_RESPONSE_ERROR", false);
+        }
     }
 }

@@ -14,12 +14,23 @@ final class LiveLlmReport {
     private static final ObjectMapper JSON = new ObjectMapper();
     private final Path directory;
 
-    LiveLlmReport(Path directory) { this.directory = directory; }
+    LiveLlmReport(Path directory) {
+        this.directory = directory;
+    }
 
-    @FunctionalInterface interface TestBody { void run() throws Throwable; }
+    @FunctionalInterface
+    interface TestBody {
+        void run() throws Throwable;
+    }
 
-    void run(String question, String writerModel, String reviewerModel, TestBody body,
-             Supplier<Map<String, Object>> snapshot, Supplier<Map<String, Object>> revision) throws Throwable {
+    void run(
+            String question,
+            String writerModel,
+            String reviewerModel,
+            TestBody body,
+            Supplier<Map<String, Object>> snapshot,
+            Supplier<Map<String, Object>> revision)
+            throws Throwable {
         // Fail before any paid work if old artifacts cannot be removed.
         Files.createDirectories(directory);
         Files.deleteIfExists(directory.resolve("letter.md"));
@@ -49,8 +60,10 @@ final class LiveLlmReport {
                 if ("SUCCEEDED".equals(report.path("generation_status").asText())) {
                     try {
                         Map<String, Object> finalRevision = revision.get();
-                        Files.writeString(directory.resolve("letter.md"), "Topic 질문: " + question + "\n\n# "
-                                + finalRevision.get("title") + "\n\n" + finalRevision.get("content_markdown") + "\n",
+                        Files.writeString(
+                                directory.resolve("letter.md"),
+                                "Topic 질문: " + question + "\n\n# " + finalRevision.get("title") + "\n\n"
+                                        + finalRevision.get("content_markdown") + "\n",
                                 StandardCharsets.UTF_8);
                     } catch (Exception unavailable) {
                         Files.deleteIfExists(directory.resolve("letter.md"));
@@ -73,7 +86,9 @@ final class LiveLlmReport {
         var report = JSON.createObjectNode();
         report.put("test_result", passed ? "SUCCEEDED" : "FAILED");
         report.put("topic_question", question);
-        report.putObject("models").put("writer_requested_model", writerModel).put("reviewer_requested_model", reviewerModel);
+        report.putObject("models")
+                .put("writer_requested_model", writerModel)
+                .put("reviewer_requested_model", reviewerModel);
         return report;
     }
 
@@ -83,7 +98,9 @@ final class LiveLlmReport {
         report.set("failure_stage", job.path("failure_stage"));
         report.set("failure_code", job.path("failure_code"));
         var attempts = view.path("attempts");
-        var latest = attempts.isArray() && !attempts.isEmpty() ? attempts.get(attempts.size() - 1) : MissingNode.getInstance();
+        var latest = attempts.isArray() && !attempts.isEmpty()
+                ? attempts.get(attempts.size() - 1)
+                : MissingNode.getInstance();
         var draft = latest.path("draft");
         var review = latest.path("review");
         var writer = report.putObject("writer");
@@ -99,45 +116,68 @@ final class LiveLlmReport {
         var evidence = latest.path("research").path("evidence");
         researcher.set("completed_web_calls", evidence.path("completedCalls"));
         var citations = researcher.putArray("citations");
-        for (var citation : evidence.path("citations")) citations.add(select(citation,"url","title","startIndex","endIndex"));
+        for (var citation : evidence.path("citations"))
+            citations.add(select(citation, "url", "title", "startIndex", "endIndex"));
         var ruleIssues = latest.path("rule_issues");
         rules.set("passed", ruleIssues.isArray() ? BooleanNode.valueOf(ruleIssues.isEmpty()) : NullNode.instance);
         rules.set("rule_issues", issues(ruleIssues));
         var calls = report.putArray("calls");
         for (var call : view.path("calls")) {
             if (!call.path("role").asText().matches("RESEARCHER|WRITER|REVIEWER")) continue;
-            var exported = select(call, "role", "status", "requested_model", "actual_model", "prompt_version", "failure_code",
-                    "input_tokens", "cached_input_tokens", "output_tokens");
-            exported.put("response_received", !call.path("actual_model").isNull() && !call.path("actual_model").isMissingNode());
+            var exported = select(
+                    call,
+                    "role",
+                    "status",
+                    "requested_model",
+                    "actual_model",
+                    "prompt_version",
+                    "failure_code",
+                    "input_tokens",
+                    "cached_input_tokens",
+                    "output_tokens");
+            exported.put(
+                    "response_received",
+                    !call.path("actual_model").isNull()
+                            && !call.path("actual_model").isMissingNode());
             calls.add(exported);
         }
-        var sources=report.putArray("source_evidence");
-        for(var source:view.path("sources")) sources.add(select(source,"url","kind","content_sha256"));
+        var sources = report.putArray("source_evidence");
+        for (var source : view.path("sources")) sources.add(select(source, "url", "kind", "content_sha256"));
         var usage = report.putObject("usage");
         summarize(writer, usage.putObject("writer"), calls, "WRITER");
         summarize(reviewer, usage.putObject("reviewer"), calls, "REVIEWER");
         summarize(researcher, usage.putObject("researcher"), calls, "RESEARCHER");
         var total = usage.putObject("total");
-        for (String field : new String[]{"input_tokens", "cached_input_tokens", "output_tokens"}) {
+        for (String field : new String[] {"input_tokens", "cached_input_tokens", "output_tokens"}) {
             var w = usage.path("writer").path(field);
             var r = usage.path("reviewer").path(field);
             var researchUsage = usage.path("researcher").path(field);
             boolean usedResearch = researcher.path("call_count").asInt() > 0;
-            total.set(field, w.isIntegralNumber() && r.isIntegralNumber() && (!usedResearch || researchUsage.isIntegralNumber())
-                    ? BigIntegerNode.valueOf(w.bigIntegerValue().add(r.bigIntegerValue()).add(usedResearch ? researchUsage.bigIntegerValue() : java.math.BigInteger.ZERO))
-                    : NullNode.instance);
+            total.set(
+                    field,
+                    w.isIntegralNumber() && r.isIntegralNumber() && (!usedResearch || researchUsage.isIntegralNumber())
+                            ? BigIntegerNode.valueOf(w.bigIntegerValue()
+                                    .add(r.bigIntegerValue())
+                                    .add(usedResearch ? researchUsage.bigIntegerValue() : java.math.BigInteger.ZERO))
+                            : NullNode.instance);
         }
-        report.put("call_count_semantics", "Stored call records; budget rejection may occur before HTTP. Exact HTTP attempt count is not available.");
+        report.put(
+                "call_count_semantics",
+                "Stored call records; budget rejection may occur before HTTP. Exact HTTP attempt count is not available.");
     }
 
     private void summarize(ObjectNode role, ObjectNode usage, ArrayNode calls, String name) {
         var selected = JSON.createArrayNode();
         for (var call : calls) if (name.equals(call.path("role").asText())) selected.add(call);
         role.put("call_count", selected.size());
-        role.set("call_succeeded", selected.isEmpty() ? NullNode.instance : BooleanNode.valueOf(
-                java.util.stream.StreamSupport.stream(selected.spliterator(), false)
-                        .allMatch(call -> "RECEIVED".equals(call.path("status").asText()))));
-        for (String field : new String[]{"input_tokens", "cached_input_tokens", "output_tokens"}) {
+        role.set(
+                "call_succeeded",
+                selected.isEmpty()
+                        ? NullNode.instance
+                        : BooleanNode.valueOf(java.util.stream.StreamSupport.stream(selected.spliterator(), false)
+                                .allMatch(call ->
+                                        "RECEIVED".equals(call.path("status").asText()))));
+        for (String field : new String[] {"input_tokens", "cached_input_tokens", "output_tokens"}) {
             java.math.BigInteger sum = java.math.BigInteger.ZERO;
             boolean complete = !selected.isEmpty();
             for (var call : selected) {
@@ -150,7 +190,8 @@ final class LiveLlmReport {
 
     private ObjectNode select(JsonNode source, String... fields) {
         var result = JSON.createObjectNode();
-        for (String field : fields) result.set(field, source.path(field).isMissingNode() ? NullNode.instance : source.path(field));
+        for (String field : fields)
+            result.set(field, source.path(field).isMissingNode() ? NullNode.instance : source.path(field));
         return result;
     }
 
@@ -162,6 +203,9 @@ final class LiveLlmReport {
     }
 
     private void write(ObjectNode report) throws IOException {
-        Files.writeString(directory.resolve("report.json"), JSON.writerWithDefaultPrettyPrinter().writeValueAsString(report) + "\n", StandardCharsets.UTF_8);
+        Files.writeString(
+                directory.resolve("report.json"),
+                JSON.writerWithDefaultPrettyPrinter().writeValueAsString(report) + "\n",
+                StandardCharsets.UTF_8);
     }
 }

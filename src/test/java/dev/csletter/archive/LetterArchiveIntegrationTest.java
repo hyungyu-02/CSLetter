@@ -28,7 +28,8 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 @ActiveProfiles("test")
 @Testcontainers
 class LetterArchiveIntegrationTest {
-    @Container static final PostgreSQLContainer<?> PG = new PostgreSQLContainer<>("postgres:17");
+    @Container
+    static final PostgreSQLContainer<?> PG = new PostgreSQLContainer<>("postgres:17");
 
     @DynamicPropertySource
     static void database(DynamicPropertyRegistry registry) {
@@ -38,14 +39,20 @@ class LetterArchiveIntegrationTest {
     }
 
     static final Instant DAY1 = Instant.parse("2026-11-02T23:00:00Z");
-    @Autowired JdbcTemplate jdbc;
-    @Autowired MockMvc mvc;
+
+    @Autowired
+    JdbcTemplate jdbc;
+
+    @Autowired
+    MockMvc mvc;
+
     UserPrincipal reader, other;
     int order;
 
     @BeforeEach
     void reset() {
-        jdbc.execute("TRUNCATE delivery_dispatches, letter_deliveries, letter_revisions, letters, topics, subscription_schedules, subscriptions, users CASCADE");
+        jdbc.execute(
+                "TRUNCATE delivery_dispatches, letter_deliveries, letter_revisions, letters, topics, subscription_schedules, subscriptions, users CASCADE");
         reader = account("reader@example.com");
         other = account("other@example.com");
         order = 0;
@@ -109,7 +116,11 @@ class LetterArchiveIntegrationTest {
     void detailIsSanitizedAndLinksNeighbours() throws Exception {
         UUID first = letter("자료구조", "ACTIVE", "첫째", "본문");
         delivered(reader, first, "SENT", DAY1);
-        UUID middle = letter("자료구조", "ACTIVE", "둘째", """
+        UUID middle = letter(
+                "자료구조",
+                "ACTIVE",
+                "둘째",
+                """
                 ## 해시
 
                 <script>alert(1)</script>
@@ -141,38 +152,75 @@ class LetterArchiveIntegrationTest {
     void requiresLoginButPagesArePublic() throws Exception {
         mvc.perform(get("/api/me/letters")).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/me/letters/" + UUID.randomUUID())).andExpect(status().isUnauthorized());
-        for (String page : new String[] {"/archive/index.html", "/archive/letter.html", "/archive/archive.js", "/archive/letter.js", "/archive/archive.css"})
-            mvc.perform(get(page)).andExpect(status().isOk());
+        for (String page : new String[] {
+            "/archive/index.html",
+            "/archive/letter.html",
+            "/archive/archive.js",
+            "/archive/letter.js",
+            "/archive/archive.css"
+        }) mvc.perform(get(page)).andExpect(status().isOk());
         mvc.perform(get("/api/me/letters").with(user(reader))).andExpect(jsonPath("$", hasSize(0)));
     }
 
     private UserPrincipal account(String email) {
         UUID id = UUID.randomUUID();
-        jdbc.update("INSERT INTO users(id,email,created_at,email_verified_at) VALUES(?,?,?,?)", id, email, Timestamp.from(DAY1), Timestamp.from(DAY1));
+        jdbc.update(
+                "INSERT INTO users(id,email,created_at,email_verified_at) VALUES(?,?,?,?)",
+                id,
+                email,
+                Timestamp.from(DAY1),
+                Timestamp.from(DAY1));
         return new UserPrincipal(id, email);
     }
 
     private UUID letter(String category, String status, String title, String markdown) {
         UUID topic = UUID.randomUUID(), letter = UUID.randomUUID();
         long sort = 1000L + order++;
-        jdbc.update("INSERT INTO topics(id,category,question,sort_order,status,created_at) VALUES(?,?,?,?,'GENERATED',?)",
-                topic, category, title + "?", sort, Timestamp.from(DAY1));
-        jdbc.update("INSERT INTO letters(id,topic_id,sort_order,status,created_at) VALUES(?,?,?,?,?)", letter, topic, sort, status, Timestamp.from(DAY1));
+        jdbc.update(
+                "INSERT INTO topics(id,category,question,sort_order,status,created_at) VALUES(?,?,?,?,'GENERATED',?)",
+                topic,
+                category,
+                title + "?",
+                sort,
+                Timestamp.from(DAY1));
+        jdbc.update(
+                "INSERT INTO letters(id,topic_id,sort_order,status,created_at) VALUES(?,?,?,?,?)",
+                letter,
+                topic,
+                sort,
+                status,
+                Timestamp.from(DAY1));
         revise(letter, 1, title, markdown);
         return letter;
     }
 
-    private void revise(UUID letter, int revision, String title) { revise(letter, revision, title, "새 본문"); }
+    private void revise(UUID letter, int revision, String title) {
+        revise(letter, revision, title, "새 본문");
+    }
 
     private void revise(UUID letter, int revision, String title, String markdown) {
-        jdbc.update("INSERT INTO letter_revisions(id,letter_id,revision,title,content_markdown,created_at) VALUES(?,?,?,?,?,?)",
-                UUID.randomUUID(), letter, revision, title, markdown, Timestamp.from(DAY1));
+        jdbc.update(
+                "INSERT INTO letter_revisions(id,letter_id,revision,title,content_markdown,created_at) VALUES(?,?,?,?,?,?)",
+                UUID.randomUUID(),
+                letter,
+                revision,
+                title,
+                markdown,
+                Timestamp.from(DAY1));
     }
 
     private void delivered(UserPrincipal user, UUID letter, String status, Instant sentAt) {
-        UUID revision = jdbc.queryForObject("SELECT id FROM letter_revisions WHERE letter_id=? AND revision=1", UUID.class, letter);
-        jdbc.update("INSERT INTO letter_deliveries(id,user_id,letter_id,revision_id,scheduled_at,status,attempt_count,sent_at,created_at) VALUES(?,?,?,?,?,?,1,?,?)",
-                UUID.randomUUID(), user.userId(), letter, revision, Timestamp.from(sentAt != null ? sentAt : DAY1.plusSeconds(86_400L * (100 + order++))), status,
-                sentAt == null ? null : Timestamp.from(sentAt), Timestamp.from(DAY1));
+        UUID revision = jdbc.queryForObject(
+                "SELECT id FROM letter_revisions WHERE letter_id=? AND revision=1", UUID.class, letter);
+        jdbc.update(
+                "INSERT INTO letter_deliveries(id,user_id,letter_id,revision_id,scheduled_at,status,attempt_count,sent_at,created_at) VALUES(?,?,?,?,?,?,1,?,?)",
+                UUID.randomUUID(),
+                user.userId(),
+                letter,
+                revision,
+                Timestamp.from(sentAt != null ? sentAt : DAY1.plusSeconds(86_400L * (100 + order++))),
+                status,
+                sentAt == null ? null : Timestamp.from(sentAt),
+                Timestamp.from(DAY1));
     }
 }
